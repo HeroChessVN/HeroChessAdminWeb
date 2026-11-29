@@ -71,6 +71,7 @@ async function parseError(response: Response): Promise<ApiError> {
 
 // request: Gọi API kèm Bearer token. Tự refresh 1 lần khi 401 rồi thử lại yêu cầu.
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const requestSignal = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(30_000)]);
   const send = async (): Promise<Response> => {
     const headers: Record<string, string> = {};
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
@@ -79,7 +80,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal
+      signal: requestSignal
     });
   };
 

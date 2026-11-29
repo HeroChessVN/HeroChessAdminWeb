@@ -13,7 +13,9 @@ interface ErrorStateProps {
 export function ErrorState({ error, onRetry, title }: ErrorStateProps) {
   const apiError = error instanceof ApiError ? error : null;
   const denied = apiError?.isPermission ?? false;
-  const message = error instanceof Error ? error.message : 'Đã xảy ra lỗi không xác định.';
+  const message = error instanceof Error && error.name === 'TimeoutError'
+    ? 'Yêu cầu quá 30 giây. Hãy thu hẹp khoảng thời gian hoặc thử lại.'
+    : error instanceof Error ? error.message : 'Đã xảy ra lỗi không xác định.';
 
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">

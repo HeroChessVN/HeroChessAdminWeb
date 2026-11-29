@@ -2,9 +2,11 @@
 // tỉ lệ thắng bot theo độ khó và theo bộ luật. Mọi số liệu đến thẳng từ API.
 // winRate/pickRate null = chưa đủ dữ liệu → hiển thị "chưa đủ dữ liệu", không hiện 0%.
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BarChart3, Bot, Percent, RefreshCw, Swords, TrendingUp } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, buildQuery } from '../lib/api';
+import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
+import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
 import { useResource } from '../lib/useResource';
 import type { AdminBalanceAnalyticsDto, AdminBotAnalyticsDto } from '../lib/types';
 import { formatNumber, formatPercent } from '../lib/format';
@@ -19,9 +21,11 @@ type Mode = 'ranked' | 'bot';
 
 export function AnalyticsPage() {
   const [mode, setMode] = useState<Mode>('ranked');
+  const [period, setPeriod] = useState<AnalyticsPeriod>('30');
+  const range = useMemo(() => periodQuery(period), [period]);
 
-  const balance = useResource<AdminBalanceAnalyticsDto>(signal => api.get(`/admin/analytics/balance?mode=${mode}`, signal), [mode]);
-  const bot = useResource<AdminBotAnalyticsDto>(signal => api.get('/admin/analytics/bot', signal), []);
+  const balance = useResource<AdminBalanceAnalyticsDto>(signal => api.get(`/admin/analytics/balance${buildQuery({ mode, ...range })}`, signal), [mode, period]);
+  const bot = useResource<AdminBotAnalyticsDto>(signal => api.get(`/admin/analytics/bot${buildQuery(range)}`, signal), [period]);
 
   return (
     <div className="space-y-5">
@@ -32,10 +36,10 @@ export function AnalyticsPage() {
             Phân tích cân bằng
           </h2>
           <p className="mt-0.5 text-sm text-ink-muted">
-            Số liệu tính từ trận đã kết thúc. Cỡ mẫu luôn hiển thị cạnh mọi tỉ lệ.
+            Lọc theo ngày tạo trận đã kết thúc. Không tính hero DEV và Tốt. Cỡ mẫu luôn đi kèm tỉ lệ.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2"><AnalyticsPeriodSelect value={period} onChange={setPeriod} />
           <div className="flex rounded-lg border border-border bg-surface-2 p-0.5" role="tablist" aria-label="Chọn chế độ">
             {(['ranked', 'bot'] as Mode[]).map(item => (
               <button
@@ -97,7 +101,7 @@ export function AnalyticsPage() {
                     : `${formatNumber(Math.round(balance.data.averageDurationSeconds * 10) / 10)}s`
                 }
               />
-              <Metric label="Skill đã dùng" value={formatNumber(balance.data.skills.length)} />
+              <Metric label="Skill đã dùng" value={formatNumber(balance.data.skills.filter(skill => skill.uses > 0).length)} />
             </div>
           </Card>
 
@@ -108,7 +112,7 @@ export function AnalyticsPage() {
                 Tỉ lệ chọn và tỉ lệ thắng theo hero
               </span>
             }
-            description="Tỉ lệ chọn = số lần chọn / tổng lượt thi đấu. Tỉ lệ thắng null = chưa đủ dữ liệu."
+            description="Tỉ lệ chọn = lượt chọn hero / tổng lượt chọn hero, không gồm DEV và Tốt. Tỉ lệ thắng null = chưa đủ dữ liệu."
           >
             {balance.data.heroes.length === 0 ? (
               <EmptyState title="Chưa có trận đã kết thúc để tính tỉ lệ chọn hero" />

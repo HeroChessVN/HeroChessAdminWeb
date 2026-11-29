@@ -3,7 +3,9 @@
 
 import { useMemo, useState } from 'react';
 import { Activity, Bot, Coins, LayoutDashboard, RefreshCw, Swords, Trophy, Users } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, buildQuery } from '../lib/api';
+import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
+import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { hasPermission, PERMISSION_ANALYTICS } from '../lib/permissions';
@@ -20,19 +22,21 @@ type Mode = 'ranked' | 'bot';
 
 export function DashboardPage() {
   const [mode, setMode] = useState<Mode>('ranked');
+  const [period, setPeriod] = useState<AnalyticsPeriod>('30');
+  const range = useMemo(() => periodQuery(period), [period]);
   const { permissions } = useAuth();
   // Panel cân bằng/bot cần quyền 'analytics'; quyền 'read' chỉ mở KPI tổng quan.
   const canSeeAnalytics = hasPermission(permissions, PERMISSION_ANALYTICS);
 
-  const stats = useResource<AdminStatsDto>(signal => api.get('/admin/stats', signal), []);
+  const stats = useResource<AdminStatsDto>(signal => api.get(`/admin/stats${buildQuery(range)}`, signal), [period]);
   // Không gọi API analytics nếu tài khoản thiếu quyền — tránh 403 gây nhiễu giao diện.
   const balance = useResource<AdminBalanceAnalyticsDto | null>(
-    signal => (canSeeAnalytics ? api.get(`/admin/analytics/balance?mode=${mode}`, signal) : Promise.resolve(null)),
-    [mode, canSeeAnalytics]
+    signal => (canSeeAnalytics ? api.get(`/admin/analytics/balance${buildQuery({ mode, ...range })}`, signal) : Promise.resolve(null)),
+    [mode, canSeeAnalytics, period]
   );
   const bot = useResource<AdminBotAnalyticsDto | null>(
-    signal => (canSeeAnalytics ? api.get('/admin/analytics/bot', signal) : Promise.resolve(null)),
-    [canSeeAnalytics]
+    signal => (canSeeAnalytics ? api.get(`/admin/analytics/bot${buildQuery(range)}`, signal) : Promise.resolve(null)),
+    [canSeeAnalytics, period]
   );
 
   const reloadAll = () => {
@@ -53,11 +57,13 @@ export function DashboardPage() {
             {stats.data ? `Số liệu tạo lúc ${formatDateTime(stats.data.generatedAt)}` : 'Đang tải số liệu…'}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-3"><AnalyticsPeriodSelect value={period} onChange={setPeriod} />
         <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={reloadAll}>
           Làm mới
-        </Button>
+        </Button></div>
       </div>
 
+      <p className="text-xs text-ink-muted">Thời gian lọc theo ngày tạo trận. Người chơi, hero và coin là số liệu hiện tại; thống kê hero không gồm DEV và Tốt.</p>
       {stats.error ? (
         <Card>
           <ErrorState error={stats.error} onRetry={stats.reload} />
@@ -88,7 +94,7 @@ function KpiGrid({ stats }: { stats: AdminStatsDto }) {
       icon: Users
     },
     {
-      label: 'Hero',
+      label: 'Hero (không gồm Tốt)',
       value: formatNumber(stats.totalHeroes),
       hint: `${formatNumber(stats.enabledHeroes)} đang bật · ${formatNumber(stats.inShopHeroes)} trong cửa hàng`,
       icon: Swords
@@ -102,7 +108,7 @@ function KpiGrid({ stats }: { stats: AdminStatsDto }) {
     {
       label: 'Trận vs bot',
       value: formatNumber(stats.botMatches),
-      hint: `${formatNumber(stats.completedMatches)} trận đã kết thúc`,
+      hint: `${formatNumber(stats.completedMatches)} trận đã kết thúc (mọi chế độ)`,
       icon: Bot
     },
     {
@@ -157,7 +163,7 @@ function BalancePanel({
   return (
     <Card
       title="Thống kê cân bằng"
-      description="Tỉ lệ chọn và tỉ lệ thắng theo hero, phe, skill."
+      description="Tỉ lệ chọn và tỉ lệ thắng theo hero, phe, skill; không tính hero DEV và Tốt."
       actions={
         <div className="flex rounded-lg border border-border bg-surface-2 p-0.5" role="tablist" aria-label="Chọn chế độ">
           {(['ranked', 'bot'] as Mode[]).map(item => (
@@ -213,7 +219,7 @@ function BalanceContent({ data }: { data: AdminBalanceAnalyticsDto }) {
           label="Thời lượng TB"
           value={data.averageDurationSeconds === null ? '—' : `${formatNumber(Math.round(data.averageDurationSeconds * 10) / 10)}s`}
         />
-        <Metric label="Skill đã dùng" value={formatNumber(data.skills.length)} />
+        <Metric label="Skill đã dùng" value={formatNumber(data.skills.filter(skill => skill.uses > 0).length)} />
       </div>
 
       <div>
