@@ -12,6 +12,9 @@ dist/
 .env
 .env.*
 !.env.example
+# Public environment defaults; secrets still belong in .env.local / Vercel settings.
+!.env.development
+!.env.production
 *.local
 
 # Temp logs & debug output
