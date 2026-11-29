@@ -393,7 +393,14 @@ export interface AdminBotAnalyticsDto {
   byRuleset: AdminBotRulesetDto[];
 }
 
+export interface GiftCodeRewardsDto {
+  coinAmount: number;
+  heroes: { heroId: string; heroName: string; heroCode: string }[];
+  skippedHeroIds?: string[];
+}
+
 export interface AdminGiftCodeDto {
+  rewards?: GiftCodeRewardsDto | null;
   id: string;
   code: string;
   rewardKind: string;
@@ -402,12 +409,15 @@ export interface AdminGiftCodeDto {
   rewardCosmeticId: string | null;
   startsAt: string;
   expiresAt: string | null;
-  maxRedemptions: number;
+  maxRedemptions: number | null;
   maxPerPlayer: number;
   isActive: boolean;
   redemptionCount: number;
   createdAt: string;
   updatedAt: string;
+  audience: 'all' | 'selected';
+  usageMode: 'per_player' | 'single_use';
+  recipients: GiftCodePlayerDto[];
 }
 
 export interface AdminGiftCodePageDto {
@@ -417,6 +427,7 @@ export interface AdminGiftCodePageDto {
 }
 
 export interface AdminGiftCodeRedemptionDto {
+  rewards?: GiftCodeRewardsDto | null;
   id: string;
   playerId: string;
   playerDisplayName: string | null;
@@ -538,6 +549,8 @@ export interface AdminGrantHeroRequest {
 }
 
 export interface AdminGiftCodeUpsertRequest {
+  coinAmount?: number;
+  rewardHeroIds?: string[];
   code?: string | null;
   rewardKind: string;
   rewardQuantity: number;
@@ -569,3 +582,6 @@ export interface AdminCreateAccountRequest {
 export interface AdminUpdatePermissionsRequest {
   permissions: string[];
 }
+
+export interface GiftCodePlayerDto { playerId: string; displayName: string; uid: string; }
+export interface GiftCodePlayerPageDto { items: GiftCodePlayerDto[]; nextCursor: string | null; total: number; }
