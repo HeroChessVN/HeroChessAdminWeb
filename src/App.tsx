@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { SkillsPage } from './pages/SkillsPage';
 import { HeroesPage } from './pages/HeroesPage';
 import { ShopPage } from './pages/ShopPage';
 import { PlayersPage } from './pages/PlayersPage';
@@ -60,6 +61,7 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="skills" element={<ProtectedRoute domain={PERMISSION_HERO}><SkillsPage /></ProtectedRoute>} />
               <Route
                 path="shop"
                 element={

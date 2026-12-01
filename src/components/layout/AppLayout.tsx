@@ -43,6 +43,7 @@ export function AppLayout() {
 // titleFor: Tiêu đề header theo đường dẫn hiện tại.
 function titleFor(pathname: string): string {
   if (pathname.startsWith('/heroes')) return 'Quản lý Hero';
+  if (pathname.startsWith('/skills')) return 'Thông số kỹ năng';
   if (pathname.startsWith('/shop')) return 'Quản lý Cửa hàng';
   if (pathname.startsWith('/players')) return 'Quản lý Người chơi';
   if (pathname.startsWith('/gift-codes')) return 'Quản lý Gift Code';

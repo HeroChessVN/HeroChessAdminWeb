@@ -27,6 +27,7 @@ interface NavItem {
 const items: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, domain: PERMISSION_READ, end: true },
   { to: '/heroes', label: 'Hero', icon: Swords, domain: PERMISSION_HERO },
+  { to: '/skills', label: 'Kỹ năng', icon: Swords, domain: PERMISSION_HERO },
   { to: '/shop', label: 'Cửa hàng', icon: ShoppingBag, domain: PERMISSION_SHOP },
   { to: '/players', label: 'Người chơi', icon: Users, domain: PERMISSION_PLAYER },
   { to: '/gift-codes', label: 'Gift Code', icon: Gift, domain: PERMISSION_GIFTCODE },
