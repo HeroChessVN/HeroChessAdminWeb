@@ -94,7 +94,7 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
             <InfoTile icon={Coins} label="Giá coin" value={formatCoin(detail.hero.coinPrice)} />
             <InfoTile icon={Users} label="Số chủ sở hữu" value={formatNumber(detail.ownerCount)} />
             <InfoTile icon={Layers} label="Doanh thu" value={formatNumber(detail.totalRevenue)} hint="Tổng giá trị bán ra" />
-            <InfoTile icon={ScrollText} label="Setup Points" value={String(detail.hero.setupPoints)} hint="Luật legacy read-only" />
+            <InfoTile icon={ScrollText} label="Setup Points" value={String(detail.hero.setupPoints)} hint="Ngân sách xây dựng đội hình" />
           </section>
 
           <section>

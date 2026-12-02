@@ -1,10 +1,8 @@
-// Vai trò file: Form tạo/sửa hero. Validate trước khi gửi để khớp AdminValidation của backend
-// (name ≤120, code [A-Z0-9_-] ≤80, coinPrice là số nguyên không dấu phẩy, reason bắt buộc ≤500).
-// Setup Points là luật legacy chưa được duyệt — hiển thị read-only, không cho chỉnh ở màn sửa.
-
 import { useState } from 'react';
 import { Save, X } from 'lucide-react';
 import { api } from '../../lib/api';
+import { useResource } from '../../lib/useResource';
+import { ErrorState } from '../ui/ErrorState';
 import { DEFAULT_CLASS_CODE } from '../../lib/chessClasses';
 import type { AdminHeroDto, AdminHeroUpdateRequest, AdminHeroUpsertRequest, ChessClassDto } from '../../lib/types';
 import { Button } from '../ui/Button';
@@ -24,6 +22,7 @@ interface FormState {
   code: string;
   name: string;
   classCode: string;
+  characterId: string;
   setupPoints: string;
   coinPrice: string;
   isEnabled: boolean;
@@ -38,9 +37,10 @@ const blank: FormState = {
   code: '',
   name: '',
   classCode: DEFAULT_CLASS_CODE,
+  characterId: '',
   setupPoints: '1',
   coinPrice: '0',
-  isEnabled: true,
+  isEnabled: false,
   isInShop: false,
   isStarter: false,
   assetKey: '',
@@ -50,12 +50,14 @@ const blank: FormState = {
 
 export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
   const { notify } = useToast();
+  const options = useResource<{ characters: { id: string; code: string; name: string }[]; modelKeys: string[] }>(signal => api.get('/admin/hero-options', signal), []);
   const [form, setForm] = useState<FormState>(() =>
     hero
       ? {
           code: hero.code,
           name: hero.name,
           classCode: hero.classCode,
+          characterId: hero.characterId ?? '',
           setupPoints: String(hero.setupPoints),
           coinPrice: hero.coinPrice,
           isEnabled: hero.isEnabled,
@@ -85,7 +87,9 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
     if (!/^\d+$/.test(form.setupPoints)) next.setupPoints = 'Setup Points phải là số nguyên không âm.';
     else if (form.classCode !== 'GENERAL' && Number(form.setupPoints) < 1)
       next.setupPoints = 'Chỉ hero lớp Tướng quân (GENERAL) mới được có 0 điểm setup; lớp khác cần tối thiểu 1.';
-    if (!hero && form.reason.trim().length === 0) next.reason = 'Bắt buộc có lý do.';
+    if (form.classCode !== 'SOLDIER' && !form.characterId) next.characterId = 'Hãy chọn nhân vật lịch sử.';
+    if (Number(form.setupPoints) > 32767) next.setupPoints = 'Setup Points tối đa 32767.';
+    if (form.reason.trim().length === 0) next.reason = 'Bắt buộc có lý do.';
     if (form.reason.trim().length > 500) next.reason = 'Tối đa 500 ký tự.';
 
     setErrors(next);
@@ -102,8 +106,12 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
         const payload: AdminHeroUpdateRequest = {
           name: form.name.trim(),
           isEnabled: form.isEnabled,
-          assetKey: form.assetKey.trim() || null,
-          description: form.description.trim() || null,
+          setupPoints: Number(form.setupPoints),
+          isStarter: form.isStarter,
+          isInShop: form.isInShop,
+          characterId: form.characterId || null,
+          assetKey: form.assetKey.trim(),
+          description: form.description.trim(),
           reason: form.reason.trim() || null
         };
         await api.patch(`/admin/heroes/${hero.id}`, payload);
@@ -113,13 +121,14 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           code: form.code.trim() || null,
           name: form.name.trim(),
           classCode: form.classCode,
+          characterId: form.characterId || null,
           setupPoints: Number(form.setupPoints),
           coinPrice: form.coinPrice,
           isEnabled: form.isEnabled,
           isInShop: form.isInShop,
           isStarter: form.isStarter,
-          assetKey: form.assetKey.trim() || null,
-          description: form.description.trim() || null,
+          assetKey: form.assetKey.trim(),
+          description: form.description.trim(),
           reason: form.reason.trim() || null
         };
         const created = await api.post<AdminHeroDto>('/admin/heroes', payload);
@@ -161,45 +170,28 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           {props => <input {...props} className="input" value={form.name} onChange={event => set('name', event.target.value)} />}
         </Field>
 
-        <Field
-          label="Lớp quân"
-          required
-          error={errors.classCode}
-          hint="Lớp quân lấy từ DB và không đổi được. Hero mới luôn thuộc lớp mặc định."
-        >
-          {props => (
-            <input
-              {...props}
-              className="input"
-              value={classes.find(x => x.code === form.classCode)?.nameVi ?? form.classCode}
-              readOnly
-              disabled
-            />
-          )}
+        {!!options.error && <ErrorState error={options.error} onRetry={options.reload} />}
+        <Field label="Nhân vật lịch sử" required={form.classCode !== 'SOLDIER'} error={errors.characterId} hint="Các biến thể của cùng một nhân vật phải dùng chung nhân vật lịch sử; không được xếp cùng đội hình.">
+          {props => <select {...props} className="input" value={form.characterId} disabled={options.loading || !!hero?.characterId} onChange={e => set('characterId', e.target.value)}>
+            <option value="">{options.loading ? 'Đang tải…' : 'Chọn nhân vật (Tốt có thể để trống)'}</option>
+            {options.data?.characters.map(c => <option key={c.id} value={c.id}>{c.name} · {c.code}</option>)}
+          </select>}
         </Field>
-
-        <Field
-          label="Setup Points"
-          required
-          error={errors.setupPoints}
-          hint={hero ? 'Luật legacy read-only: hiển thị để tham chiếu, không chỉnh được từ console.' : 'Số điểm setup ban đầu. Lớp khác Tướng quân cần tối thiểu 1.'}
-        >
-          {props => (
-            <input
-              {...props}
-              className="input tabular-nums"
-              value={form.setupPoints}
-              readOnly={Boolean(hero)}
-              disabled={Boolean(hero)}
-              onChange={event => set('setupPoints', event.target.value)}
-            />
-          )}
+        <Field label="Lớp quân" required error={errors.classCode} hint={hero ? 'Lớp quân cố định sau khi tạo.' : 'Chọn đúng vai trò của biến thể hero.'}>
+          {props => <select {...props} className="input" value={form.classCode} disabled={!!hero} onChange={e => {
+            const selected = classes.find(c => c.code === e.target.value);
+            setForm(current => ({ ...current, classCode: e.target.value, setupPoints: String(selected?.baseSp ?? 1), characterId: e.target.value === 'SOLDIER' ? '' : current.characterId }));
+          }}>{classes.map(c => <option key={c.code} value={c.code}>{c.nameVi}</option>)}</select>}
         </Field>
-
+        <Field label="Setup Points" required error={errors.setupPoints} hint="Thay đổi SP có thể khiến đội hình đã lưu vượt ngân sách. Trận đang chơi giữ SP snapshot cũ.">
+          {props => <input {...props} type="number" min={form.classCode === 'GENERAL' ? 0 : 1} max="32767" step="1" className="input tabular-nums" value={form.setupPoints} onChange={e => set('setupPoints', e.target.value)} />}
+        </Field>
+        {hero && Number(form.setupPoints) !== hero.setupPoints && <p role="status" className="rounded border border-gold-600/40 p-3 text-sm text-gold-400">SP: {hero.setupPoints} → {form.setupPoints}. Người chơi có thể cần sắp xếp lại đội hình.</p>}
         <Field label="Giá coin" required error={errors.coinPrice} hint="Số nguyên. Giá được sửa ở màn Cửa hàng sau khi tạo.">
           {props => <input {...props} className="input tabular-nums" value={form.coinPrice} readOnly={Boolean(hero)} disabled={Boolean(hero)} onChange={event => set('coinPrice', event.target.value)} />}
         </Field>
 
+        <p className="text-xs text-ink-muted">Starter chỉ cấp cho tài khoản đăng ký sau khi lưu, không tự cộng quân cho tài khoản cũ. Trạng thái bán chỉ quyết định việc mua; tắt hero sẽ chặn dùng trong đội hình mới.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={form.isEnabled} onChange={event => set('isEnabled', event.target.checked)} />
@@ -215,15 +207,16 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           </label>
         </div>
 
-        <Field label="Asset key" hint="Khoá asset nội bộ, ví dụ 'dev/special-elephant'. Không phải URL ảnh.">
-          {props => <input {...props} className="input font-mono" value={form.assetKey} onChange={event => set('assetKey', event.target.value)} />}
+        <Field label="Asset key / Model" hint="Chọn model đã đóng gói trong Unity. Hero mới mặc định tắt; model mới cần được bổ sung vào bản Unity và danh sách model BE trước khi bật.">
+          {props => <input {...props} list="hero-model-keys" className="input font-mono" value={form.assetKey} onChange={event => set('assetKey', event.target.value)} />}
         </Field>
 
-        <Field label="Mô tả">
+        <datalist id="hero-model-keys">{options.data?.modelKeys.map(key => <option key={key} value={key} />)}</datalist>
+        <Field label="Mô tả" hint="Để trống rồi lưu để xóa mô tả hiện tại.">
           {props => <textarea {...props} className="input min-h-24" value={form.description} onChange={event => set('description', event.target.value)} />}
         </Field>
 
-        <Field label="Lý do" required={!hero} error={errors.reason} hint="Bắt buộc khi tạo; khuyến nghị ghi khi sửa. Tối đa 500 ký tự.">
+        <Field label="Lý do" required error={errors.reason} hint="Bắt buộc khi tạo hoặc sửa. Tối đa 500 ký tự.">
           {props => <textarea {...props} className="input min-h-20" value={form.reason} onChange={event => set('reason', event.target.value)} />}
         </Field>
       </form>

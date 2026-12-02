@@ -493,6 +493,7 @@ export interface TokenResponse {
 // ---------- Request DTO ----------
 
 export interface AdminHeroUpsertRequest {
+  characterId?: string | null;
   code?: string | null;
   name: string;
   classCode: string;
@@ -508,6 +509,9 @@ export interface AdminHeroUpsertRequest {
 }
 
 export interface AdminHeroUpdateRequest {
+  characterId?: string | null;
+  isStarter?: boolean | null;
+  isInShop?: boolean | null;
   name?: string | null;
   setupPoints?: number | null;
   isEnabled?: boolean | null;
