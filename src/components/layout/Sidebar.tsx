@@ -29,6 +29,7 @@ const items: NavItem[] = [
   { to: '/heroes', label: 'Hero', icon: Swords, domain: PERMISSION_HERO },
   { to: '/skills', label: 'Kỹ năng', icon: Swords, domain: PERMISSION_HERO },
   { to: '/shop', label: 'Cửa hàng', icon: ShoppingBag, domain: PERMISSION_SHOP },
+  { to: '/purchases', label: 'Lịch sử mua', icon: ScrollText, domain: PERMISSION_SHOP },
   { to: '/players', label: 'Người chơi', icon: Users, domain: PERMISSION_PLAYER },
   { to: '/gift-codes', label: 'Gift Code', icon: Gift, domain: PERMISSION_GIFTCODE },
   { to: '/matches', label: 'Trận đấu', icon: Swords, domain: PERMISSION_ANALYTICS },

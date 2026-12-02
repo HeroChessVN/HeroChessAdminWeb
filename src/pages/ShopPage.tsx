@@ -2,18 +2,17 @@
 // Mọi thao tác ghi đều cần `reason` và có hộp thoại xác nhận (theo ADMIN_API_GUIDE).
 
 import { useCallback, useMemo, useState } from 'react';
-import { Filter, Percent, Receipt, RefreshCw, Search, ShoppingBag } from 'lucide-react';
+import { Filter, Percent, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_SHOP } from '../lib/permissions';
 import type {
   AdminBatchPriceResultDto,
-  AdminPurchasePageDto,
   AdminShopHeroDto,
   AdminShopHeroPageDto
 } from '../lib/types';
-import { formatCoin, formatDateTime, formatNumber } from '../lib/format';
+import { formatCoin, formatNumber } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -66,15 +65,6 @@ export function ShopPage() {
   );
 
   const heroes = usePagedResource(load, [applied]);
-
-  const purchases = usePagedResource(
-    useCallback(
-      (cursor: string | null, signal: AbortSignal) =>
-        api.get<AdminPurchasePageDto>(`/admin/shop/purchases${buildQuery({ cursor: cursor ?? undefined, limit: 25 })}`, signal),
-      []
-    ),
-    []
-  );
 
   const selectedCount = Object.keys(selected).length;
 
@@ -316,56 +306,6 @@ export function ShopPage() {
             {heroes.nextCursor && (
               <div className="mt-4 flex justify-center">
                 <Button variant="secondary" onClick={heroes.loadMore} loading={heroes.loadingMore}>
-                  Tải thêm
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-      </Card>
-
-      <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Receipt size={18} className="text-gold-500" />
-            Lịch sử mua
-          </span>
-        }
-        description={`${formatNumber(purchases.total)} giao dịch mua hero · nguồn từ ledger coin, không phải bảng đếm phụ.`}
-      >
-        {purchases.error ? (
-          <ErrorState error={purchases.error} onRetry={purchases.reload} />
-        ) : purchases.loading ? (
-          <TableSkeleton rows={4} columns={4} />
-        ) : purchases.items.length === 0 ? (
-          <EmptyState title="Chưa có giao dịch mua nào" />
-        ) : (
-          <>
-            <div className="table-scroll">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Thời điểm</th>
-                    <th>Người chơi</th>
-                    <th>Hero</th>
-                    <th className="text-right">Số tiền</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {purchases.items.map(row => (
-                    <tr key={row.id}>
-                      <td className="whitespace-nowrap text-ink-muted">{formatDateTime(row.createdAt)}</td>
-                      <td className="text-ink">{row.playerDisplayName ?? '—'}</td>
-                      <td className="font-mono text-xs text-ink-muted">{row.heroCode ?? '—'}</td>
-                      <td className="text-right tabular-nums text-ink">{formatCoin(row.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {purchases.nextCursor && (
-              <div className="mt-4 flex justify-center">
-                <Button variant="secondary" onClick={purchases.loadMore} loading={purchases.loadingMore}>
                   Tải thêm
                 </Button>
               </div>

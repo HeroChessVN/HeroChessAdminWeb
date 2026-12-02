@@ -1,20 +1,17 @@
-// Vai trò file: Drawer chi tiết hero — thông tin, skin, skill liên kết, số chủ sở hữu, doanh thu,
-// lịch sử đổi giá và gán phe. Skill chỉ xem: không có endpoint sửa hiệu ứng gameplay.
-
+// Hero detail: metadata, ownership, revenue and faction assignment. Logs have their own pages.
 import { useCallback, useEffect, useState } from 'react';
 import { Coins, Crown, Layers, ScrollText, Tag, Users } from 'lucide-react';
 import { api } from '../../lib/api';
 import { loadChessClasses } from '../../lib/chessClasses';
-import { formatCoin, formatDateTime, formatNumber } from '../../lib/format';
+import { formatCoin, formatNumber } from '../../lib/format';
 import { classLabel } from '../../lib/classLabel';
 import type { AdminFactionDto, AdminHeroDetailDto, ChessClassDto } from '../../lib/types';
 import { Drawer } from '../ui/Drawer';
-import { Badge, statusTone } from '../ui/Badge';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { Skeleton } from '../ui/Skeleton';
 import { ErrorState } from '../ui/ErrorState';
-import { EmptyState } from '../ui/EmptyState';
 import { useToast } from '../ui/Toast';
 
 interface HeroDetailDrawerProps {
@@ -107,7 +104,6 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
               <Badge tone={detail.hero.isInShop ? 'gold' : 'neutral'}>{detail.hero.isInShop ? 'Trong cửa hàng' : 'Không bán'}</Badge>
               {detail.hero.isStarter && <Badge tone="info">Starter</Badge>}
               {detail.hero.isTestFixture && <Badge tone="warn">Fixture test</Badge>}
-              {detail.hero.traitCode && <Badge tone="neutral">Trait: {detail.hero.traitCode}</Badge>}
             </div>
           </section>
 
@@ -146,88 +142,6 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
             </section>
           )}
 
-          <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Skill liên kết (chỉ xem)</p>
-            {detail.skills.length === 0 ? (
-              <EmptyState title="Hero chưa gắn skill nào" />
-            ) : (
-              <ul className="space-y-1.5">
-                {detail.skills.map(skill => (
-                  <li key={skill.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2">
-                    <span className="font-medium text-ink">{skill.name}</span>
-                    <span className="font-mono text-xs text-ink-dim">{skill.code}</span>
-                    <Badge tone={skill.status === 'LIVE' ? 'ok' : 'warn'}>{skill.status}</Badge>
-                    {skill.factionCode && <Badge tone="neutral">{skill.factionCode}</Badge>}
-                    {skill.maxUses !== null && <span className="text-xs text-ink-muted">Tối đa {skill.maxUses} lượt</span>}
-                    {skill.cooldownTurns !== null && <span className="text-xs text-ink-muted">Hồi chiêu {skill.cooldownTurns} lượt</span>}
-                    <span className="ml-auto text-xs text-ink-dim">key: {skill.implementationKey}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Skin</p>
-            {detail.cosmetics.length === 0 ? (
-              <EmptyState title="Chưa có skin cho hero này" />
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Tên</th>
-                      <th>Mã</th>
-                      <th className="text-right">Giá</th>
-                      <th>Trạng thái</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.cosmetics.map(cosmetic => (
-                      <tr key={cosmetic.id}>
-                        <td className="font-medium text-ink">{cosmetic.name}</td>
-                        <td className="font-mono text-xs text-ink-dim">{cosmetic.code}</td>
-                        <td className="text-right tabular-nums">{formatCoin(cosmetic.coinPrice)}</td>
-                        <td>
-                          <Badge tone={cosmetic.isEnabled ? statusTone('active') : statusTone('disabled')}>{cosmetic.isEnabled ? 'Bật' : 'Tắt'}</Badge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Lịch sử đổi giá</p>
-            {detail.priceHistory.length === 0 ? (
-              <EmptyState title="Chưa có thay đổi giá nào" />
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Thời điểm</th>
-                      <th className="text-right">Giá cũ</th>
-                      <th className="text-right">Giá mới</th>
-                      <th>Lý do</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.priceHistory.map(change => (
-                      <tr key={change.id}>
-                        <td className="whitespace-nowrap text-ink-muted">{formatDateTime(change.changedAt)}</td>
-                        <td className="text-right tabular-nums text-ink-dim">{formatCoin(change.coinPriceBefore)}</td>
-                        <td className="text-right tabular-nums text-ink">{formatCoin(change.coinPriceAfter)}</td>
-                        <td className="text-ink-muted">{change.reason ?? '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
         </div>
       )}
     </Drawer>

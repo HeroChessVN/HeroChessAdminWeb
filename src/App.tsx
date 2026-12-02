@@ -11,6 +11,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { HeroesPage } from './pages/HeroesPage';
+import { PurchaseHistoryPage } from './pages/PurchaseHistoryPage';
 import { ShopPage } from './pages/ShopPage';
 import { PlayersPage } from './pages/PlayersPage';
 import { GiftCodesPage } from './pages/GiftCodesPage';
@@ -70,6 +71,7 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="purchases" element={<ProtectedRoute domain={PERMISSION_SHOP}><PurchaseHistoryPage /></ProtectedRoute>} />
               <Route
                 path="players"
                 element={
