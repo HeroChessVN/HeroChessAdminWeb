@@ -2,7 +2,7 @@
 // Đổi quyền thay toàn bộ danh sách quyền; luôn có hộp thoại xác nhận trước khi ghi.
 
 import { useState } from 'react';
-import { KeyRound, RefreshCw, ShieldCheck, UserPlus } from 'lucide-react';
+import { KeyRound, Pencil, RefreshCw, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
@@ -21,7 +21,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 
 export function AdminAccountsPage() {
-  const { permissions } = useAuth();
+  const { permissions, user, logout } = useAuth();
   const writable = canWrite(permissions, PERMISSION_ADMIN);
   const { notify } = useToast();
 
@@ -33,6 +33,41 @@ export function AdminAccountsPage() {
   const [wildcard, setWildcard] = useState(false);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [modifying, setModifying] = useState<AdminAccountDto | null>(null);
+  const [passwordTarget, setPasswordTarget] = useState<AdminAccountDto | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminAccountDto | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [reason, setReason] = useState('');
+
+  const setPassword = async () => {
+    if (!passwordTarget) return;
+    if (!newPassword || newPassword !== confirmPassword || !reason.trim()) {
+      notify('Nhập mật khẩu mới, xác nhận trùng khớp và lý do.', 'danger'); return;
+    }
+    setBusy(true);
+    try {
+      await api.put(`/admin/accounts/${passwordTarget.id}/password`, { newPassword, reason: reason.trim() });
+      notify('Đã đổi mật khẩu. Các phiên đăng nhập cũ không còn sử dụng được.');
+      setPasswordTarget(null); setNewPassword(''); setConfirmPassword('');
+      if (passwordTarget.id === user?.userId) logout();
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : 'Không đổi được mật khẩu.', 'danger');
+    } finally { setBusy(false); }
+  };
+
+  const deleteAccount = async () => {
+    if (!deleteTarget || deleteTarget.id === user?.userId) return;
+    if (!reason.trim()) { notify('Nhập lý do xóa tài khoản.', 'danger'); return; }
+    setBusy(true);
+    try {
+      await api.delete(`/admin/accounts/${deleteTarget.id}?reason=${encodeURIComponent(reason.trim())}`);
+      notify(`Đã xóa tài khoản ${deleteTarget.displayName}.`);
+      setDeleteTarget(null); accounts.reload();
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : 'Không xóa được tài khoản.', 'danger');
+    } finally { setBusy(false); }
+  };
 
   const openPermissions = (account: AdminAccountDto) => {
     setEditing(account);
@@ -70,7 +105,7 @@ export function AdminAccountsPage() {
             Tài khoản quản trị
           </span>
         }
-        description="Không có dòng quyền = toàn quyền (tương thích ngược). Đổi quyền thay toàn bộ danh sách."
+        description="Tạo, cập nhật, phân quyền và đổi mật khẩu tài khoản quản trị. Không thể xóa tài khoản đang đăng nhập."
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={accounts.reload}>
@@ -128,9 +163,16 @@ export function AdminAccountsPage() {
                     </td>
                     <td className="text-right">
                       {writable && (
-                        <Button variant="secondary" icon={<KeyRound size={14} />} onClick={() => openPermissions(account)}>
-                          Phân quyền
-                        </Button>
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button variant="secondary" icon={<Pencil size={14} />} onClick={() => setModifying(account)}>Sửa</Button>
+                          <Button variant="secondary" icon={<ShieldCheck size={14} />} onClick={() => openPermissions(account)}>Phân quyền</Button>
+                          <Button variant="secondary" icon={<KeyRound size={14} />} onClick={() => {
+                            setReason(''); setNewPassword(''); setConfirmPassword(''); setPasswordTarget(account);
+                          }}>Đổi mật khẩu</Button>
+                          <Button variant="danger" icon={<Trash2 size={14} />} disabled={account.id === user?.userId}
+                            title={account.id === user?.userId ? 'Không thể xóa tài khoản đang đăng nhập' : 'Xóa tài khoản'}
+                            onClick={() => { setReason(''); setDeleteTarget(account); }}>Xóa</Button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -141,13 +183,42 @@ export function AdminAccountsPage() {
         )}
       </Card>
 
-      {creating && (
+      {(creating || modifying) && (
         <CreateAccountForm
+          account={modifying}
           catalog={catalog.data ?? []}
-          onClose={() => setCreating(false)}
-          onSaved={() => accounts.reload()}
+          onClose={() => { setCreating(false); setModifying(null); }}
+          onSaved={(updated) => {
+            accounts.reload();
+            if (modifying && modifying.id === user?.userId && updated &&
+              (modifying.email?.toLowerCase() !== updated.email?.toLowerCase() || modifying.status !== updated.status)) logout();
+          }}
         />
       )}
+
+      <ConfirmDialog open={passwordTarget !== null} title={`Đổi mật khẩu — ${passwordTarget?.displayName ?? ''}`}
+        description="Sau khi lưu, tài khoản phải đăng nhập lại bằng mật khẩu mới trên các thiết bị."
+        confirmLabel="Đổi mật khẩu" loading={busy} onConfirm={setPassword}
+        onCancel={() => { if (!busy) { setPasswordTarget(null); setNewPassword(''); setConfirmPassword(''); } }}>
+        <div className="space-y-4">
+          <Field label="Mật khẩu mới" required hint="Ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số.">
+            {props => <input {...props} className="input" type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />}
+          </Field>
+          <Field label="Xác nhận mật khẩu" required>
+            {props => <input {...props} className="input" type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />}
+          </Field>
+          <Field label="Lý do" required>
+            {props => <input {...props} className="input" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />}
+          </Field>
+        </div>
+      </ConfirmDialog>
+      <ConfirmDialog open={deleteTarget !== null} title={`Xóa tài khoản — ${deleteTarget?.displayName ?? ''}`}
+        description="Tài khoản sẽ không thể đăng nhập và bị loại khỏi danh sách. Lịch sử thao tác vẫn được giữ lại. Không có thao tác khôi phục trên giao diện."
+        confirmLabel="Xóa tài khoản" loading={busy} onConfirm={deleteAccount} onCancel={() => { if (!busy) setDeleteTarget(null); }}>
+        <Field label="Lý do xóa" required>
+          {props => <input {...props} className="input" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />}
+        </Field>
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={editing !== null}
@@ -196,17 +267,21 @@ export function AdminAccountsPage() {
 
 // CreateAccountForm: Tạo tài khoản admin mới. Mật khẩu phải đạt luật Identity — server trả lỗi nếu không.
 function CreateAccountForm({
+  account,
   catalog,
   onClose,
   onSaved
 }: {
+  account: AdminAccountDto | null;
   catalog: AdminPermissionDto[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (updated?: AdminAccountDto) => void;
 }) {
   const { notify } = useToast();
-  const [email, setEmail] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [email, setEmail] = useState(account?.email ?? '');
+  const [displayName, setDisplayName] = useState(account?.displayName ?? '');
+  const [status, setStatus] = useState(account?.status ?? 'active');
+  const [reason, setReason] = useState('');
   const [password, setPassword] = useState('');
   const [wildcard, setWildcard] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -222,16 +297,23 @@ function CreateAccountForm({
       notify('Bắt buộc có tên hiển thị.', 'danger');
       return;
     }
-    if (password.length === 0) {
+    if (!account && password.length === 0) {
       notify('Bắt buộc có mật khẩu.', 'danger');
       return;
     }
-    if (!wildcard && selected.length === 0) {
+    if (!account && !wildcard && selected.length === 0) {
       notify('Chọn ít nhất một quyền, hoặc bật "toàn quyền".', 'danger');
       return;
     }
     setSaving(true);
     try {
+      if (account) {
+        if (!reason.trim()) { notify('Nhập lý do cập nhật.', 'danger'); return; }
+        const updated = await api.put<AdminAccountDto>(`/admin/accounts/${account.id}`, {
+          email: email.trim(), displayName: displayName.trim(), status, reason: reason.trim()
+        });
+        notify('Đã cập nhật tài khoản.'); onSaved(updated); onClose(); return;
+      }
       await api.post('/admin/accounts', {
         email: email.trim(),
         displayName: displayName.trim(),
@@ -251,8 +333,8 @@ function CreateAccountForm({
   return (
     <Drawer
       open
-      title="Tạo tài khoản admin"
-      subtitle="Mật khẩu phải đạt luật Identity của hệ thống."
+      title={account ? 'Sửa tài khoản admin' : 'Tạo tài khoản admin'}
+      subtitle={account ? 'Đổi email hoặc trạng thái sẽ yêu cầu tài khoản đăng nhập lại.' : 'Mật khẩu cần ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số.'}
       onClose={onClose}
       footer={
         <div className="flex justify-end gap-2">
@@ -260,7 +342,7 @@ function CreateAccountForm({
             Hủy
           </Button>
           <Button variant="primary" icon={<UserPlus size={15} />} onClick={submit} loading={saving}>
-            Tạo tài khoản
+            {account ? 'Lưu thay đổi' : 'Tạo tài khoản'}
           </Button>
         </div>
       }
@@ -270,10 +352,20 @@ function CreateAccountForm({
           {props => <input {...props} type="email" className="input" value={email} onChange={event => setEmail(event.target.value)} />}
         </Field>
         <Field label="Tên hiển thị" required>
-          {props => <input {...props} className="input" value={displayName} onChange={event => setDisplayName(event.target.value)} />}
+          {props => <input {...props} className="input" maxLength={80} value={displayName} onChange={event => setDisplayName(event.target.value)} />}
         </Field>
-        <Field label="Mật khẩu" required hint="Không gửi lên server sau khi lưu — hệ thống tự hash.">
-          {props => <input {...props} type="password" className="input" value={password} onChange={event => setPassword(event.target.value)} />}
+        {account ? <>
+          <Field label="Trạng thái" required>
+            {props => <select {...props} className="input" value={status} onChange={e => setStatus(e.target.value)}>
+              <option value="active">Hoạt động</option><option value="disabled">Đã khóa</option>
+            </select>}
+          </Field>
+          <Field label="Lý do cập nhật" required>
+            {props => <input {...props} className="input" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />}
+          </Field>
+        </> : <>
+        <Field label="Mật khẩu" required hint="Ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số.">
+          {props => <input {...props} type="password" autoComplete="new-password" className="input" value={password} onChange={event => setPassword(event.target.value)} />}
         </Field>
 
         <label className="flex items-center gap-2 text-sm text-ink">
@@ -301,6 +393,7 @@ function CreateAccountForm({
             ))}
           </div>
         )}
+        </>}
       </form>
     </Drawer>
   );
