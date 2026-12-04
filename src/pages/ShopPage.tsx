@@ -21,6 +21,7 @@ import { ErrorState } from '../components/ui/ErrorState';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
+import { ShopCosmetics } from './ShopCosmetics';
 
 interface Filters {
   query: string;
@@ -313,6 +314,8 @@ export function ShopPage() {
           </>
         )}
       </Card>
+
+      <ShopCosmetics />
 
       {/* Sửa giá / bật-tắt bán một hero */}
       <ConfirmDialog
