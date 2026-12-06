@@ -28,7 +28,7 @@ export function PurchaseHistoryPage() {
             Lịch sử mua
           </span>
         }
-        description={`${formatNumber(purchases.total)} giao dịch mua hero · nguồn từ ledger coin, không phải bảng đếm phụ.`}
+        description={`${formatNumber(purchases.total)} giao dịch mua Hero của người chơi.`}
       >
         {purchases.error ? (
           <ErrorState error={purchases.error} onRetry={purchases.reload} />

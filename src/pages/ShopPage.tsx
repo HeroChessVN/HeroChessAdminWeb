@@ -2,7 +2,8 @@
 // Mọi thao tác ghi đều cần `reason` và có hộp thoại xác nhận (theo ADMIN_API_GUIDE).
 
 import { useCallback, useMemo, useState } from 'react';
-import { Filter, Percent, RefreshCw, Search, ShoppingBag } from 'lucide-react';
+import { Filter, Palette, Percent, Receipt, RefreshCw, Search, ShoppingBag } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
@@ -22,6 +23,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 import { ShopCosmetics } from './ShopCosmetics';
+import { PurchaseHistoryPage } from './PurchaseHistoryPage';
 
 interface Filters {
   query: string;
@@ -31,6 +33,45 @@ interface Filters {
 const emptyFilters: Filters = { query: '', inShop: '' };
 
 export function ShopPage() {
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const activeTab = requestedTab === 'cosmetics' || requestedTab === 'purchases' ? requestedTab : 'heroes';
+  const tabs = [
+    { id: 'heroes', label: 'Hero', icon: ShoppingBag },
+    { id: 'cosmetics', label: 'Cosmetic', icon: Palette },
+    { id: 'purchases', label: 'Lịch sử mua', icon: Receipt }
+  ];
+
+  return (
+    <div className="space-y-5">
+      <nav className="flex flex-wrap gap-2 rounded-xl border border-border bg-panel p-2" aria-label="Nội dung cửa hàng">
+        {tabs.map(tab => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <Link
+              key={tab.id}
+              id={`shop-tab-${tab.id}`}
+              to={tab.id === 'heroes' ? '/shop' : `/shop?tab=${tab.id}`}
+              aria-current={active ? 'page' : undefined}
+              className={`flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm transition-colors ${
+                active ? 'bg-gold-500/15 font-semibold text-gold-400' : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
+              }`}
+            >
+              <Icon size={17} aria-hidden="true" />
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <section aria-labelledby={`shop-tab-${activeTab}`}>
+        {activeTab === 'heroes' ? <ShopHeroes /> : activeTab === 'cosmetics' ? <ShopCosmetics /> : <PurchaseHistoryPage />}
+      </section>
+    </div>
+  );
+}
+
+function ShopHeroes() {
   const { permissions } = useAuth();
   const writable = canWrite(permissions, PERMISSION_SHOP);
   const { notify } = useToast();
@@ -157,7 +198,7 @@ export function ShopPage() {
             Danh sách hero trong cửa hàng
           </span>
         }
-        description={`${formatNumber(heroes.total)} hero trong danh mục · đổi giá ảnh hưởng fingerprint nội dung, trận đang chọn lineup có thể nhận CONTENT_VERSION_CHANGED.`}
+        description={`${formatNumber(heroes.total)} Hero trong danh mục. Quản lý giá bán và trạng thái hiển thị trong cửa hàng.`}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
@@ -315,7 +356,6 @@ export function ShopPage() {
         )}
       </Card>
 
-      <ShopCosmetics />
 
       {/* Sửa giá / bật-tắt bán một hero */}
       <ConfirmDialog

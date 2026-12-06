@@ -1,6 +1,6 @@
 // Vai trò file: Bảng định tuyến của AdminWeb. Mỗi route gắn miền quyền để ẩn/hiện theo tài khoản admin.
 
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
@@ -11,7 +11,6 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { HeroesPage } from './pages/HeroesPage';
-import { PurchaseHistoryPage } from './pages/PurchaseHistoryPage';
 import { ShopPage } from './pages/ShopPage';
 import { PlayersPage } from './pages/PlayersPage';
 import { GiftCodesPage } from './pages/GiftCodesPage';
@@ -71,7 +70,7 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="purchases" element={<ProtectedRoute domain={PERMISSION_SHOP}><PurchaseHistoryPage /></ProtectedRoute>} />
+              <Route path="purchases" element={<Navigate to="/shop?tab=purchases" replace />} />
               <Route
                 path="players"
                 element={
