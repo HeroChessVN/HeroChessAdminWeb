@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { OutcomeBars } from '../components/analytics/OutcomeBars';
+import { PlayerActivity } from '../components/analytics/PlayerActivity';
 import { matchLabel } from '../lib/matchLabels';
 import { Activity, Coins, LayoutDashboard, RefreshCw, Swords, Trophy, Users } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
@@ -72,6 +73,8 @@ export function DashboardPage() {
       ) : stats.data ? (
         <KpiGrid stats={stats.data} />
       ) : null}
+
+      <PlayerActivity />
 
       {canSeeAnalytics && (
         <section className="space-y-3">

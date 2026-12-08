@@ -32,6 +32,29 @@ export const auditEntities: Readonly<Record<string, string>> = {
   cosmetic: 'Cosmetic', board_cosmetic: 'Bàn cờ', piece_cosmetic: 'Bộ quân'
 };
 
+export const auditGroups = {
+  hero: 'Hero',
+  skill: 'Kỹ năng',
+  coin: 'Coin',
+  giftcode: 'Gift Code',
+  shop: 'Cửa hàng',
+  player: 'Người chơi',
+  faction: 'Phe',
+  admin: 'Tài khoản quản trị'
+};
+
+export type AuditGroup = keyof typeof auditGroups;
+
+function groupForAction(action: string): string {
+  if (action === 'price.update' || action === 'hero.price.update' || action === 'hero.shop.set') return 'shop';
+  if (action.startsWith('player.coins.')) return 'coin';
+  return action.split('.')[0] ?? '';
+}
+
+export function auditActionOptions(group: AuditGroup | '') {
+  return Object.entries(auditActions).filter(([action]) => !group || groupForAction(action) === group);
+}
+
 const fieldLabels: Readonly<Record<string, string>> = {
   name: 'Tên', displayName: 'Tên hiển thị', code: 'Mã', email: 'Email', description: 'Mô tả',
   status: 'Trạng thái tài khoản', isEnabled: 'Trạng thái sử dụng', isInShop: 'Niêm yết cửa hàng',
