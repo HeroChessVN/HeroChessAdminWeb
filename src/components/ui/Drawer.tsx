@@ -33,9 +33,9 @@ export function Drawer({ open, title, subtitle, onClose, children, footer, width
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-navy-950/70" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-40 flex justify-end bg-black/45" role="dialog" aria-modal="true">
       <button type="button" className="flex-1 cursor-default" aria-label="Đóng" onClick={onClose} />
-      <aside className={`flex h-full w-full ${width} flex-col border-l border-border bg-panel shadow-2xl`}>
+      <aside className={`flex h-full w-full ${width} flex-col border-l border-border bg-panel shadow-sm`}>
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold text-ink">{title}</h2>

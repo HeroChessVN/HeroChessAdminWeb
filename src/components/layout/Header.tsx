@@ -16,13 +16,13 @@ export function Header({ title, subtitle, onOpenSidebar }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="flex items-center justify-between gap-4 border-b border-border bg-surface-2 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-4 border-b border-border bg-panel px-4 py-2 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <button type="button" className="rounded-lg p-2 text-ink-muted hover:bg-panel-2 hover:text-ink lg:hidden" onClick={onOpenSidebar} aria-label="Mở menu">
           <Menu size={19} />
         </button>
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold tracking-tight text-ink sm:text-lg">{title}</h1>
+          <h1 className="truncate font-display text-[22px] font-semibold leading-tight text-ink sm:text-[28px]">{title}</h1>
           {subtitle && <p className="truncate text-xs text-ink-muted sm:text-sm">{subtitle}</p>}
         </div>
       </div>
@@ -44,7 +44,7 @@ export function Header({ title, subtitle, onOpenSidebar }: HeaderProps) {
         {menuOpen && (
           <>
             <button type="button" className="fixed inset-0 z-10 cursor-default" aria-label="Đóng menu" onClick={() => setMenuOpen(false)} />
-            <div className="absolute right-0 top-full z-20 mt-2 w-60 rounded-lg border border-border bg-panel p-1.5 shadow-xl" role="menu">
+            <div className="absolute right-0 top-full z-20 mt-2 w-60 rounded-lg border border-border bg-panel p-1.5 shadow-sm" role="menu">
               <div className="border-b border-border px-3 py-2">
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-dim">
                   <ShieldCheck size={13} /> Quản trị viên

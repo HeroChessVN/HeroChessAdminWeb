@@ -98,7 +98,7 @@ export function ShopCosmetics() {
       <ConfirmDialog
         open={editing !== null}
         title={editing ? `Sửa giá ${editing.kind === 'board' ? 'bàn cờ' : 'bộ quân'} — ${editing.name}` : ''}
-        description={editing ? `Giá hiện tại: ${formatCoin(editing.coinPrice)}. Thay đổi sẽ được ghi vào nhật ký quản trị.` : ''}
+        description={editing ? `Giá hiện tại: ${formatCoin(editing.coinPrice)} Coin. Trạng thái: ${editing.isEnabled ? 'Đang mở bán' : 'Đã tắt'}. Thay đổi sẽ được ghi vào nhật ký quản trị.` : ''}
         confirmLabel="Lưu giá"
         tone="primary"
         loading={busy}

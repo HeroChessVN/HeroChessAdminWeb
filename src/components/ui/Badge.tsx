@@ -1,6 +1,7 @@
 // Vai trò file: Badge trạng thái nhỏ dùng chung (bật/tắt, trạng thái trận, loại thưởng).
 
 import type { ReactNode } from 'react';
+import { CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
 
 type Tone = 'neutral' | 'ok' | 'warn' | 'danger' | 'info' | 'gold';
 
@@ -13,6 +14,8 @@ const tones: Record<Tone, string> = {
   gold: 'bg-gold-700/25 text-gold-400 border-gold-600/40'
 };
 
+const statusIcons = { ok: CircleCheck, warn: TriangleAlert, danger: CircleAlert };
+
 interface BadgeProps {
   tone?: Tone;
   children: ReactNode;
@@ -20,8 +23,10 @@ interface BadgeProps {
 }
 
 export function Badge({ tone = 'neutral', children, className = '' }: BadgeProps) {
+  const Icon = tone === 'ok' || tone === 'warn' || tone === 'danger' ? statusIcons[tone] : null;
   return (
     <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[tone]} ${className}`}>
+      {Icon && <Icon size={12} aria-hidden />}
       {children}
     </span>
   );
