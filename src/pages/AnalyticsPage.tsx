@@ -192,11 +192,6 @@ export function AnalyticsPage() {
               <OutcomeBars group="Độ khó" view={view} labels={['Máy thắng', 'Hòa', 'Người chơi thắng']}
                 rows={bot.data.byDifficulty.map(row => ({ ...row, key: row.difficulty, label: matchLabel('difficulty', row.difficulty) }))} />
             </div>
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Theo bộ luật</p>
-              <OutcomeBars group="Bộ luật" view={view} labels={['Máy thắng', 'Hòa', 'Người chơi thắng']}
-                rows={bot.data.byRuleset.map(row => ({ ...row, key: row.rulesetId, label: row.rulesetCode ?? 'Chưa xác định' }))} />
-            </div>
           </div>
         )}
       </Card>

@@ -260,7 +260,7 @@ function BalanceContent({ data }: { data: AdminBalanceAnalyticsDto }) {
 // BotPanel: Hiệu suất bot — tách riêng khỏi cân bằng PvP (theo ADMIN_API_GUIDE).
 function BotPanel({ data, loading, error, onRetry }: { data: AdminBotAnalyticsDto | null; loading: boolean; error: unknown; onRetry: () => void }) {
   return (
-    <Card title="Kết quả đấu với máy" description="Tỷ lệ thắng của máy theo độ khó và theo bộ luật.">
+    <Card title="Kết quả đấu với máy" description="Kết quả chung và kết quả theo độ khó.">
       {error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : loading ? (
@@ -317,35 +317,6 @@ function BotPanel({ data, loading, error, onRetry }: { data: AdminBotAnalyticsDt
             )}
           </div>
 
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Theo bộ luật</p>
-            {data.byRuleset.length === 0 ? (
-              <EmptyState title="Chưa có dữ liệu bộ luật" />
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Bộ luật</th>
-                      <th className="text-right">Trận</th>
-                      <th className="text-right">Máy thắng</th>
-                      <th className="text-right">Tỷ lệ thắng của máy</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.byRuleset.map(row => (
-                      <tr key={row.rulesetId}>
-                        <td className="font-medium text-ink">{row.rulesetCode ?? '—'}</td>
-                        <td className="text-right tabular-nums">{formatNumber(row.matches)}</td>
-                        <td className="text-right tabular-nums text-ok">{formatNumber(row.wins)}</td>
-                        <td className="text-right tabular-nums">{formatPercent(row.winRate)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
 
         </div>
       )}
