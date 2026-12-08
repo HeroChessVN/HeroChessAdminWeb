@@ -14,7 +14,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen bg-surface">
       {/* Sidebar cố định trên desktop */}
-      <aside className="hidden w-64 shrink-0 border-r border-navy-700 lg:block">
+      <aside className="hidden w-[248px] shrink-0 border-r border-navy-700 lg:block">
         <div className="sticky top-0 h-screen">
           <Sidebar permissions={permissions} />
         </div>
@@ -23,8 +23,8 @@ export function AppLayout() {
       {/* Sidebar overlay cho tablet/mobile */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
-          <button type="button" className="flex-1 cursor-default bg-navy-950/70" aria-label="Đóng menu" onClick={() => setSidebarOpen(false)} />
-          <div className="w-64 shrink-0 border-r border-navy-700">
+          <button type="button" className="flex-1 cursor-default bg-black/45" aria-label="Đóng menu" onClick={() => setSidebarOpen(false)} />
+          <div className="w-[248px] shrink-0 border-r border-navy-700">
             <Sidebar permissions={permissions} onNavigate={() => setSidebarOpen(false)} />
           </div>
         </div>
@@ -32,7 +32,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Header title={titleFor(location.pathname)} onOpenSidebar={() => setSidebarOpen(true)} />
-        <main className="flex-1 px-4 py-5 sm:px-6">
+        <main className="flex-1 p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

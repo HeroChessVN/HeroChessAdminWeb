@@ -43,8 +43,8 @@ export function ConfirmDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/75 p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="card w-full max-w-lg p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="card w-full max-w-lg p-6 shadow-sm">
         <div className="flex items-start gap-3">
           <div className={`rounded-full border p-2 ${tone === 'danger' ? 'border-danger/40 bg-danger-bg text-danger' : 'border-gold-600/40 bg-warn-bg text-gold-400'}`}>
             <AlertTriangle size={18} />

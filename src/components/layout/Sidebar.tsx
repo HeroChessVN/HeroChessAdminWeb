@@ -10,8 +10,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Swords,
-  Users,
-  UsersRound
+  Users
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { hasPermission, PERMISSION_ADMIN, PERMISSION_ANALYTICS, PERMISSION_AUDIT, PERMISSION_GIFTCODE, PERMISSION_HERO, PERMISSION_PLAYER, PERMISSION_READ, PERMISSION_SHOP, type PermissionSet } from '../../lib/permissions';
@@ -44,14 +43,14 @@ interface SidebarProps {
 
 export function Sidebar({ permissions, onNavigate }: SidebarProps) {
   return (
-    <nav className="flex h-full w-full flex-col bg-navy-900" aria-label="Điều hướng quản trị">
+    <nav className="sidebar flex h-full w-full flex-col bg-navy-900" aria-label="Điều hướng quản trị">
       <div className="flex items-center gap-2.5 border-b border-navy-700 px-5 py-4">
-        <span className="grid size-9 place-items-center rounded-lg bg-gold-500/15 text-lg text-gold-500" aria-hidden>
+        <span className="grid size-9 place-items-center rounded-lg bg-moon/15 text-lg text-moon" aria-hidden>
           ♞
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold tracking-tight text-ink">Hero Chess</p>
-          <p className="truncate text-xs text-ink-dim">Game Operations Console</p>
+          <p className="truncate font-display text-xl font-bold leading-none text-night-ink">Hero Chess</p>
+          <p className="truncate text-xs text-night-muted">Game Operations Console</p>
         </div>
       </div>
 
@@ -68,7 +67,7 @@ export function Sidebar({ permissions, onNavigate }: SidebarProps) {
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     `flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                      isActive ? 'bg-gold-500/15 font-semibold text-gold-400' : 'text-ink-muted hover:bg-navy-800 hover:text-ink'
+                      isActive ? 'bg-moon/15 font-semibold text-moon' : 'text-night-muted hover:bg-navy-800 hover:text-night-ink'
                     }`
                   }
                 >
@@ -79,17 +78,6 @@ export function Sidebar({ permissions, onNavigate }: SidebarProps) {
             );
           })}
       </ul>
-
-      <div className="border-t border-navy-700 px-5 py-3">
-        <p className="flex items-center gap-1.5 text-xs text-ink-dim">
-          <UsersRound size={13} />
-          Hero Chess Admin · v0.1
-        </p>
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-dim">
-          <ScrollText size={13} />
-          Thao tác ghi đều được ghi nhật ký
-        </p>
-      </div>
     </nav>
   );
 }

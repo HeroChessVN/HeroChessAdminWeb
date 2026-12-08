@@ -3,11 +3,11 @@
 
 import { useCallback, useState } from 'react';
 import { Ban, Filter, RefreshCw, Search, UserCheck, Users, Wallet } from 'lucide-react';
-import { api, buildQuery } from '../lib/api';
+import { ApiError, api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_PLAYER } from '../lib/permissions';
-import type { AdminPlayerDto, AdminPlayerPageDto } from '../lib/types';
+import type { AdminPlayerDetailDto, AdminPlayerDto, AdminPlayerPageDto } from '../lib/types';
 import { formatCoin, formatNumber } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Badge, statusTone } from '../components/ui/Badge';
@@ -25,6 +25,7 @@ interface Filters {
 }
 
 const emptyFilters: Filters = { query: '', status: '' };
+const playerIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 type DialogKind = 'ban' | 'coins' | null;
 
@@ -44,8 +45,19 @@ export function PlayersPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(
-    (cursor: string | null, signal: AbortSignal) =>
-      api.get<AdminPlayerPageDto>(
+    async (cursor: string | null, signal: AbortSignal): Promise<AdminPlayerPageDto> => {
+      const query = applied.query.trim();
+      if (playerIdPattern.test(query)) {
+        try {
+          const { player } = await api.get<AdminPlayerDetailDto>(`/admin/players/${query.toLowerCase()}`, signal);
+          const items = !applied.status || player.status === applied.status ? [player] : [];
+          return { items, nextCursor: null, total: items.length };
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 404) return { items: [], nextCursor: null, total: 0 };
+          throw error;
+        }
+      }
+      return api.get<AdminPlayerPageDto>(
         `/admin/players${buildQuery({
           query: applied.query,
           status: applied.status === '' ? undefined : applied.status,
@@ -53,7 +65,8 @@ export function PlayersPage() {
           limit: 50
         })}`,
         signal
-      ),
+      );
+    },
     [applied]
   );
 
@@ -137,7 +150,7 @@ export function PlayersPage() {
             Danh sách người chơi
           </span>
         }
-        description={`${formatNumber(players.total)} tài khoản · tìm theo tên hiển thị hoặc email.`}
+        description={`${formatNumber(players.total)} tài khoản · tìm theo ID, tên hiển thị hoặc email.`}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={players.reload}>
             Làm mới
@@ -160,7 +173,7 @@ export function PlayersPage() {
               <input
                 id="player-search"
                 className="input pl-8"
-                placeholder="Tên hiển thị hoặc email"
+                placeholder="ID, tên hiển thị hoặc email"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
