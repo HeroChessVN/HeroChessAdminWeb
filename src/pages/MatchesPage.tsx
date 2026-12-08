@@ -8,6 +8,7 @@ import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminMatchPageDto } from '../lib/types';
 import { formatDateTime, formatNumber } from '../lib/format';
+import { matchLabel, matchParticipantName } from '../lib/matchLabels';
 import { Card } from '../components/ui/Card';
 import { Badge, statusTone } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -53,7 +54,7 @@ export function MatchesPage() {
             Danh sách trận đấu
           </span>
         }
-        description={`${formatNumber(matches.total)} trận · số quân mỗi phe là số thực tế nên hỗ trợ kịch bản bất đối xứng.`}
+        description={`${formatNumber(matches.total)} trận đấu`}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={matches.reload}>
             Làm mới
@@ -78,8 +79,8 @@ export function MatchesPage() {
               onChange={event => setFilters(current => ({ ...current, mode: event.target.value as Filters['mode'] }))}
             >
               <option value="">Tất cả</option>
-              <option value="ranked">Ranked</option>
-              <option value="bot">Vs bot</option>
+              <option value="ranked">{matchLabel('mode', 'ranked')}</option>
+              <option value="bot">{matchLabel('mode', 'bot')}</option>
             </select>
           </div>
           <div>
@@ -93,14 +94,14 @@ export function MatchesPage() {
               onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
             >
               <option value="">Tất cả</option>
-              <option value="active">Đang chạy</option>
-              <option value="completed">Đã kết thúc</option>
-              <option value="abandoned">Bỏ dở</option>
+              <option value="active">{matchLabel('status', 'active')}</option>
+              <option value="completed">{matchLabel('status', 'completed')}</option>
+              <option value="abandoned">{matchLabel('status', 'abandoned')}</option>
             </select>
           </div>
           <div className="flex items-end gap-2">
             <Button type="submit" variant="primary" icon={<Filter size={15} />} className="flex-1">
-              Lọc
+              Áp dụng bộ lọc
             </Button>
             <Button
               type="button"
@@ -110,7 +111,7 @@ export function MatchesPage() {
                 setApplied(emptyFilters);
               }}
             >
-              Xoá
+              Đặt lại
             </Button>
           </div>
         </form>
@@ -140,21 +141,21 @@ export function MatchesPage() {
                     <tr key={match.id}>
                       <td className="whitespace-nowrap text-ink-muted">{formatDateTime(match.createdAt)}</td>
                       <td>
-                        <Badge tone={match.mode === 'ranked' ? 'gold' : 'info'}>{match.mode}</Badge>
+                        <Badge tone={match.mode === 'ranked' ? 'gold' : 'info'}>{matchLabel('mode', match.mode)}</Badge>
                       </td>
                       <td>
                         <div className="space-y-0.5">
                           {match.sides.map(side => (
                             <p key={side.side} className="text-xs text-ink-muted">
-                              <span className="font-semibold uppercase text-ink-dim">{side.side}</span>{' '}
-                              {side.displayName ?? (side.isBot ? `Bot (${side.difficulty ?? '?'})` : '—')} · {side.heroCount} quân
+                              <span className="font-semibold uppercase text-ink-dim">{matchLabel('side', side.side)}</span>{' '}
+                              {matchParticipantName(side)} · {side.heroCount} quân
                             </p>
                           ))}
                         </div>
                       </td>
                       <td>
-                        <Badge tone={statusTone(match.status)}>{match.status}</Badge>
-                        {match.result && <p className="mt-0.5 text-xs text-ink-dim">{match.result}</p>}
+                        <Badge tone={match.status === 'active' ? 'ok' : statusTone(match.status)}>{matchLabel('status', match.status)}</Badge>
+                        {match.result && <p className="mt-0.5 text-xs text-ink-dim">{matchLabel('result', match.result)}</p>}
                       </td>
                       <td className="text-right tabular-nums text-ink-muted">{formatNumber(match.actionCount)}</td>
                       <td className="text-right">

@@ -1,0 +1,66 @@
+import { formatNumber, formatPercent } from '../../lib/format';
+import { EmptyState } from '../ui/EmptyState';
+
+export interface OutcomeRow {
+  key: string;
+  label: string;
+  wins: number;
+  draws: number;
+  losses: number;
+  matches: number;
+  winRate: number | null;
+}
+
+export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'], view }: {
+  rows: OutcomeRow[];
+  group: string;
+  labels?: readonly [string, string, string];
+  view: 'chart' | 'table';
+}) {
+  if (!rows.length) return <EmptyState title="Chưa có kết quả trong khoảng thời gian này" />;
+  if (view === 'table') return (
+    <div className="table-scroll">
+      <table className="data-table">
+        <thead><tr><th>{group}</th><th className="text-right">Số trận</th>
+          {labels.map(label => <th key={label} className="text-right">{label}</th>)}
+          <th className="text-right">Tỷ lệ {labels[0].toLocaleLowerCase('vi')}</th></tr></thead>
+        <tbody>{rows.map(row => <tr key={row.key}>
+          <th scope="row">{row.label}</th>
+          {[row.matches, row.wins, row.draws, row.losses].map((value, index) => (
+            <td key={index} className="text-right tabular-nums">{formatNumber(value)}</td>
+          ))}
+          <td className="text-right tabular-nums">{formatPercent(row.winRate)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+  );
+
+  const colors = ['bg-ok', 'bg-border-strong', 'bg-danger'];
+  return (
+    <div className="space-y-4">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+        {labels.map((label, index) => <li key={label} className="flex items-center gap-1.5">
+          <span className={`size-2.5 rounded-sm ${colors[index]}`} aria-hidden />{label}
+        </li>)}
+      </ul>
+      <ul className="space-y-3">{rows.map(row => {
+        const counts = [row.wins, row.draws, row.losses];
+        const total = counts.reduce((sum, count) => sum + count, 0);
+        return <li key={row.key}>
+          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-medium">{row.label}</span>
+            <span className="text-xs tabular-nums text-ink-muted">{formatNumber(row.matches)} trận</span>
+          </div>
+          <div className="flex h-3 overflow-hidden rounded-sm bg-panel-2" aria-hidden>
+            {counts.map((count, index) => count > 0 && (
+              <span key={labels[index]} className={colors[index]} style={{ width: `${count / total * 100}%` }} />
+            ))}
+          </div>
+          <p className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums text-ink-muted">
+            {counts.map((count, index) => <span key={labels[index]}>{labels[index]} {formatNumber(count)}</span>)}
+          </p>
+        </li>;
+      })}</ul>
+    </div>
+  );
+}

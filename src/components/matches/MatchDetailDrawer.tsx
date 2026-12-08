@@ -8,9 +8,10 @@ import { api } from '../../lib/api';
 import { loadChessClasses } from '../../lib/chessClasses';
 import { formatDateTime, formatNumber } from '../../lib/format';
 import { classLabel } from '../../lib/classLabel';
+import { matchLabel, matchParticipantName } from '../../lib/matchLabels';
 import type { AdminMatchActionDto, AdminMatchDetailDto, ChessClassDto } from '../../lib/types';
 import { Drawer } from '../ui/Drawer';
-import { Badge, statusTone } from '../ui/Badge';
+import { Badge } from '../ui/Badge';
 import { Skeleton } from '../ui/Skeleton';
 import { ErrorState } from '../ui/ErrorState';
 import { EmptyState } from '../ui/EmptyState';
@@ -60,8 +61,8 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
   return (
     <Drawer
       open
-      title={detail ? `Trận ${detail.match.mode} — ${detail.match.status}` : 'Chi tiết trận'}
-      subtitle={detail ? `${detail.match.id} · ${formatDateTime(detail.match.createdAt)}` : undefined}
+      title={detail ? `${matchLabel('mode', detail.match.mode)} · ${matchLabel('status', detail.match.status)}` : 'Chi tiết trận'}
+      subtitle={detail ? `Tạo lúc ${formatDateTime(detail.match.createdAt)}` : undefined}
       onClose={onClose}
       width="max-w-4xl"
     >
@@ -76,21 +77,19 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
       ) : (
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-4">
-            <Tile label="Chế độ" value={detail.match.mode} />
-            <Tile label="Trạng thái" value={detail.match.status} />
-            <Tile label="Kết quả" value={detail.match.result ?? '—'} />
+            <Tile label="Chế độ" value={matchLabel('mode', detail.match.mode)} />
+            <Tile label="Trạng thái" value={matchLabel('status', detail.match.status)} />
+            <Tile label="Kết quả" value={matchLabel('result', detail.match.result)} />
             <Tile label="Bộ luật" value={detail.match.rulesetCode ?? '—'} />
           </section>
 
           <section className="flex flex-wrap gap-1.5">
-            <Badge tone={statusTone(detail.match.status)}>{detail.match.status}</Badge>
-            {detail.match.endReason && <Badge tone="neutral">Kết thúc: {detail.match.endReason}</Badge>}
-            <Badge tone="info">Content version: {detail.contentVersion}</Badge>
+            {detail.match.endReason && <Badge tone="neutral">Lý do kết thúc: {matchLabel('reason', detail.match.endReason)}</Badge>}
             <Badge tone="neutral">{formatNumber(detail.match.actionCount)} hành động</Badge>
             {detail.firstActionAt && <Badge tone="neutral">Bắt đầu: {formatDateTime(detail.firstActionAt)}</Badge>}
             {!detail.hasReplay && (
               <Badge tone="warn" className="gap-1">
-                Không có replay
+                Không có bản phát lại
               </Badge>
             )}
           </section>
@@ -103,17 +102,17 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
               {detail.match.sides.map(side => (
                 <div key={side.side} className="rounded-lg border border-border bg-surface-2 p-3">
                   <p className="flex items-center justify-between text-sm font-semibold uppercase text-ink">
-                    {side.side}
+                    {matchLabel('side', side.side)}
                     <Badge tone={side.outcome === 'win' ? 'ok' : side.outcome === 'loss' ? 'danger' : 'neutral'}>
-                      {side.outcome ?? '—'}
+                      {matchLabel('outcome', side.outcome)}
                     </Badge>
                   </p>
-                  <p className="mt-1 text-sm text-ink">{side.displayName ?? (side.isBot ? `Bot (${side.difficulty ?? '?'})` : '—')}</p>
+                  <p className="mt-1 text-sm text-ink">{matchParticipantName(side)}</p>
                   <ul className="mt-2 space-y-0.5 text-xs text-ink-muted">
-                    <li>Loại: {side.participantType}{side.isBot ? ` · độ khó ${side.difficulty ?? '—'}` : ''}</li>
+                    <li>Loại: {matchLabel('participant', side.participantType)}</li>
                     <li>Số quân: {side.heroCount}</li>
                     <li>Elo: {side.eloBefore ?? '—'} → {side.eloAfter ?? '—'}</li>
-                    <li>Thưởng coin: {formatNumber(side.coinReward)}</li>
+                    <li>Coin thưởng: {formatNumber(side.coinReward)}</li>
                   </ul>
                 </div>
               ))}
@@ -121,23 +120,23 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
           </section>
 
           <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Lineup đã đóng băng</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Đội hình đã chốt</p>
             {detail.lineups.length === 0 ? (
-              <EmptyState title="Không có lineup ghi nhận" />
+              <EmptyState title="Chưa ghi nhận đội hình" />
             ) : (
               <div className="space-y-4">
                 {detail.lineups.map(lineup => (
                   <div key={lineup.side} className="rounded-lg border border-border bg-surface-2 p-3">
-                    <p className="text-sm font-semibold uppercase text-ink">{lineup.side}</p>
+                    <p className="text-sm font-semibold uppercase text-ink">{matchLabel('side', lineup.side)}</p>
                     <div className="table-scroll mt-2">
                       <table className="data-table">
                         <thead>
                           <tr>
-                            <th className="text-right">Slot</th>
+                            <th className="text-right">Vị trí</th>
                             <th>Hero</th>
-                            <th>Lớp</th>
+                            <th>Loại quân</th>
                             <th>Phe</th>
-                            <th className="text-right">Setup</th>
+                            <th className="text-right">Điểm đội hình</th>
                             <th className="text-right">Toạ độ</th>
                           </tr>
                         </thead>
@@ -147,10 +146,9 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                               <td className="text-right tabular-nums text-ink-dim">{hero.slotNo}</td>
                               <td className="text-ink">
                                 {hero.heroName ?? hero.heroCode ?? '—'}
-                                {hero.heroCode && <span className="ml-1 font-mono text-xs text-ink-dim">{hero.heroCode}</span>}
                               </td>
                               <td className="text-ink-muted">{classLabel(hero.classCode, classes)}</td>
-                              <td className="text-ink-muted">{hero.factionCode ?? '—'}</td>
+                              <td className="text-ink-muted">{matchLabel('faction', hero.factionCode)}</td>
                               <td className="text-right tabular-nums text-ink-muted">{hero.setupPoints}</td>
                               <td className="text-right tabular-nums text-ink-dim">
                                 {hero.startX},{hero.startY}
@@ -177,9 +175,16 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <FileJson size={13} /> Snapshot bộ luật
+              <FileJson size={13} /> Thông tin đối chiếu
             </p>
-            <JsonViewer value={detail.rulesetSnapshot} label="rulesetSnapshot" />
+            <details className="rounded-lg border border-border bg-surface-2 p-3">
+              <summary className="cursor-pointer font-medium">Thông tin kỹ thuật</summary>
+              <dl className="my-3 space-y-2 text-xs">
+                <div><dt className="font-semibold">ID trận đấu</dt><dd className="break-all font-mono">{detail.match.id}</dd></div>
+                <div><dt className="font-semibold">Phiên bản nội dung</dt><dd className="break-all font-mono">{detail.contentVersion}</dd></div>
+              </dl>
+              <JsonViewer value={detail.rulesetSnapshot} label="Dữ liệu bộ luật" defaultOpen={false} />
+            </details>
           </section>
 
           <section>
@@ -196,21 +201,18 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                   <li key={action.sequenceNo} className="rounded-lg border border-border bg-surface-2 p-3">
                     <p className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                       <span className="font-mono font-semibold text-ink">#{action.sequenceNo}</span>
-                      <Badge tone="info">{action.kind}</Badge>
-                      {action.actorSide && <Badge tone="neutral">{action.actorSide}</Badge>}
+                      <Badge tone="info">{matchLabel('action', action.kind)}</Badge>
+                      {action.actorSide && <Badge tone="neutral">{matchLabel('side', action.actorSide)}</Badge>}
                       <span>{formatDateTime(action.committedAt)}</span>
                     </p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      <JsonViewer value={action.request} label="request" defaultOpen={false} />
-                      <JsonViewer value={action.events} label="events" defaultOpen={false} />
+                      <JsonViewer value={action.request} label="Dữ liệu hành động" defaultOpen={false} />
+                      <JsonViewer value={action.events} label="Sự kiện phát sinh" defaultOpen={false} />
                     </div>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-xs text-ink-dim">
-              request/events là JSON thô của backend — console hiển thị nguyên trạng, không diễn giải nội dung hành động.
-            </p>
           </section>
         </div>
       )}

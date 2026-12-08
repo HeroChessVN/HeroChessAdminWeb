@@ -10,11 +10,11 @@ export function localDateTime(value: string | null): string {
   return new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 export function giftState(code: { isActive: boolean; startsAt: string; expiresAt: string | null; maxRedemptions: number | null; redemptionCount: number }, now = Date.now()): string {
-  if (!code.isActive) return 'Đã tắt';
+  if (!code.isActive) return 'Đã ngừng sử dụng';
   if (now < Date.parse(code.startsAt)) return 'Chưa bắt đầu';
   if (code.expiresAt && now >= Date.parse(code.expiresAt)) return 'Hết hạn';
-  if (code.maxRedemptions !== null && code.redemptionCount >= code.maxRedemptions) return 'Hết lượt';
-  return 'Dùng được';
+  if (code.maxRedemptions !== null && code.redemptionCount >= code.maxRedemptions) return 'Hết lượt quy đổi';
+  return 'Đang có hiệu lực';
 }
 
 export function rewardSummary(code: { rewardKind: string; rewardQuantity: number; rewards?: { coinAmount: number; heroes: { heroName: string }[] } | null }): string {

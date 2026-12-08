@@ -1,8 +1,8 @@
-// Vai trò file: Dashboard tổng quan — KPI từ /admin/stats, cân bằng từ /admin/analytics/balance,
-// bot từ /admin/analytics/bot. Mọi số liệu đến thẳng từ API; không tự tính toán hay bịa biểu đồ.
-
 import { useMemo, useState } from 'react';
-import { Activity, Bot, Coins, LayoutDashboard, RefreshCw, Swords, Trophy, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { OutcomeBars } from '../components/analytics/OutcomeBars';
+import { matchLabel } from '../lib/matchLabels';
+import { Activity, Coins, LayoutDashboard, RefreshCw, Swords, Trophy, Users } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
@@ -12,7 +12,6 @@ import { hasPermission, PERMISSION_ANALYTICS } from '../lib/permissions';
 import type { AdminBalanceAnalyticsDto, AdminBotAnalyticsDto, AdminStatsDto } from '../lib/types';
 import { formatDateTime, formatNumber, formatPercent } from '../lib/format';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { CardSkeleton, Skeleton } from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/ErrorState';
@@ -54,7 +53,7 @@ export function DashboardPage() {
             Tổng quan vận hành
           </h2>
           <p className="mt-0.5 text-sm text-ink-muted">
-            {stats.data ? `Số liệu tạo lúc ${formatDateTime(stats.data.generatedAt)}` : 'Đang tải số liệu…'}
+            {stats.data ? `Cập nhật lúc ${formatDateTime(stats.data.generatedAt)}` : 'Đang tải số liệu…'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3"><AnalyticsPeriodSelect value={period} onChange={setPeriod} />
@@ -63,7 +62,7 @@ export function DashboardPage() {
         </Button></div>
       </div>
 
-      <p className="text-xs text-ink-muted">Thời gian lọc theo ngày tạo trận. Người chơi, hero và coin là số liệu hiện tại; thống kê hero không gồm DEV và Tốt.</p>
+      <p className="text-xs text-ink-muted">Khoảng thời gian lọc theo ngày tạo trận. Các chỉ số ghi “Hiện tại” phản ánh số liệu tại thời điểm cập nhật.</p>
       {stats.error ? (
         <Card>
           <ErrorState error={stats.error} onRetry={stats.reload} />
@@ -75,75 +74,54 @@ export function DashboardPage() {
       ) : null}
 
       {canSeeAnalytics && (
-        <div className="grid gap-5 xl:grid-cols-2">
-          <BalancePanel mode={mode} onModeChange={setMode} data={balance.data} loading={balance.loading} error={balance.error} onRetry={balance.reload} />
-          <BotPanel data={bot.data} loading={bot.loading} error={bot.error} onRetry={bot.reload} />
-        </div>
+        <section className="space-y-3">
+          <div className="flex justify-end"><Link className="font-semibold text-gold-500 hover:underline" to={'/analytics' + buildQuery({ mode, period })}>Xem phân tích chi tiết</Link></div>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <BalancePanel mode={mode} onModeChange={setMode} data={balance.data} loading={balance.loading} error={balance.error} onRetry={balance.reload} />
+            <BotPanel data={bot.data} loading={bot.loading} error={bot.error} onRetry={bot.reload} />
+          </div>
+        </section>
       )}
     </div>
   );
 }
 
-// KpiGrid: Các thẻ số liệu tổng quan.
 function KpiGrid({ stats }: { stats: AdminStatsDto }) {
-  const cards = [
-    {
-      label: 'Người chơi',
-      value: formatNumber(stats.totalPlayers),
-      hint: `${formatNumber(stats.activePlayers)} đang hoạt động · ${formatNumber(stats.disabledPlayers)} bị khoá`,
-      icon: Users
-    },
-    {
-      label: 'Hero (không gồm Tốt)',
-      value: formatNumber(stats.totalHeroes),
-      hint: `${formatNumber(stats.enabledHeroes)} khả dụng · ${formatNumber(stats.inShopHeroes)} đã niêm yết`,
-      icon: Swords
-    },
-    {
-      label: 'Trận ranked',
-      value: formatNumber(stats.rankedMatches),
-      hint: `${formatNumber(stats.totalMatches)} trận tổng · ${formatNumber(stats.activeMatches)} đang chạy`,
-      icon: Trophy
-    },
-    {
-      label: 'Trận vs bot',
-      value: formatNumber(stats.botMatches),
-      hint: `${formatNumber(stats.completedMatches)} trận đã kết thúc (mọi chế độ)`,
-      icon: Bot
-    },
-    {
-      label: 'Tổng coin lưu thông',
-      value: formatNumber(stats.totalCoinBalance),
-      hint: 'Số dư tổng của mọi ví người chơi',
-      icon: Coins
-    },
-    {
-      label: 'Tài khoản admin',
-      value: formatNumber(stats.adminCount),
-      hint: 'Đang có quyền truy cập console',
-      icon: Activity
-    }
-  ];
-
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {cards.map(card => {
-        const Icon = card.icon;
-        return (
-          <div key={card.label} className="card p-5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{card.label}</p>
-              <Icon size={16} className="text-gold-600" />
-            </div>
-            <p className="mt-2 text-2xl font-bold tracking-tight text-ink">{card.value}</p>
-            <p className="mt-1 text-xs text-ink-dim">{card.hint}</p>
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title={<span className="flex items-center gap-2"><Users size={17} className="text-gold-500" /> Người chơi</span>} description="Trạng thái tài khoản hiện tại">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Metric label="Tổng tài khoản" value={formatNumber(stats.totalPlayers)} />
+            <Metric label="Đang hoạt động" value={formatNumber(stats.activePlayers)} />
+            <Metric label="Bị khóa" value={formatNumber(stats.disabledPlayers)} />
           </div>
-        );
-      })}
+        </Card>
+        <Card title={<span className="flex items-center gap-2"><Trophy size={17} className="text-gold-500" /> Trận đấu</span>} description="Theo khoảng thời gian đã chọn">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Metric label="Tổng số trận" value={formatNumber(stats.totalMatches)} />
+            <Metric label="Đã kết thúc" value={formatNumber(stats.completedMatches)} />
+            <Metric label="Xếp hạng" value={formatNumber(stats.rankedMatches)} />
+            <Metric label="Đấu với máy" value={formatNumber(stats.botMatches)} />
+          </div>
+          <p className="mt-2 text-xs text-ink-muted">{formatNumber(stats.activeMatches)} trận đang diễn ra</p>
+        </Card>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Card title={<span className="flex items-center gap-2"><Swords size={16} className="text-gold-500" /> Danh mục Hero</span>} description="Hiện tại · không gồm Hero thử nghiệm và quân Tốt">
+          <p className="text-2xl font-semibold tabular-nums">{formatNumber(stats.totalHeroes)}</p>
+          <p className="text-sm text-ink-muted">{formatNumber(stats.enabledHeroes)} khả dụng · {formatNumber(stats.inShopHeroes)} đang mở bán</p>
+        </Card>
+        <Card title={<span className="flex items-center gap-2"><Coins size={16} className="text-gold-500" /> Tổng Coin lưu thông</span>} description="Tổng số dư ví hiện tại">
+          <p className="text-2xl font-semibold tabular-nums">{formatNumber(stats.totalCoinBalance)}</p>
+        </Card>
+        <Card title={<span className="flex items-center gap-2"><Activity size={16} className="text-gold-500" /> Tài khoản quản trị</span>} description="Số tài khoản hiện tại">
+          <p className="text-2xl font-semibold tabular-nums">{formatNumber(stats.adminCount)}</p>
+        </Card>
+      </div>
     </div>
   );
 }
-
 // BalancePanel: Báo cáo cân bằng theo mode. `value` null = chưa đủ dữ liệu — hiện rõ, không tự tính.
 function BalancePanel({
   mode,
@@ -163,7 +141,7 @@ function BalancePanel({
   return (
     <Card
       title="Thống kê cân bằng"
-      description="Tỉ lệ chọn và tỉ lệ thắng theo hero, phe, skill; không tính hero DEV và Tốt."
+      description="Tỷ lệ chọn Hero, kết quả theo phe và lượt sử dụng kỹ năng. Số liệu Hero không gồm Hero thử nghiệm và quân Tốt."
       actions={
         <div className="flex rounded-lg border border-border bg-surface-2 p-0.5" role="tablist" aria-label="Chọn chế độ">
           {(['ranked', 'bot'] as Mode[]).map(item => (
@@ -175,7 +153,7 @@ function BalancePanel({
               onClick={() => onModeChange(item)}
               className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${mode === item ? 'bg-gold-500/15 text-gold-400' : 'text-ink-muted hover:text-ink'}`}
             >
-              {item === 'ranked' ? 'Ranked' : 'Bot'}
+              {matchLabel('mode', item)}
             </button>
           ))}
         </div>
@@ -193,7 +171,7 @@ function BalancePanel({
       ) : !data || (data.heroes.length === 0 && data.factions.length === 0) ? (
         <EmptyState
           title="Chưa có trận đấu để phân tích"
-          description={`Chế độ "${mode}" chưa có trận đã kết thúc. Số liệu sẽ xuất hiện khi có trận ranked hoặc trận vs bot.`}
+          description={`Chưa có trận ${matchLabel('mode', mode).toLocaleLowerCase('vi')} đã kết thúc trong khoảng thời gian này.`}
         />
       ) : (
         <BalanceContent data={data} />
@@ -211,15 +189,15 @@ function BalanceContent({ data }: { data: AdminBalanceAnalyticsDto }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Metric label="Số trận" value={formatNumber(data.matchCount)} />
         <Metric
-          label="Lợi thế đi trước"
+          label="Tỷ lệ thắng của bên đi trước"
           value={formatPercent(data.firstMoveAdvantage.value)}
           hint={`cỡ mẫu ${formatNumber(data.firstMoveAdvantage.sampleSize)}`}
         />
         <Metric
-          label="Thời lượng TB"
-          value={data.averageDurationSeconds === null ? '—' : `${formatNumber(Math.round(data.averageDurationSeconds * 10) / 10)}s`}
+          label="Thời lượng trung bình"
+          value={data.averageDurationSeconds === null ? '—' : `${formatNumber(Math.round(data.averageDurationSeconds * 10) / 10)} giây`}
         />
-        <Metric label="Skill đã dùng" value={formatNumber(data.skills.filter(skill => skill.uses > 0).length)} />
+        <Metric label="Kỹ năng đã sử dụng" value={formatNumber(data.skills.filter(skill => skill.uses > 0).length)} />
       </div>
 
       <div>
@@ -235,7 +213,7 @@ function BalanceContent({ data }: { data: AdminBalanceAnalyticsDto }) {
                   <span className="block h-full rounded-full bg-gold-600/70" style={{ width: `${Math.min(100, hero.pickRate ?? 0)}%` }} />
                 </span>
                 <span className="w-16 shrink-0 text-right tabular-nums text-ink-muted">{formatPercent(hero.pickRate)}</span>
-                <span className="w-20 shrink-0 text-right tabular-nums text-ink-dim">WR {formatPercent(hero.winRate)}</span>
+                <span className="w-24 shrink-0 text-right tabular-nums text-ink-dim">Thắng {formatPercent(hero.winRate)}</span>
               </li>
             ))}
           </ul>
@@ -256,13 +234,13 @@ function BalanceContent({ data }: { data: AdminBalanceAnalyticsDto }) {
                   <th className="text-right">Thắng</th>
                   <th className="text-right">Hòa</th>
                   <th className="text-right">Thua</th>
-                  <th className="text-right">Tỉ lệ thắng</th>
+                  <th className="text-right">Tỷ lệ thắng</th>
                 </tr>
               </thead>
               <tbody>
                 {topFactions.map(faction => (
                   <tr key={faction.factionCode}>
-                    <td className="font-medium text-ink">{faction.factionCode}</td>
+                    <td className="font-medium text-ink">{matchLabel('faction', faction.factionCode)}</td>
                     <td className="text-right tabular-nums">{formatNumber(faction.matches)}</td>
                     <td className="text-right tabular-nums text-ok">{formatNumber(faction.wins)}</td>
                     <td className="text-right tabular-nums text-ink-muted">{formatNumber(faction.draws)}</td>
@@ -282,7 +260,7 @@ function BalanceContent({ data }: { data: AdminBalanceAnalyticsDto }) {
 // BotPanel: Hiệu suất bot — tách riêng khỏi cân bằng PvP (theo ADMIN_API_GUIDE).
 function BotPanel({ data, loading, error, onRetry }: { data: AdminBotAnalyticsDto | null; loading: boolean; error: unknown; onRetry: () => void }) {
   return (
-    <Card title="Phân tích bot" description="Tỉ lệ thắng của bot theo độ khó và theo bộ luật.">
+    <Card title="Kết quả đấu với máy" description="Tỷ lệ thắng của máy theo độ khó và theo bộ luật.">
       {error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : loading ? (
@@ -292,16 +270,19 @@ function BotPanel({ data, loading, error, onRetry }: { data: AdminBotAnalyticsDt
           <Skeleton className="h-32 w-full" />
         </div>
       ) : !data || data.botMatches === 0 ? (
-        <EmptyState title="Chưa có trận vs bot" description="Chưa có trận nào kết thúc với bot nên chưa có số liệu để hiển thị." />
+        <EmptyState title="Chưa có trận đấu với máy" description="Chưa có trận nào kết thúc với bot nên chưa có số liệu để hiển thị." />
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Metric label="Trận vs bot" value={formatNumber(data.botMatches)} />
-            <Metric label="Bot thắng" value={formatNumber(data.botWins)} />
+            <Metric label="Trận đấu với máy" value={formatNumber(data.botMatches)} />
+            <Metric label="Máy thắng" value={formatNumber(data.botWins)} />
             <Metric label="Người chơi thắng" value={formatNumber(data.playerWins)} />
-            <Metric label="Tỉ lệ thắng bot" value={formatPercent(data.botWinRate)} />
+            <Metric label="Tỷ lệ thắng của máy" value={formatPercent(data.botWinRate)} />
           </div>
 
+          <OutcomeBars group="Kết quả" view="chart" labels={["Máy thắng", "Hòa", "Người chơi thắng"]}
+            rows={[{ key: "overall", label: "Kết quả chung", wins: data.botWins, draws: data.draws,
+              losses: data.playerWins, matches: data.botMatches, winRate: data.botWinRate }]} />
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Theo độ khó</p>
             {data.byDifficulty.length === 0 ? (
@@ -313,16 +294,16 @@ function BotPanel({ data, loading, error, onRetry }: { data: AdminBotAnalyticsDt
                     <tr>
                       <th>Độ khó</th>
                       <th className="text-right">Trận</th>
-                      <th className="text-right">Thắng</th>
+                      <th className="text-right">Máy thắng</th>
                       <th className="text-right">Hòa</th>
-                      <th className="text-right">Thua</th>
-                      <th className="text-right">Tỉ lệ thắng</th>
+                      <th className="text-right">Người chơi thắng</th>
+                      <th className="text-right">Tỷ lệ thắng của máy</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.byDifficulty.map(row => (
                       <tr key={row.difficulty}>
-                        <td className="font-medium text-ink">{row.difficulty}</td>
+                        <td className="font-medium text-ink">{matchLabel('difficulty', row.difficulty)}</td>
                         <td className="text-right tabular-nums">{formatNumber(row.matches)}</td>
                         <td className="text-right tabular-nums text-ok">{formatNumber(row.wins)}</td>
                         <td className="text-right tabular-nums text-ink-muted">{formatNumber(row.draws)}</td>
@@ -347,8 +328,8 @@ function BotPanel({ data, loading, error, onRetry }: { data: AdminBotAnalyticsDt
                     <tr>
                       <th>Bộ luật</th>
                       <th className="text-right">Trận</th>
-                      <th className="text-right">Bot thắng</th>
-                      <th className="text-right">Tỉ lệ thắng bot</th>
+                      <th className="text-right">Máy thắng</th>
+                      <th className="text-right">Tỷ lệ thắng của máy</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -366,10 +347,6 @@ function BotPanel({ data, loading, error, onRetry }: { data: AdminBotAnalyticsDt
             )}
           </div>
 
-          <p className="flex items-start gap-1.5 text-xs text-ink-dim">
-            <Badge tone="neutral">Lưu ý</Badge>
-            Backend không lưu latency hay telemetry bot-move, nên console không hiển thị các biểu đồ đó.
-          </p>
         </div>
       )}
     </Card>

@@ -1,9 +1,13 @@
-// Vai trò file: Màn Phân tích — tỉ lệ chọn/thắng theo hero, hiệu suất theo phe, tần suất dùng skill,
-// tỉ lệ thắng bot theo độ khó và theo bộ luật. Mọi số liệu đến thẳng từ API.
-// winRate/pickRate null = chưa đủ dữ liệu → hiển thị "chưa đủ dữ liệu", không hiện 0%.
-
 import { useMemo, useState } from 'react';
-import { BarChart3, Bot, Percent, RefreshCw, Swords, TrendingUp } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { HeroRanking } from '../components/analytics/HeroRanking';
+import { OutcomeBars } from '../components/analytics/OutcomeBars';
+import { loadHeroCatalog } from '../lib/adminHeroCatalog';
+import { loadChessClasses } from '../lib/chessClasses';
+import { matchLabel } from '../lib/matchLabels';
+import { useAuth } from '../auth/AuthContext';
+import { hasPermission, PERMISSION_HERO } from '../lib/permissions';
+import { BarChart3, Bot, RefreshCw, TrendingUp } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
@@ -11,7 +15,6 @@ import { useResource } from '../lib/useResource';
 import type { AdminBalanceAnalyticsDto, AdminBotAnalyticsDto } from '../lib/types';
 import { formatNumber, formatPercent } from '../lib/format';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/ErrorState';
@@ -20,8 +23,17 @@ import { EmptyState } from '../components/ui/EmptyState';
 type Mode = 'ranked' | 'bot';
 
 export function AnalyticsPage() {
-  const [mode, setMode] = useState<Mode>('ranked');
-  const [period, setPeriod] = useState<AnalyticsPeriod>('30');
+  const [params] = useSearchParams();
+  const initialPeriod = params.get('period');
+  const [mode, setMode] = useState<Mode>(params.get('mode') === 'bot' ? 'bot' : 'ranked');
+  const [period, setPeriod] = useState<AnalyticsPeriod>(initialPeriod === '7' || initialPeriod === '90' || initialPeriod === 'all' ? initialPeriod : '30');
+  const [view, setView] = useState<'chart' | 'table'>('chart');
+  const [heroClass, setHeroClass] = useState('');
+  const [rankMetric, setRankMetric] = useState<'winRate' | 'picks'>('winRate');
+  const { permissions } = useAuth();
+  const canReadCatalog = hasPermission(permissions, PERMISSION_HERO);
+  const catalog = useResource(signal => canReadCatalog ? loadHeroCatalog(signal) : Promise.resolve(null), [canReadCatalog]);
+  const classes = useResource(signal => canReadCatalog ? loadChessClasses(signal) : Promise.resolve(null), [canReadCatalog]);
   const range = useMemo(() => periodQuery(period), [period]);
 
   const balance = useResource<AdminBalanceAnalyticsDto>(signal => api.get(`/admin/analytics/balance${buildQuery({ mode, ...range })}`, signal), [mode, period]);
@@ -33,10 +45,10 @@ export function AnalyticsPage() {
         <div>
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
             <BarChart3 size={19} className="text-gold-500" />
-            Phân tích cân bằng
+            Kết quả trận và cân bằng
           </h2>
           <p className="mt-0.5 text-sm text-ink-muted">
-            Lọc theo ngày tạo trận đã kết thúc. Không tính hero DEV và Tốt. Cỡ mẫu luôn đi kèm tỉ lệ.
+            Dữ liệu từ các trận đã kết thúc, lọc theo ngày tạo trận.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2"><AnalyticsPeriodSelect value={period} onChange={setPeriod} />
@@ -50,8 +62,15 @@ export function AnalyticsPage() {
                 onClick={() => setMode(item)}
                 className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${mode === item ? 'bg-gold-500/15 text-gold-400' : 'text-ink-muted hover:text-ink'}`}
               >
-                {item === 'ranked' ? 'Ranked' : 'Bot'}
+                {matchLabel('mode', item)}
               </button>
+            ))}
+          </div>
+          <div className="flex rounded-lg border border-border bg-surface-2 p-0.5" role="group" aria-label="Dạng hiển thị">
+            {(['chart', 'table'] as const).map(item => (
+              <Button key={item} variant="ghost" aria-pressed={view === item} className={view === item ? "bg-panel text-ink" : ""} onClick={() => setView(item)}>
+                {item === 'chart' ? 'Biểu đồ' : 'Bảng số liệu'}
+              </Button>
             ))}
           </div>
           <Button
@@ -60,6 +79,8 @@ export function AnalyticsPage() {
             onClick={() => {
               balance.reload();
               bot.reload();
+              catalog.reload();
+              classes.reload();
             }}
           >
             Làm mới
@@ -81,7 +102,7 @@ export function AnalyticsPage() {
             title={
               <span className="flex items-center gap-2">
                 <TrendingUp size={17} className="text-gold-500" />
-                Tổng quan {mode === 'ranked' ? 'ranked' : 'vs bot'}
+                Tổng quan · {matchLabel('mode', mode)}
               </span>
             }
             description={`${formatNumber(balance.data.matchCount)} trận · ${formatNumber(balance.data.playerMatchCount)} lượt thi đấu của người chơi.`}
@@ -89,112 +110,39 @@ export function AnalyticsPage() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Metric label="Số trận" value={formatNumber(balance.data.matchCount)} />
               <Metric
-                label="Lợi thế đi trước"
+                label="Tỷ lệ thắng của bên đi trước"
                 value={formatPercent(balance.data.firstMoveAdvantage.value)}
                 hint={`cỡ mẫu ${formatNumber(balance.data.firstMoveAdvantage.sampleSize)}`}
               />
               <Metric
-                label="Thời lượng TB"
+                label="Thời lượng trung bình"
                 value={
                   balance.data.averageDurationSeconds === null
                     ? 'chưa đủ dữ liệu'
-                    : `${formatNumber(Math.round(balance.data.averageDurationSeconds * 10) / 10)}s`
+                    : `${formatNumber(Math.round(balance.data.averageDurationSeconds * 10) / 10)} giây`
                 }
               />
-              <Metric label="Skill đã dùng" value={formatNumber(balance.data.skills.filter(skill => skill.uses > 0).length)} />
+              <Metric label="Kỹ năng đã sử dụng" value={formatNumber(balance.data.skills.filter(skill => skill.uses > 0).length)} />
             </div>
           </Card>
 
-          <Card
-            title={
-              <span className="flex items-center gap-2">
-                <Swords size={17} className="text-gold-500" />
-                Tỉ lệ chọn và tỉ lệ thắng theo hero
-              </span>
-            }
-            description="Tỉ lệ chọn = lượt chọn hero / tổng lượt chọn hero, không gồm DEV và Tốt. Tỉ lệ thắng null = chưa đủ dữ liệu."
-          >
-            {balance.data.heroes.length === 0 ? (
-              <EmptyState title="Chưa có trận đã kết thúc để tính tỉ lệ chọn hero" />
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Hero</th>
-                      <th>Phe</th>
-                      <th className="text-right">Lượt chọn</th>
-                      <th className="text-right">Trận</th>
-                      <th className="text-right">Tỉ lệ chọn</th>
-                      <th className="text-right">Tỉ lệ thắng</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {balance.data.heroes.map(hero => (
-                      <tr key={hero.heroId}>
-                        <td className="text-ink">
-                          {hero.heroName}
-                          <span className="ml-1 font-mono text-xs text-ink-dim">{hero.heroCode}</span>
-                        </td>
-                        <td className="text-ink-muted">{hero.factionCode ?? '—'}</td>
-                        <td className="text-right tabular-nums text-ink-muted">{formatNumber(hero.picks)}</td>
-                        <td className="text-right tabular-nums text-ink-muted">{formatNumber(hero.matches)}</td>
-                        <td className="text-right tabular-nums text-ink">{formatPercent(hero.pickRate)}</td>
-                        <td className="text-right tabular-nums text-ink">
-                          {hero.winRate === null ? <span className="text-ink-dim">chưa đủ dữ liệu</span> : formatPercent(hero.winRate)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          <Card title="Kết quả theo phe" description="Thắng, hòa và thua theo số trận ghi nhận của từng phe.">
+            <OutcomeBars group="Phe" view={view} rows={balance.data.factions.map(faction => ({
+              ...faction, key: faction.factionCode, label: matchLabel('faction', faction.factionCode)
+            }))} />
           </Card>
-
-          <Card title="Hiệu suất theo phe" description="Tỉ lệ thắng tính trên số trận có kết quả của phe đó.">
-            {balance.data.factions.length === 0 ? (
-              <EmptyState title="Chưa có dữ liệu phe" />
-            ) : (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Phe</th>
-                      <th className="text-right">Trận</th>
-                      <th className="text-right">Thắng</th>
-                      <th className="text-right">Hòa</th>
-                      <th className="text-right">Thua</th>
-                      <th className="text-right">Tỉ lệ thắng</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {balance.data.factions.map(faction => (
-                      <tr key={faction.factionCode}>
-                        <td className="font-medium text-ink">{faction.factionCode}</td>
-                        <td className="text-right tabular-nums">{formatNumber(faction.matches)}</td>
-                        <td className="text-right tabular-nums text-ok">{formatNumber(faction.wins)}</td>
-                        <td className="text-right tabular-nums text-ink-muted">{formatNumber(faction.draws)}</td>
-                        <td className="text-right tabular-nums text-danger">{formatNumber(faction.losses)}</td>
-                        <td className="text-right tabular-nums">
-                          {faction.winRate === null ? <span className="text-ink-dim">chưa đủ dữ liệu</span> : formatPercent(faction.winRate)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-
-          <Card title="Tần suất dùng skill" description="Số lượt dùng thực tế theo skill đã xuất hiện trong trận.">
+          <HeroRanking heroes={balance.data.heroes} catalog={canReadCatalog ? catalog.data : null} classes={classes.data}
+            view={view} onShowTable={() => setView('table')} group={heroClass} onGroupChange={setHeroClass}
+            metric={rankMetric} onMetricChange={setRankMetric} />
+          <Card title="Tần suất sử dụng kỹ năng" description="Số lượt dùng thực tế theo kỹ năng đã xuất hiện trong trận.">
             {balance.data.skills.length === 0 ? (
-              <EmptyState title="Chưa có skill nào được sử dụng" />
+              <EmptyState title="Chưa có kỹ năng nào được sử dụng" />
             ) : (
               <div className="table-scroll">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Skill</th>
+                      <th>Kỹ năng</th>
                       <th>Mã</th>
                       <th className="text-right">Số lượt dùng</th>
                     </tr>
@@ -219,118 +167,40 @@ export function AnalyticsPage() {
         title={
           <span className="flex items-center gap-2">
             <Bot size={17} className="text-gold-500" />
-            Tỉ lệ thắng bot
+            Kết quả đấu với máy
           </span>
         }
-        description="Số liệu bot tách riêng khỏi cân bằng PvP."
+        description="Kết quả từ góc nhìn của máy."
       >
         {bot.error ? (
           <ErrorState error={bot.error} onRetry={bot.reload} />
         ) : bot.loading ? (
           <Skeleton className="h-48 w-full" />
         ) : !bot.data || bot.data.botMatches === 0 ? (
-          <EmptyState title="Chưa có trận vs bot" description="Chưa có trận nào kết thúc với bot nên chưa có số liệu." />
+          <EmptyState title="Chưa có trận đấu với máy" description="Chưa ghi nhận trận đấu với máy đã kết thúc trong khoảng thời gian này." />
         ) : (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Metric label="Trận vs bot" value={formatNumber(bot.data.botMatches)} />
-              <Metric label="Bot thắng" value={formatNumber(bot.data.botWins)} />
+              <Metric label="Trận đấu với máy" value={formatNumber(bot.data.botMatches)} />
+              <Metric label="Máy thắng" value={formatNumber(bot.data.botWins)} />
               <Metric label="Người chơi thắng" value={formatNumber(bot.data.playerWins)} />
-              <Metric label="Tỉ lệ thắng bot" value={formatPercent(bot.data.botWinRate)} />
+              <Metric label="Tỷ lệ thắng của máy" value={formatPercent(bot.data.botWinRate)} />
             </div>
 
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Theo độ khó</p>
-              {bot.data.byDifficulty.length === 0 ? (
-                <EmptyState title="Chưa có dữ liệu độ khó" />
-              ) : (
-                <div className="table-scroll">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Độ khó</th>
-                        <th className="text-right">Trận</th>
-                        <th className="text-right">Thắng</th>
-                        <th className="text-right">Hòa</th>
-                        <th className="text-right">Thua</th>
-                        <th className="text-right">Tỉ lệ thắng</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {bot.data.byDifficulty.map(row => (
-                        <tr key={row.difficulty}>
-                          <td className="font-medium text-ink">{row.difficulty}</td>
-                          <td className="text-right tabular-nums">{formatNumber(row.matches)}</td>
-                          <td className="text-right tabular-nums text-ok">{formatNumber(row.wins)}</td>
-                          <td className="text-right tabular-nums text-ink-muted">{formatNumber(row.draws)}</td>
-                          <td className="text-right tabular-nums text-danger">{formatNumber(row.losses)}</td>
-                          <td className="text-right tabular-nums">
-                            {row.winRate === null ? <span className="text-ink-dim">chưa đủ dữ liệu</span> : formatPercent(row.winRate)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <OutcomeBars group="Độ khó" view={view} labels={['Máy thắng', 'Hòa', 'Người chơi thắng']}
+                rows={bot.data.byDifficulty.map(row => ({ ...row, key: row.difficulty, label: matchLabel('difficulty', row.difficulty) }))} />
             </div>
-
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Theo bộ luật</p>
-              {bot.data.byRuleset.length === 0 ? (
-                <EmptyState title="Chưa có dữ liệu bộ luật" />
-              ) : (
-                <div className="table-scroll">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Bộ luật</th>
-                        <th className="text-right">Trận</th>
-                        <th className="text-right">Bot thắng</th>
-                        <th className="text-right">Hòa</th>
-                        <th className="text-right">Tỉ lệ thắng bot</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {bot.data.byRuleset.map(row => (
-                        <tr key={row.rulesetId}>
-                          <td className="font-medium text-ink">{row.rulesetCode ?? '—'}</td>
-                          <td className="text-right tabular-nums">{formatNumber(row.matches)}</td>
-                          <td className="text-right tabular-nums text-ok">{formatNumber(row.wins)}</td>
-                          <td className="text-right tabular-nums text-ink-muted">{formatNumber(row.draws)}</td>
-                          <td className="text-right tabular-nums">
-                            {row.winRate === null ? <span className="text-ink-dim">chưa đủ dữ liệu</span> : formatPercent(row.winRate)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <OutcomeBars group="Bộ luật" view={view} labels={['Máy thắng', 'Hòa', 'Người chơi thắng']}
+                rows={bot.data.byRuleset.map(row => ({ ...row, key: row.rulesetId, label: row.rulesetCode ?? 'Chưa xác định' }))} />
             </div>
-
-            <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-dim">
-              <Badge tone="neutral">Lưu ý</Badge>
-              Backend không lưu latency hay telemetry bot-move, nên console không hiển thị các biểu đồ đó.
-            </p>
           </div>
         )}
       </Card>
 
-      <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Percent size={17} className="text-gold-500" />
-            Cách đọc số liệu
-          </span>
-        }
-      >
-        <ul className="space-y-1.5 text-sm text-ink-muted">
-          <li>• Tỉ lệ trả về trên thang 0–100 (22.22 nghĩa là 22.22%), không nhân thêm lần nữa.</li>
-          <li>• Giá trị null = chưa đủ dữ liệu — hiển thị "chưa đủ dữ liệu" thay vì 0%.</li>
-          <li>• Mọi tỉ lệ đi kèm cỡ mẫu (số trận) để biết mức độ tin cậy.</li>
-        </ul>
-      </Card>
     </div>
   );
 }
