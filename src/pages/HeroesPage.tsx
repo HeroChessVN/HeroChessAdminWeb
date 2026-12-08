@@ -9,7 +9,7 @@ import { usePagedResource, useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_HERO } from '../lib/permissions';
 import type { AdminFactionDto, AdminHeroDto, AdminHeroPageDto, ChessClassDto } from '../lib/types';
-import { formatCoin } from '../lib/format';
+import { formatCoin, formatNumber } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -68,27 +68,29 @@ export function HeroesPage() {
   const classes = useResource<ChessClassDto[]>(signal => loadChessClasses(signal), []);
 
   const classCodes = useMemo(() => {
-    const codes = new Set<string>();
+    const codes = new Set((classes.data ?? []).map(item => item.code));
     for (const hero of heroes.items) codes.add(hero.classCode);
     return [...codes].sort();
-  }, [heroes.items]);
+  }, [classes.data, heroes.items]);
+
+  const hasAppliedFilters = Object.values(applied).some(Boolean);
 
   const toggleEnabled = async () => {
     if (!toggling) return;
     // Reason bắt buộc: nếu thiếu thì audit log sẽ ghi dòng rỗng và không truy vết được.
     if (toggleReason.trim().length === 0) {
-      notify('Bắt buộc có lý do trước khi đổi trạng thái hero.', 'danger');
+      notify('Bắt buộc có lý do trước khi cập nhật trạng thái Hero.', 'danger');
       return;
     }
     setBusy(true);
     try {
       await api.patch(`/admin/heroes/${toggling.id}`, { isEnabled: !toggling.isEnabled, reason: toggleReason.trim() });
-      notify(`Đã ${toggling.isEnabled ? 'tắt' : 'bật'} hero ${toggling.name}.`);
+      notify(`Đã ${toggling.isEnabled ? 'vô hiệu hóa' : 'kích hoạt'} hero ${toggling.name}.`);
       setToggling(null);
       setToggleReason('');
       heroes.reload();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Không đổi được trạng thái hero.', 'danger');
+      notify(cause instanceof Error ? cause.message : 'Không thể cập nhật trạng thái Hero.', 'danger');
     } finally {
       setBusy(false);
     }
@@ -100,10 +102,10 @@ export function HeroesPage() {
         title={
           <span className="flex items-center gap-2">
             <Swords size={18} className="text-gold-500" />
-            Danh sách Hero
+            Danh mục Hero
           </span>
         }
-        description={`${heroes.total} hero trong danh mục · phân trang bằng cursor, không dùng offset.`}
+        description={`${formatNumber(heroes.total)} Hero · Tìm theo tên, mã hoặc lọc theo cấu hình vận hành`}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
@@ -111,14 +113,14 @@ export function HeroesPage() {
             </Button>
             {writable && (
               <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing('new')}>
-                Tạo hero
+                Thêm Hero
               </Button>
             )}
           </>
         }
       >
         <form
-          className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
+          className="mb-5 grid gap-3 rounded-lg border border-border bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
           onSubmit={event => {
             event.preventDefault();
             setApplied(filters);
@@ -133,7 +135,7 @@ export function HeroesPage() {
               <input
                 id="hero-search"
                 className="input pl-8"
-                placeholder="Tên hoặc mã hero"
+                placeholder="Tên hoặc mã Hero"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
@@ -141,7 +143,7 @@ export function HeroesPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="hero-class">
-              Lớp
+              Loại quân
             </label>
             <select id="hero-class" className="input" value={filters.classCode} onChange={event => setFilters(current => ({ ...current, classCode: event.target.value }))}>
               <option value="">Tất cả</option>
@@ -167,17 +169,25 @@ export function HeroesPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="hero-enabled">
-              Trạng thái
+              Trạng thái sử dụng
             </label>
             <select id="hero-enabled" className="input" value={filters.enabled} onChange={event => setFilters(current => ({ ...current, enabled: event.target.value as Filters['enabled'] }))}>
               <option value="">Tất cả</option>
-              <option value="true">Đang bật</option>
-              <option value="false">Đang tắt</option>
+              <option value="true">Khả dụng</option>
+              <option value="false">Đã vô hiệu hóa</option>
             </select>
           </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="primary" icon={<Filter size={15} />} className="flex-1">
-              Lọc
+          <div>
+            <label className="field-label" htmlFor="hero-listing">Niêm yết cửa hàng</label>
+            <select id="hero-listing" className="input" value={filters.inShop} onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}>
+              <option value="">Tất cả</option>
+              <option value="true">Đã niêm yết</option>
+              <option value="false">Chưa niêm yết</option>
+            </select>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 xl:col-span-5">
+            <Button type="submit" variant="secondary" icon={<Filter size={15} />}>
+              Áp dụng bộ lọc
             </Button>
             <Button
               type="button"
@@ -187,7 +197,7 @@ export function HeroesPage() {
                 setApplied(emptyFilters);
               }}
             >
-              Xoá
+              Đặt lại
             </Button>
           </div>
         </form>
@@ -195,15 +205,15 @@ export function HeroesPage() {
         {heroes.error ? (
           <ErrorState error={heroes.error} onRetry={heroes.reload} />
         ) : heroes.loading ? (
-          <TableSkeleton rows={6} columns={6} />
+          <TableSkeleton rows={6} columns={8} />
         ) : heroes.items.length === 0 ? (
           <EmptyState
-            title="Không có hero nào khớp bộ lọc"
-            description="Thử xoá bộ lọc hoặc tạo hero mới."
+            title={hasAppliedFilters ? "Không tìm thấy Hero phù hợp" : "Danh mục chưa có Hero"}
+            description={hasAppliedFilters ? "Thay đổi từ khóa hoặc đặt lại bộ lọc." : undefined}
             action={
               writable ? (
                 <Button variant="secondary" icon={<Plus size={15} />} onClick={() => setEditing('new')}>
-                  Tạo hero
+                  Thêm Hero
                 </Button>
               ) : undefined
             }
@@ -215,11 +225,12 @@ export function HeroesPage() {
                 <thead>
                   <tr>
                     <th>Hero</th>
-                    <th>Lớp</th>
+                    <th>Loại quân</th>
                     <th>Phe</th>
-                    <th className="text-right">Setup Points</th>
-                    <th className="text-right">Giá</th>
-                    <th>Trạng thái</th>
+                    <th className="text-right">Điểm đội hình</th>
+                    <th className="text-right">Giá (Coin)</th>
+                    <th>Trạng thái sử dụng</th>
+                    <th>Niêm yết</th>
                     <th className="text-right">Thao tác</th>
                   </tr>
                 </thead>
@@ -227,7 +238,7 @@ export function HeroesPage() {
                   {heroes.items.map(hero => (
                     <tr key={hero.id}>
                       <td>
-                        <button type="button" onClick={() => setSelectedId(hero.id)} className="text-left font-medium text-ink hover:text-gold-400">
+                        <button type="button" onClick={() => setSelectedId(hero.id)} aria-label={`Xem chi tiết ${hero.name}`} className="text-left font-semibold text-ink hover:text-gold-400 hover:underline">
                           {hero.name}
                         </button>
                         <p className="font-mono text-xs text-ink-dim">{hero.code}</p>
@@ -238,25 +249,24 @@ export function HeroesPage() {
                       <td className="text-right tabular-nums text-ink">{formatCoin(hero.coinPrice)}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
-                          <Badge tone={hero.isEnabled ? 'ok' : 'danger'}>{hero.isEnabled ? 'Bật' : 'Tắt'}</Badge>
-                          {hero.isInShop && <Badge tone="gold">Trong shop</Badge>}
-                          {hero.isStarter && <Badge tone="info">Starter</Badge>}
-                          {hero.isTestFixture && <Badge tone="warn">Fixture</Badge>}
+                          <Badge tone={hero.isEnabled ? 'ok' : 'danger'}>{hero.isEnabled ? 'Khả dụng' : 'Đã vô hiệu hóa'}</Badge>
+                          {hero.isStarter && <Badge tone="info">Cấp ban đầu</Badge>}
+                          {hero.isTestFixture && <Badge tone="warn">Dữ liệu thử nghiệm</Badge>}
                         </div>
                       </td>
+                      <td>
+                        <Badge tone={hero.isInShop ? 'gold' : 'neutral'}>{hero.isInShop ? 'Đã niêm yết' : 'Chưa niêm yết'}</Badge>
+                      </td>
                       <td className="text-right">
-                        <div className="flex justify-end gap-1.5">
-                          <Button variant="ghost" onClick={() => setSelectedId(hero.id)}>
-                            Chi tiết
-                          </Button>
+                        <div className="flex justify-end gap-1.5 whitespace-nowrap">
                           {writable && (
                             <Button variant="secondary" onClick={() => setEditing(hero)}>
-                              Sửa
+                              Chỉnh sửa
                             </Button>
                           )}
                           {writable && (
                             <Button variant={hero.isEnabled ? 'danger' : 'secondary'} onClick={() => setToggling(hero)}>
-                              {hero.isEnabled ? 'Tắt' : 'Bật'}
+                              {hero.isEnabled ? 'Vô hiệu hóa' : 'Kích hoạt'}
                             </Button>
                           )}
                         </div>
@@ -301,9 +311,9 @@ export function HeroesPage() {
 
       <ConfirmDialog
         open={toggling !== null}
-        title={toggling?.isEnabled ? `Tắt hero "${toggling.name}"` : `Bật hero "${toggling?.name ?? ''}"`}
-        description="Thay đổi này có hiệu lực ngay với người chơi và được ghi vào nhật ký thao tác."
-        confirmLabel={toggling?.isEnabled ? 'Tắt hero' : 'Bật hero'}
+        title={toggling?.isEnabled ? `Vô hiệu hóa Hero "${toggling.name}"` : `Kích hoạt Hero "${toggling?.name ?? ''}"`}
+        description={toggling?.isEnabled ? 'Hero sẽ không thể được chọn khi thiết lập đội hình mới. Thao tác được ghi vào nhật ký.' : 'Hero đủ điều kiện sử dụng theo quy tắc đội hình. Thao tác được ghi vào nhật ký.'}
+        confirmLabel={toggling?.isEnabled ? 'Vô hiệu hóa Hero' : 'Kích hoạt Hero'}
         tone={toggling?.isEnabled ? 'danger' : 'primary'}
         loading={busy}
         onCancel={() => {

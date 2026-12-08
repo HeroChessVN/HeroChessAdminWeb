@@ -124,7 +124,7 @@ function ShopHeroes() {
       return;
     }
     if (reason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi đổi giá hoặc bật/tắt bán.', 'danger');
+      notify('Bắt buộc có lý do khi cập nhật giá hoặc niêm yết.', 'danger');
       return;
     }
     setBusy(true);
@@ -198,7 +198,7 @@ function ShopHeroes() {
             Danh sách hero trong cửa hàng
           </span>
         }
-        description={`${formatNumber(heroes.total)} Hero trong danh mục. Quản lý giá bán và trạng thái hiển thị trong cửa hàng.`}
+        description={`${formatNumber(heroes.total)} Hero trong danh mục. Quản lý giá bán và niêm yết cửa hàng.`}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
@@ -244,7 +244,7 @@ function ShopHeroes() {
           </div>
           <div>
             <label className="field-label" htmlFor="shop-in-shop">
-              Trong cửa hàng
+              Niêm yết cửa hàng
             </label>
             <select
               id="shop-in-shop"
@@ -253,8 +253,8 @@ function ShopHeroes() {
               onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}
             >
               <option value="">Tất cả</option>
-              <option value="true">Đang bán</option>
-              <option value="false">Không bán</option>
+              <option value="true">Đã niêm yết</option>
+              <option value="false">Chưa niêm yết</option>
             </select>
           </div>
           <div className="flex items-end gap-2">
@@ -322,9 +322,9 @@ function ShopHeroes() {
                       <td className="text-right tabular-nums text-ink-muted">{formatNumber(item.purchaseCount)}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
-                          <Badge tone={item.hero.isInShop ? 'gold' : 'neutral'}>{item.hero.isInShop ? 'Đang bán' : 'Không bán'}</Badge>
-                          <Badge tone={item.purchasable ? 'ok' : 'warn'}>{item.purchasable ? 'Mua được' : 'Không mua được'}</Badge>
-                          {!item.hero.isEnabled && <Badge tone="danger">Hero tắt</Badge>}
+                          <Badge tone={item.hero.isInShop ? 'gold' : 'neutral'}>{item.hero.isInShop ? 'Đã niêm yết' : 'Chưa niêm yết'}</Badge>
+                          <Badge tone={item.purchasable ? 'ok' : 'warn'}>{item.purchasable ? 'Có thể mua' : 'Không khả dụng để mua'}</Badge>
+                          {!item.hero.isEnabled && <Badge tone="danger">Hero đã vô hiệu hóa</Badge>}
                         </div>
                       </td>
                       <td className="text-right">
@@ -334,7 +334,7 @@ function ShopHeroes() {
                               Sửa giá
                             </Button>
                             <Button variant={item.hero.isInShop ? 'danger' : 'ghost'} onClick={() => toggleInShop(item)}>
-                              {item.hero.isInShop ? 'Ngừng bán' : 'Bán lại'}
+                              {item.hero.isInShop ? 'Gỡ niêm yết' : 'Niêm yết'}
                             </Button>
                           </div>
                         )}
@@ -377,7 +377,7 @@ function ShopHeroes() {
           </div>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={inShop} onChange={event => setInShop(event.target.checked)} />
-            Đang bán trong cửa hàng
+            Niêm yết trong cửa hàng
           </label>
           <div>
             <label className="field-label" htmlFor="shop-reason">

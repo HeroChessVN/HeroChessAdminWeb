@@ -8,10 +8,10 @@ test('optional cap is unlimited only when blank; invalid money/limits are reject
 test('expiry and exhausted states distinguish enabled from actually redeemable',()=>{
  const c={isActive:true,startsAt:'2026-11-01T00:00:00Z',expiresAt:null as string|null,maxRedemptions:null as number|null,redemptionCount:100};
  const now=Date.parse('2026-11-29T00:00:00Z');
- assert.equal(giftState(c,now),'Dùng được'); assert.equal(giftState({...c,maxRedemptions:1},now),'Hết lượt');
+ assert.equal(giftState(c,now),'Đang có hiệu lực'); assert.equal(giftState({...c,maxRedemptions:1},now),'Hết lượt quy đổi');
  assert.equal(giftState({...c,expiresAt:new Date(now).toISOString()},now),'Hết hạn');
  assert.equal(giftState({...c,startsAt:'2026-12-01T00:00:00Z'},now),'Chưa bắt đầu');
- assert.equal(giftState({...c,isActive:false},now),'Đã tắt');
+ assert.equal(giftState({...c,isActive:false},now),'Đã ngừng sử dụng');
  assert.equal(localDateTime(null),''); assert.match(localDateTime('2026-11-29T00:00:00Z'),/^2026-11-29T\d{2}:00$/);
 });
 

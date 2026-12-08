@@ -79,7 +79,7 @@ export function ShopCosmetics() {
                       <td><p className="font-medium text-ink">{item.name}</p><p className="font-mono text-xs text-ink-dim">{item.code}</p></td>
                       <td>{item.kind === 'board' ? 'Bàn cờ' : 'Bộ quân'}</td>
                       <td className="text-right tabular-nums text-ink">{formatCoin(item.coinPrice)}</td>
-                      <td><Badge tone={item.isEnabled ? 'ok' : 'neutral'}>{item.isEnabled ? 'Đang bật' : 'Đã tắt'}</Badge></td>
+                      <td><Badge tone={item.isEnabled ? 'ok' : 'neutral'}>{item.isEnabled ? 'Đang mở bán' : 'Đã ngừng bán'}</Badge></td>
                       <td className="text-right">
                         {item.code === 'mac-dinh' ? <span className="text-xs text-ink-muted">Mặc định · miễn phí</span>
                           : writable && <Button variant="secondary" aria-label={`Sửa giá ${item.name}`} onClick={() => {
@@ -98,7 +98,7 @@ export function ShopCosmetics() {
       <ConfirmDialog
         open={editing !== null}
         title={editing ? `Sửa giá ${editing.kind === 'board' ? 'bàn cờ' : 'bộ quân'} — ${editing.name}` : ''}
-        description={editing ? `Giá hiện tại: ${formatCoin(editing.coinPrice)} Coin. Trạng thái: ${editing.isEnabled ? 'Đang mở bán' : 'Đã tắt'}. Thay đổi sẽ được ghi vào nhật ký quản trị.` : ''}
+        description={editing ? `Giá hiện tại: ${formatCoin(editing.coinPrice)} Coin. Trạng thái: ${editing.isEnabled ? 'Đang mở bán' : 'Đã ngừng bán'}. Thay đổi sẽ được ghi vào nhật ký quản trị.` : ''}
         confirmLabel="Lưu giá"
         tone="primary"
         loading={busy}

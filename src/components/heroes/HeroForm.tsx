@@ -84,11 +84,11 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
     if (code && (!/^[A-Za-z0-9_-]{1,80}$/.test(code))) next.code = 'Chỉ chữ, số, "-" và "_" (tối đa 80 ký tự).';
 
     if (!/^\d+$/.test(form.coinPrice)) next.coinPrice = 'Giá phải là số nguyên không dấu phẩy.';
-    if (!/^\d+$/.test(form.setupPoints)) next.setupPoints = 'Setup Points phải là số nguyên không âm.';
+    if (!/^\d+$/.test(form.setupPoints)) next.setupPoints = 'Điểm đội hình phải là số nguyên không âm.';
     else if (form.classCode !== 'GENERAL' && Number(form.setupPoints) < 1)
       next.setupPoints = 'Chỉ hero lớp Tướng quân (GENERAL) mới được có 0 điểm setup; lớp khác cần tối thiểu 1.';
     if (form.classCode !== 'SOLDIER' && !form.characterId) next.characterId = 'Hãy chọn nhân vật lịch sử.';
-    if (Number(form.setupPoints) > 32767) next.setupPoints = 'Setup Points tối đa 32767.';
+    if (Number(form.setupPoints) > 32767) next.setupPoints = 'Điểm đội hình tối đa 32767.';
     if (form.reason.trim().length === 0) next.reason = 'Bắt buộc có lý do.';
     if (form.reason.trim().length > 500) next.reason = 'Tối đa 500 ký tự.';
 
@@ -183,7 +183,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
             setForm(current => ({ ...current, classCode: e.target.value, setupPoints: String(selected?.baseSp ?? 1), characterId: e.target.value === 'SOLDIER' ? '' : current.characterId }));
           }}>{classes.map(c => <option key={c.code} value={c.code}>{c.nameVi}</option>)}</select>}
         </Field>
-        <Field label="Setup Points" required error={errors.setupPoints} hint="Thay đổi SP có thể khiến đội hình đã lưu vượt ngân sách. Trận đang chơi giữ SP snapshot cũ.">
+        <Field label="Điểm đội hình" required error={errors.setupPoints} hint="Thay đổi SP có thể khiến đội hình đã lưu vượt ngân sách. Trận đang chơi giữ SP snapshot cũ.">
           {props => <input {...props} type="number" min={form.classCode === 'GENERAL' ? 0 : 1} max="32767" step="1" className="input tabular-nums" value={form.setupPoints} onChange={e => set('setupPoints', e.target.value)} />}
         </Field>
         {hero && Number(form.setupPoints) !== hero.setupPoints && <p role="status" className="rounded border border-gold-600/40 p-3 text-sm text-gold-400">SP: {hero.setupPoints} → {form.setupPoints}. Người chơi có thể cần sắp xếp lại đội hình.</p>}
@@ -191,23 +191,23 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           {props => <input {...props} className="input tabular-nums" value={form.coinPrice} readOnly={Boolean(hero)} disabled={Boolean(hero)} onChange={event => set('coinPrice', event.target.value)} />}
         </Field>
 
-        <p className="text-xs text-ink-muted">Starter chỉ cấp cho tài khoản đăng ký sau khi lưu, không tự cộng quân cho tài khoản cũ. Trạng thái bán chỉ quyết định việc mua; tắt hero sẽ chặn dùng trong đội hình mới.</p>
+        <p className="text-xs text-ink-muted">Cấp ban đầu áp dụng cho tài khoản đăng ký sau khi lưu. Niêm yết là cấu hình cửa hàng. Khi Hero bị vô hiệu hóa, người chơi không thể chọn Hero đó cho đội hình mới.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={form.isEnabled} onChange={event => set('isEnabled', event.target.checked)} />
-            Đang bật
+            Cho phép sử dụng trong đội hình
           </label>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={form.isInShop} onChange={event => set('isInShop', event.target.checked)} />
-            Trong cửa hàng
+            Niêm yết trong cửa hàng
           </label>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={form.isStarter} onChange={event => set('isStarter', event.target.checked)} />
-            Hero starter
+            Cấp Hero khi đăng ký
           </label>
         </div>
 
-        <Field label="Asset key / Model" hint="Chọn model đã đóng gói trong Unity. Hero mới mặc định tắt; model mới cần được bổ sung vào bản Unity và danh sách model BE trước khi bật.">
+        <Field label="Asset key / Model" hint="Chọn model đã đóng gói trong Unity. Hero mới mặc định chưa khả dụng. Model phải có trong bản Unity và danh sách model của hệ thống trước khi kích hoạt.">
           {props => <input {...props} list="hero-model-keys" className="input font-mono" value={form.assetKey} onChange={event => set('assetKey', event.target.value)} />}
         </Field>
 

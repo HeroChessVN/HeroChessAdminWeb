@@ -1,5 +1,5 @@
 // Vai trò file: Màn Nhật ký thao tác — đọc admin_audit_log theo cursor, lọc theo action / loại đối tượng /
-// định danh đối tượng / actor / khoảng thời gian. Dữ liệu trước–sau hiển thị dạng JSON an toàn.
+// định danh đối tượng / người thực hiện / khoảng thời gian.
 
 import { useCallback, useState } from 'react';
 import { Filter, RefreshCw, ScrollText, Search } from 'lucide-react';
@@ -7,9 +7,11 @@ import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminAuditDto, AdminAuditPageDto } from '../lib/types';
 import { formatDateTime } from '../lib/format';
+import { auditActions, auditEntities, auditPresentation, shortAuditId } from '../lib/auditPresentation';
+import { useAuth } from '../auth/AuthContext';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { Drawer } from '../components/ui/Drawer';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/ErrorState';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -27,8 +29,11 @@ interface Filters {
 const emptyFilters: Filters = { action: '', entityType: '', entityId: '', actorUserId: '', from: '', to: '' };
 
 export function AuditPage() {
+  const { user } = useAuth();
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [applied, setApplied] = useState<Filters>(emptyFilters);
+  const [selected, setSelected] = useState<AdminAuditDto | null>(null);
+  const selectedDetails = selected ? auditPresentation(selected) : null;
 
   const load = useCallback(
     (cursor: string | null, signal: AbortSignal) =>
@@ -59,7 +64,7 @@ export function AuditPage() {
             Nhật ký thao tác quản trị
           </span>
         }
-        description="Mọi thao tác ghi đều được ghi nhật ký kèm actor, dữ liệu trước–sau và lý do."
+        description="Tra cứu người thực hiện, đối tượng và nội dung thay đổi."
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={audit.reload}>
             Làm mới
@@ -75,17 +80,21 @@ export function AuditPage() {
         >
           <div>
             <label className="field-label" htmlFor="audit-action">
-              Action
+              Thao tác
             </label>
             <div className="relative">
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
               <input
                 id="audit-action"
                 className="input pl-8 font-mono text-xs"
-                placeholder="player.ban"
+                placeholder="Chọn hoặc nhập mã thao tác"
+                list="audit-actions"
                 value={filters.action}
                 onChange={event => setFilters(current => ({ ...current, action: event.target.value }))}
               />
+              <datalist id="audit-actions">
+                {Object.entries(auditActions).map(([code, name]) => <option key={code} value={code} label={name} />)}
+              </datalist>
             </div>
           </div>
           <div>
@@ -95,14 +104,18 @@ export function AuditPage() {
             <input
               id="audit-entity-type"
               className="input font-mono text-xs"
-              placeholder="player"
+              placeholder="Chọn hoặc nhập mã đối tượng"
+              list="audit-entities"
               value={filters.entityType}
               onChange={event => setFilters(current => ({ ...current, entityType: event.target.value }))}
             />
+            <datalist id="audit-entities">
+              {Object.entries(auditEntities).map(([code, name]) => <option key={code} value={code} label={name} />)}
+            </datalist>
           </div>
           <div>
             <label className="field-label" htmlFor="audit-entity-id">
-              Id đối tượng
+              Mã đối tượng
             </label>
             <input
               id="audit-entity-id"
@@ -114,7 +127,7 @@ export function AuditPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="audit-actor">
-              Id admin thực hiện
+              ID người thực hiện
             </label>
             <input
               id="audit-actor"
@@ -150,7 +163,7 @@ export function AuditPage() {
           </div>
           <div className="flex items-end gap-2">
             <Button type="submit" variant="primary" icon={<Filter size={15} />} className="flex-1">
-              Lọc
+              Áp dụng bộ lọc
             </Button>
             <Button
               type="button"
@@ -160,7 +173,7 @@ export function AuditPage() {
                 setApplied(emptyFilters);
               }}
             >
-              Xoá
+              Đặt lại
             </Button>
           </div>
         </form>
@@ -168,33 +181,63 @@ export function AuditPage() {
         {audit.error ? (
           <ErrorState error={audit.error} onRetry={audit.reload} />
         ) : audit.loading ? (
-          <TableSkeleton rows={8} columns={5} />
+          <TableSkeleton rows={8} columns={6} />
         ) : audit.items.length === 0 ? (
           <EmptyState title="Không có bản ghi nhật ký khớp bộ lọc" />
         ) : (
           <>
-            <ul className="space-y-2">
-              {audit.items.map((row: AdminAuditDto) => (
-                <li key={row.id} className="rounded-lg border border-border bg-surface-2 p-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="info">{row.action}</Badge>
-                    <Badge tone="neutral">{row.entityType}</Badge>
-                    <span className="font-mono text-xs text-ink-dim">{row.entityId}</span>
-                    <span className="ml-auto text-xs text-ink-dim">{formatDateTime(row.createdAt)}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-muted">
-                    Actor: <span className="font-mono">{row.actorUserId}</span>
-                  </p>
-                  {row.reason && <p className="mt-1 text-sm text-ink">Lý do: {row.reason}</p>}
-                  {(row.beforeData !== null || row.afterData !== null) && (
-                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      <JsonViewer value={row.beforeData} label="before" defaultOpen={false} />
-                      <JsonViewer value={row.afterData} label="after" defaultOpen={false} />
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Thời điểm</th>
+                    <th scope="col">Người thực hiện</th>
+                    <th scope="col">Thao tác</th>
+                    <th scope="col">Đối tượng</th>
+                    <th scope="col">Nội dung thay đổi</th>
+                    <th scope="col" className="text-right">Chi tiết</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {audit.items.map(row => {
+                    const details = auditPresentation(row);
+                    const preview = details.changes.slice(0, 2);
+                    return (
+                      <tr key={row.id}>
+                        <td className="whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
+                        <td>
+                          {user?.userId === row.actorUserId && <p className="font-medium">{user.displayName}</p>}
+                          <span title={row.actorUserId} className="font-mono text-xs text-ink-muted">{shortAuditId(row.actorUserId)}</span>
+                        </td>
+                        <td className="min-w-36 font-semibold">{details.action}</td>
+                        <td className="min-w-32">
+                          <p>{details.target ?? details.entity}</p>
+                          <p title={row.entityId} className="font-mono text-xs text-ink-muted">{shortAuditId(row.entityId)}</p>
+                        </td>
+                        <td className="min-w-52">
+                          {preview.length > 0 ? preview.map(change => (
+                            <p key={change.key} className="max-w-64 truncate">
+                              <span className="text-ink-muted">{change.label}: </span>
+                              {change.before !== null && change.after !== null
+                                ? `${change.before} → ${change.after}`
+                                : change.after ?? change.before}
+                            </p>
+                          )) : <span className="text-ink-muted">{row.reason ? 'Có lý do kèm theo' : 'Không có dữ liệu thay đổi'}</span>}
+                          {details.changes.length > preview.length && (
+                            <p className="text-xs text-ink-muted">+{details.changes.length - preview.length} mục</p>
+                          )}
+                        </td>
+                        <td className="text-right">
+                          <Button variant="ghost" className="whitespace-nowrap" onClick={() => setSelected(row)}>
+                            Xem chi tiết
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
             {audit.nextCursor && (
               <div className="mt-4 flex justify-center">
@@ -206,6 +249,63 @@ export function AuditPage() {
           </>
         )}
       </Card>
+      {selected && selectedDetails && (
+        <Drawer
+          open
+          title={selectedDetails.action}
+          subtitle={formatDateTime(selected.createdAt)}
+          onClose={() => setSelected(null)}
+        >
+          <div className="space-y-6">
+            <dl className="grid gap-4 rounded-lg border border-border bg-surface-2 p-4 sm:grid-cols-2">
+              <div>
+                <dt className="field-label">Người thực hiện</dt>
+                {user?.userId === selected.actorUserId && <dd>{user.displayName}</dd>}
+                <dd className="break-all font-mono text-xs">{selected.actorUserId}</dd>
+              </div>
+              <div>
+                <dt className="field-label">Đối tượng</dt>
+                <dd>{selectedDetails.target ? `${selectedDetails.entity} · ${selectedDetails.target}` : selectedDetails.entity}</dd>
+                <dd className="break-all font-mono text-xs">{selected.entityId}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="field-label">Lý do thao tác</dt>
+                <dd className="break-words whitespace-pre-wrap">{selected.reason || 'Không ghi nhận lý do'}</dd>
+              </div>
+            </dl>
+            <section aria-labelledby="audit-change-heading">
+              <h3 id="audit-change-heading" className="mb-2 font-semibold">Chi tiết thay đổi</h3>
+              {selectedDetails.changes.length > 0 ? (
+                <div className="table-scroll">
+                  <table className="data-table table-fixed">
+                    <thead><tr><th scope="col">Thông tin</th><th scope="col">Trước thay đổi</th><th scope="col">Sau thay đổi</th></tr></thead>
+                    <tbody>
+                      {selectedDetails.changes.map(change => (
+                        <tr key={change.key}>
+                          <td className="break-words font-medium">{change.label}</td>
+                          <td className="break-words whitespace-pre-wrap text-ink-muted">{change.before ?? '—'}</td>
+                          <td className="break-words whitespace-pre-wrap">{change.after ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className="text-sm text-ink-muted">Không có giá trị trước và sau để đối chiếu.</p>}
+            </section>
+            <details className="rounded-lg border border-border p-3">
+              <summary className="cursor-pointer font-medium">Dữ liệu kỹ thuật</summary>
+              <dl className="my-3 grid gap-2 text-xs">
+                <div><dt className="field-label">Mã thao tác</dt><dd className="break-all font-mono">{selected.action}</dd></div>
+                <div><dt className="field-label">Mã loại đối tượng</dt><dd className="break-all font-mono">{selected.entityType}</dd></div>
+              </dl>
+              <div className="grid gap-2">
+                <JsonViewer value={selected.beforeData} label="Dữ liệu trước thay đổi" defaultOpen={false} />
+                <JsonViewer value={selected.afterData} label="Dữ liệu sau thay đổi" defaultOpen={false} />
+              </div>
+            </details>
+          </div>
+        </Drawer>
+      )}
     </div>
   );
 }

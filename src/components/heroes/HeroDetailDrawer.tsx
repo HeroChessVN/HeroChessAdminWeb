@@ -94,16 +94,16 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
             <InfoTile icon={Coins} label="Giá coin" value={formatCoin(detail.hero.coinPrice)} />
             <InfoTile icon={Users} label="Số chủ sở hữu" value={formatNumber(detail.ownerCount)} />
             <InfoTile icon={Layers} label="Doanh thu" value={formatNumber(detail.totalRevenue)} hint="Tổng giá trị bán ra" />
-            <InfoTile icon={ScrollText} label="Setup Points" value={String(detail.hero.setupPoints)} hint="Ngân sách xây dựng đội hình" />
+            <InfoTile icon={ScrollText} label="Điểm đội hình" value={String(detail.hero.setupPoints)} hint="Ngân sách xây dựng đội hình" />
           </section>
 
           <section>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Trạng thái</p>
             <div className="flex flex-wrap gap-1.5">
-              <Badge tone={detail.hero.isEnabled ? 'ok' : 'danger'}>{detail.hero.isEnabled ? 'Đang bật' : 'Đang tắt'}</Badge>
-              <Badge tone={detail.hero.isInShop ? 'gold' : 'neutral'}>{detail.hero.isInShop ? 'Trong cửa hàng' : 'Không bán'}</Badge>
-              {detail.hero.isStarter && <Badge tone="info">Starter</Badge>}
-              {detail.hero.isTestFixture && <Badge tone="warn">Fixture test</Badge>}
+              <Badge tone={detail.hero.isEnabled ? 'ok' : 'danger'}>{detail.hero.isEnabled ? 'Khả dụng' : 'Đã vô hiệu hóa'}</Badge>
+              <Badge tone={detail.hero.isInShop ? 'gold' : 'neutral'}>{detail.hero.isInShop ? 'Đã niêm yết' : 'Chưa niêm yết'}</Badge>
+              {detail.hero.isStarter && <Badge tone="info">Cấp ban đầu</Badge>}
+              {detail.hero.isTestFixture && <Badge tone="warn">Dữ liệu thử nghiệm</Badge>}
             </div>
           </section>
 

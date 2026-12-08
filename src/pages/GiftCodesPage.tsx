@@ -73,18 +73,18 @@ export function GiftCodesPage() {
   const toggleActive = async () => {
     if (!toggling) return;
     if (reason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi bật/tắt gift code.', 'danger');
+      notify('Nhập lý do cập nhật trạng thái Gift Code.', 'danger');
       return;
     }
     setBusy(true);
     try {
       await api.patch(`/admin/gift-codes/${toggling.id}`, { isActive: !toggling.isActive, reason: reason.trim() });
-      notify(`Đã ${toggling.isActive ? 'tắt' : 'bật'} gift code ${toggling.code}.`);
+      notify(`Đã ${toggling.isActive ? 'ngừng sử dụng' : 'kích hoạt'} Gift Code ${toggling.code}.`);
       setToggling(null);
       setReason('');
       codes.reload();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Không đổi được trạng thái gift code.', 'danger');
+      notify(cause instanceof Error ? cause.message : 'Không thể cập nhật trạng thái Gift Code.', 'danger');
     } finally {
       setBusy(false);
     }
@@ -154,7 +154,7 @@ export function GiftCodesPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="gift-active">
-              Trạng thái
+              Trạng thái kích hoạt
             </label>
             <select
               id="gift-active"
@@ -163,8 +163,8 @@ export function GiftCodesPage() {
               onChange={event => setFilters(current => ({ ...current, active: event.target.value as Filters['active'] }))}
             >
               <option value="">Tất cả</option>
-              <option value="true">Đang bật</option>
-              <option value="false">Đang tắt</option>
+              <option value="true">Đã kích hoạt</option>
+              <option value="false">Đã ngừng sử dụng</option>
             </select>
           </div>
           <div className="flex items-end gap-2">
@@ -230,7 +230,7 @@ export function GiftCodesPage() {
                         {code.expiresAt ? formatDateTime(code.expiresAt) : 'Không hết hạn'}
                       </td>
                       <td>
-                        <Badge tone={giftState(code) === 'Dùng được' ? 'ok' : code.isActive ? 'warn' : 'neutral'}>
+                        <Badge tone={giftState(code) === 'Đang có hiệu lực' ? 'ok' : code.isActive ? 'warn' : 'neutral'}>
                           {giftState(code)}
                         </Badge>
                       </td>
@@ -253,7 +253,7 @@ export function GiftCodesPage() {
                                 Hạn dùng
                               </Button>
                               <Button variant={code.isActive ? 'danger' : 'secondary'} onClick={() => setToggling(code)}>
-                                {code.isActive ? 'Tắt' : 'Bật'}
+                                {code.isActive ? 'Ngừng sử dụng' : 'Kích hoạt'}
                               </Button>
                             </>
                           )}
@@ -284,9 +284,9 @@ export function GiftCodesPage() {
 
       <ConfirmDialog
         open={toggling !== null}
-        title={toggling?.isActive ? `Tắt gift code ${toggling?.code ?? ''}` : `Bật gift code ${toggling?.code ?? ''}`}
-        description="Mã bị tắt sẽ không quy đổi được nữa."
-        confirmLabel={toggling?.isActive ? 'Tắt gift code' : 'Bật gift code'}
+        title={toggling?.isActive ? `Ngừng sử dụng Gift Code ${toggling?.code ?? ''}` : `Kích hoạt Gift Code ${toggling?.code ?? ''}`}
+        description={toggling?.isActive ? "Người chơi không thể quy đổi mã sau khi ngừng sử dụng." : "Người chơi có thể quy đổi mã khi đã đến ngày hiệu lực, mã chưa hết hạn và còn lượt."}
+        confirmLabel={toggling?.isActive ? 'Ngừng sử dụng Gift Code' : 'Kích hoạt Gift Code'}
         tone={toggling?.isActive ? 'danger' : 'primary'}
         loading={busy}
         onCancel={() => setToggling(null)}
@@ -415,7 +415,7 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
         <Field label="Mã quà tặng" hint="Để trống để tự sinh mã. Không phân biệt hoa thường.">{p => <input {...p} className="input font-mono" maxLength={64} placeholder="VD: HEROCHESSWELCOME" value={code} onChange={e => setCode(e.target.value.toUpperCase())} />}</Field>
         <Field label="Bắt đầu" hint="Để trống để dùng ngay. Thời gian theo máy của bạn.">{p => <input {...p} type="datetime-local" className="input" value={startsAt} onChange={e => setStartsAt(e.target.value)} />}</Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={timed} onChange={e => setTimed(e.target.checked)} />Có thời hạn sử dụng</label>
-        {timed ? <Field label="Hết hạn" required>{p => <input {...p} type="datetime-local" className="input" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} />}</Field> : <p className="text-sm text-ink-muted">Mã không hết hạn, cho đến khi admin tắt.</p>}
+        {timed ? <Field label="Hết hạn" required>{p => <input {...p} type="datetime-local" className="input" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} />}</Field> : <p className="text-sm text-ink-muted">Mã không có ngày hết hạn. Quy đổi vẫn áp dụng giới hạn lượt và trạng thái kích hoạt.</p>}
       </section>
       <div className="rounded-lg border border-gold-600/40 bg-gold-700/10 p-4 text-sm" aria-live="polite">
         <p className="font-semibold text-ink">Kiểm tra trước khi tạo</p>
