@@ -7,7 +7,7 @@ import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminAuditDto, AdminAuditPageDto } from '../lib/types';
 import { formatDateTime } from '../lib/format';
-import { auditActions, auditEntities, auditPresentation, shortAuditId } from '../lib/auditPresentation';
+import { auditActionOptions, auditEntities, auditGroups, auditPresentation, shortAuditId, type AuditGroup } from '../lib/auditPresentation';
 import { useAuth } from '../auth/AuthContext';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -18,6 +18,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { JsonViewer } from '../components/ui/JsonViewer';
 
 interface Filters {
+  group: AuditGroup | '';
   action: string;
   entityType: string;
   entityId: string;
@@ -26,7 +27,7 @@ interface Filters {
   to: string;
 }
 
-const emptyFilters: Filters = { action: '', entityType: '', entityId: '', actorUserId: '', from: '', to: '' };
+const emptyFilters: Filters = { group: '', action: '', entityType: '', entityId: '', actorUserId: '', from: '', to: '' };
 
 export function AuditPage() {
   const { user } = useAuth();
@@ -39,6 +40,7 @@ export function AuditPage() {
     (cursor: string | null, signal: AbortSignal) =>
       api.get<AdminAuditPageDto>(
         `/admin/audit${buildQuery({
+          group: applied.group,
           action: applied.action,
           entityType: applied.entityType,
           entityId: applied.entityId,
@@ -79,10 +81,24 @@ export function AuditPage() {
           }}
         >
           <div>
+            <label className="field-label" htmlFor="audit-group">Nhóm thao tác</label>
+            <select id="audit-group" className="input" value={filters.group}
+              onChange={event => setFilters(current => ({ ...current, group: event.target.value as Filters['group'], action: '' }))}>
+              <option value="">Tất cả nhóm</option>
+              {Object.entries(auditGroups).map(([group, label]) => <option key={group} value={group}>{label}</option>)}
+            </select>
+          </div>
+          <div>
             <label className="field-label" htmlFor="audit-action">
               Thao tác
             </label>
-            <div className="relative">
+            {filters.group ? (
+              <select id="audit-action" className="input" value={filters.action}
+                onChange={event => setFilters(current => ({ ...current, action: event.target.value }))}>
+                <option value="">Tất cả thao tác trong nhóm</option>
+                {auditActionOptions(filters.group).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              </select>
+            ) : <div className="relative">
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
               <input
                 id="audit-action"
@@ -93,9 +109,9 @@ export function AuditPage() {
                 onChange={event => setFilters(current => ({ ...current, action: event.target.value }))}
               />
               <datalist id="audit-actions">
-                {Object.entries(auditActions).map(([code, name]) => <option key={code} value={code} label={name} />)}
+                {auditActionOptions('').map(([code, name]) => <option key={code} value={code} label={name} />)}
               </datalist>
-            </div>
+            </div>}
           </div>
           <div>
             <label className="field-label" htmlFor="audit-entity-type">
