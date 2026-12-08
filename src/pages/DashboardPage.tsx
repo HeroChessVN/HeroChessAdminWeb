@@ -96,7 +96,7 @@ function KpiGrid({ stats }: { stats: AdminStatsDto }) {
     {
       label: 'Hero (không gồm Tốt)',
       value: formatNumber(stats.totalHeroes),
-      hint: `${formatNumber(stats.enabledHeroes)} đang bật · ${formatNumber(stats.inShopHeroes)} trong cửa hàng`,
+      hint: `${formatNumber(stats.enabledHeroes)} khả dụng · ${formatNumber(stats.inShopHeroes)} đã niêm yết`,
       icon: Swords
     },
     {
