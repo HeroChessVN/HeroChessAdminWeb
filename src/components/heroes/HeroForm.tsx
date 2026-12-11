@@ -50,7 +50,8 @@ const blank: FormState = {
 
 export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
   const { notify } = useToast();
-  const options = useResource<{ characters: { id: string; code: string; name: string }[]; modelKeys: string[] }>(signal => api.get('/admin/hero-options', signal), []);
+  const options = useResource<{ characters: { id: string; code: string; name: string }[]; modelKeys: string[]; setupPointsMaximum: number }>(signal => api.get('/admin/hero-options', signal), []);
+  const maximumSp = options.data?.setupPointsMaximum;
   const [form, setForm] = useState<FormState>(() =>
     hero
       ? {
@@ -88,7 +89,8 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
     else if (form.classCode !== 'GENERAL' && Number(form.setupPoints) < 1)
       next.setupPoints = 'Chỉ hero lớp Tướng quân (GENERAL) mới được có 0 điểm setup; lớp khác cần tối thiểu 1.';
     if (form.classCode !== 'SOLDIER' && !form.characterId) next.characterId = 'Hãy chọn nhân vật lịch sử.';
-    if (Number(form.setupPoints) > 32767) next.setupPoints = 'Điểm đội hình tối đa 32767.';
+    if (maximumSp === undefined) next.setupPoints = 'Chưa tải được giới hạn SP. Hãy tải lại dữ liệu form.';
+    else if (Number(form.setupPoints) > maximumSp) next.setupPoints = `Điểm đội hình tối đa ${maximumSp} SP theo cấu hình hiện hành.`;
     if (form.reason.trim().length === 0) next.reason = 'Bắt buộc có lý do.';
     if (form.reason.trim().length > 500) next.reason = 'Tối đa 500 ký tự.';
 
@@ -153,7 +155,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           <Button variant="ghost" icon={<X size={15} />} onClick={onClose} disabled={saving}>
             Hủy
           </Button>
-          <Button variant="primary" icon={<Save size={15} />} onClick={submit} loading={saving}>
+          <Button variant="primary" icon={<Save size={15} />} onClick={submit} loading={saving} disabled={options.loading || !!options.error || maximumSp === undefined}>
             {hero ? 'Lưu thay đổi' : 'Tạo hero'}
           </Button>
         </div>
@@ -183,8 +185,8 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
             setForm(current => ({ ...current, classCode: e.target.value, setupPoints: String(selected?.baseSp ?? 1), characterId: e.target.value === 'SOLDIER' ? '' : current.characterId }));
           }}>{classes.map(c => <option key={c.code} value={c.code}>{c.nameVi}</option>)}</select>}
         </Field>
-        <Field label="Điểm đội hình" required error={errors.setupPoints} hint="Thay đổi SP có thể khiến đội hình đã lưu vượt ngân sách. Trận đang chơi giữ SP snapshot cũ.">
-          {props => <input {...props} type="number" min={form.classCode === 'GENERAL' ? 0 : 1} max="32767" step="1" className="input tabular-nums" value={form.setupPoints} onChange={e => set('setupPoints', e.target.value)} />}
+        <Field label="Điểm đội hình" required error={errors.setupPoints} hint={`Tối đa ${maximumSp ?? "…"} SP. Sau khi có phiên bản luật, thay đổi catalog cần nhập vào bản nháp và phát hành mới áp dụng cho trận mới.`}>
+          {props => <input {...props} type="number" min={form.classCode === 'GENERAL' ? 0 : 1} max={maximumSp} step="1" className="input tabular-nums" value={form.setupPoints} onChange={e => set('setupPoints', e.target.value)} />}
         </Field>
         {hero && Number(form.setupPoints) !== hero.setupPoints && <p role="status" className="rounded border border-gold-600/40 p-3 text-sm text-gold-400">SP: {hero.setupPoints} → {form.setupPoints}. Người chơi có thể cần sắp xếp lại đội hình.</p>}
         <Field label="Giá coin" required error={errors.coinPrice} hint="Số nguyên. Giá được sửa ở màn Cửa hàng sau khi tạo.">

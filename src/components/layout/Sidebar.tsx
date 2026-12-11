@@ -13,7 +13,7 @@ import {
   Users
 } from 'lucide-react';
 import type { ComponentType } from 'react';
-import { hasPermission, PERMISSION_ADMIN, PERMISSION_ANALYTICS, PERMISSION_AUDIT, PERMISSION_GIFTCODE, PERMISSION_HERO, PERMISSION_PLAYER, PERMISSION_READ, PERMISSION_SHOP, type PermissionSet } from '../../lib/permissions';
+import { hasPermission, PERMISSION_ADMIN, PERMISSION_ANALYTICS, PERMISSION_AUDIT, PERMISSION_GIFTCODE, PERMISSION_HERO, PERMISSION_PLAYER, PERMISSION_READ, PERMISSION_SHOP, PERMISSION_RULESET, type PermissionSet } from '../../lib/permissions';
 
 interface NavItem {
   to: string;
@@ -33,6 +33,7 @@ const items: NavItem[] = [
   { to: '/matches', label: 'Trận đấu', icon: Swords, domain: PERMISSION_ANALYTICS },
   { to: '/analytics', label: 'Phân tích', icon: BarChart3, domain: PERMISSION_ANALYTICS },
   { to: '/admin', label: 'Tài khoản Admin', icon: ShieldCheck, domain: PERMISSION_ADMIN },
+  { to: '/game-releases', label: 'Phiên bản luật', icon: ScrollText, domain: PERMISSION_RULESET },
   { to: '/audit', label: 'Nhật ký thao tác', icon: ScrollText, domain: PERMISSION_AUDIT }
 ];
 

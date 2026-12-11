@@ -1,0 +1,132 @@
+import { useState } from 'react';
+import { api, ApiError } from '../lib/api';
+import { gameReleaseIssues } from '../lib/gameReleases';
+import { useResource } from '../lib/useResource';
+import { useAuth } from '../auth/AuthContext';
+import { canWrite, PERMISSION_RULESET } from '../lib/permissions';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { ErrorState } from '../components/ui/ErrorState';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/Toast';
+
+type Policy = { minimum: number; maximum: number; step: number };
+type Release = {
+  release: { id: string; version: string; configuration: Record<string, number>;
+    changelogTitle: string; changelogBody: string; minClientVersion: string; publishedAt: string | null };
+  status: string; revision: number; parameterPolicy: Record<string, Policy>;
+  heroes: { id: string; name: string; classCode: string; setupPoints: number; isEnabled: boolean }[];
+};
+const labels: Record<string, string> = {
+  setupBudget: 'Ngân sách đội hình (SP)', heroSpMaximum: 'SP tối đa mỗi Hero', turnSeconds: 'Thời gian lượt (giây)',
+  actionLimit: 'Số hành động tối đa / trận', queueSeconds: 'Chờ ghép trận (giây)', selectionSeconds: 'Chọn đội hình (giây)',
+  eloWindow: 'Chênh lệch Elo khi ghép', eloKFactor: 'Hệ số K của Elo', winnerCoinReward: 'Xu thưởng thắng', drawCoinReward: 'Xu thưởng hòa'
+};
+
+export function GameReleasesPage() {
+  const list = useResource(signal => api.get<Release[]>('/admin/game-releases', signal), []);
+  const metadata = useResource(signal => api.get<{ technicalLimits: Record<string, Policy>; eloKFactors: number[] }>('/admin/game-releases/parameter-limits', signal), []);
+  const current = useResource(signal => api.get<{ id: string; version: string } | null>('/game-release', signal), []);
+  const { permissions } = useAuth(); const { notify } = useToast();
+  const writable = canWrite(permissions, PERMISSION_RULESET);
+  const [version, setVersion] = useState(''); const [editing, setEditing] = useState<Release | null>(null);
+  const [busy, setBusy] = useState(false); const [confirm, setConfirm] = useState(false); const [dirty, setDirty] = useState(false);
+  const [importConfirm, setImportConfirm] = useState(false);
+  const [balance, setBalance] = useState<{ releaseId: string; data: unknown } | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
+  const [heroSp, setHeroSp] = useState<Record<string, string>>({});
+  const pendingHeroSp = Object.keys(heroSp).length > 0;
+  const locked = !writable || busy || editing?.status !== 'draft';
+  async function mutate(action: () => Promise<Release>, savedHero?: string) {
+    if (busy) return;
+    setBusy(true); setFailure(null);
+    try { setEditing(await action()); setDirty(false); setBalance(null); setHeroSp(values => { if (!savedHero) return {}; const next = { ...values }; delete next[savedHero]; return next; }); list.reload(); current.reload(); notify('Đã lưu thay đổi.'); }
+    catch (error) { setFailure(error instanceof ApiError ? error.details : null); if (error instanceof ApiError && error.status === 409) list.reload(); notify(error instanceof ApiError && gameReleaseIssues(error.details, labels, editing?.heroes).length > 0 ? 'Thông số chưa hợp lệ. Xem lỗi chi tiết ở đầu trang.' : error instanceof Error ? error.message : 'Không lưu được. Hãy tải lại và thử lại.', 'danger'); }
+    finally { setBusy(false); setConfirm(false); }
+  }
+  function change(update: (value: Release) => Release) { if (editing) { setEditing(update(editing)); setDirty(true); } }
+  const published = list.data?.find(row => row.release.id === current.data?.id);
+  const configChanges = editing ? Object.entries(editing.release.configuration).filter(([key, value]) => value !== published?.release.configuration[key]) : [];
+  const spChanges = editing?.heroes.filter(hero => hero.setupPoints !== published?.heroes.find(h => h.id === hero.id)?.setupPoints) ?? [];
+  const invalid = editing ? Object.entries(editing.release.configuration).some(([key, value]) => {
+    const p = editing.parameterPolicy[key];
+    return !p || !Number.isInteger(value) || !Number.isInteger(p.minimum) || !Number.isInteger(p.maximum) ||
+      !Number.isInteger(p.step) || p.step < 1 || p.minimum > p.maximum || value < p.minimum || value > p.maximum || (value - p.minimum) % p.step !== 0;
+  }) : false;
+  return <div className="space-y-6">
+    <div><h1 className="text-2xl font-semibold text-ink">Phiên bản luật</h1>
+      <p className="mt-2 text-sm text-ink-muted">Đang áp dụng: {current.data?.version ?? 'Luật cũ'}. Lưu nháp để chuẩn bị; phát hành để áp dụng cho trận mới.</p></div>
+    {failure != null && gameReleaseIssues(failure, labels, editing?.heroes).length > 0 && <div role="alert" className="rounded border border-danger/40 bg-danger-bg p-4 text-sm text-ink">
+      <p className="font-semibold">Kiểm tra các mục sau rồi lưu lại</p>
+      <ul className="mt-2 list-disc space-y-1 pl-5">{gameReleaseIssues(failure, labels, editing?.heroes).map((issue, i) => <li key={i}>{issue}</li>)}</ul>
+    </div>}
+    <Card title="Các phiên bản" description="Bản đã phát hành không thể sửa. Trận đang chơi giữ luật, SP và phần thưởng đã chốt.">
+      {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : list.loading ? <p role="status">Đang tải…</p> : <div className="flex flex-wrap gap-2">
+        {list.data?.map(row => <Button key={row.release.id} variant="secondary" disabled={busy || dirty || pendingHeroSp} onClick={() => { setEditing(structuredClone(row)); setHeroSp({}); setBalance(null); setFailure(null); }}>
+          {row.release.version} · {row.status === 'draft' ? 'Nháp' : 'Đã phát hành'}
+        </Button>)}{!list.data?.length && <p className="text-sm text-ink-muted">Chưa có phiên bản. Tạo bản nháp đầu tiên để chuẩn bị chuyển luật.</p>}</div>}
+      {writable && <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void mutate(() => api.post('/admin/game-releases', { version })); }}>
+        <label className="field-label">Tên phiên bản<input className="input mt-1" value={version} onChange={e => setVersion(e.target.value)} required maxLength={52} pattern="([A-Za-z0-9._]|-)+" placeholder="2.0.0" /></label>
+        <Button type="submit" disabled={busy || dirty || pendingHeroSp}>Tạo bản nháp</Button></form>}
+    </Card>
+    {editing && <>
+      <Card title={`Cấu hình ${editing.release.version}`} description="Giá trị phải nằm trong miền cho phép. Máy chủ kiểm thêm trần kỹ thuật và các ràng buộc liên quan.">
+        <form onSubmit={e => { e.preventDefault(); void mutate(() => api.put(`/admin/game-releases/${editing.release.id}`, {
+          expectedRevision: editing.revision, configuration: editing.release.configuration, parameterPolicy: editing.parameterPolicy,
+          changelogTitle: editing.release.changelogTitle, changelogBody: editing.release.changelogBody, minClientVersion: editing.release.minClientVersion
+        })); }}>
+          <fieldset className="min-w-0" disabled={locked || pendingHeroSp}>
+            {metadata.error != null && <ErrorState error={metadata.error} onRetry={metadata.reload} />}
+            <p className="mb-3 text-sm text-ink-muted">Giá trị nằm trong miền nghiệp vụ của phiên bản. Miền nghiệp vụ phải nằm trong biên kỹ thuật do máy chủ cung cấp. K chỉ nhận 16, 24, 32, 40 hoặc 48.</p>
+            <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Giá trị</th><th>Tối thiểu</th><th>Tối đa</th><th>Bước</th></tr></thead><tbody>
+              {Object.entries(editing.release.configuration).map(([key, value]) => <tr key={key}>
+                <th scope="row">{labels[key] ?? key}<span className="mt-1 block text-xs font-normal text-ink-muted">Biên kỹ thuật: {metadata.data?.technicalLimits[key]?.minimum ?? "…"}–{metadata.data?.technicalLimits[key]?.maximum ?? "…"}</span></th><td><input aria-label={`${labels[key]} — giá trị`} className="input w-28" type="number" min={editing.parameterPolicy[key]?.minimum} max={editing.parameterPolicy[key]?.maximum} step={editing.parameterPolicy[key]?.step ?? 1} required value={Number.isNaN(value) ? '' : value}
+                  onChange={e => change(x => ({ ...x, release: { ...x.release, configuration: { ...x.release.configuration, [key]: e.target.valueAsNumber } } }))} /></td>
+                {(['minimum', 'maximum', 'step'] as const).map(field => <td key={field}><input className="input w-24" type="number" step="1" required aria-label={`${labels[key]} — ${field}`} value={Number.isNaN(editing.parameterPolicy[key]?.[field] ?? 0) ? '' : editing.parameterPolicy[key]?.[field] ?? 0}
+                  onChange={e => change(x => ({ ...x, parameterPolicy: { ...x.parameterPolicy, [key]: { ...(x.parameterPolicy[key] ?? { minimum: 0, maximum: 100, step: 1 }), [field]: e.target.valueAsNumber } } }))} /></td>)}
+              </tr>)}
+            </tbody></table></div>
+            {invalid && <p role="alert" className="mt-3 text-danger">Kiểm tra miền, bước và giá trị số nguyên của các thông số.</p>}
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <label className="field-label">Tiêu đề cập nhật<input className="input mt-1 w-full" required maxLength={160} value={editing.release.changelogTitle} onChange={e => change(x => ({ ...x, release: { ...x.release, changelogTitle: e.target.value } }))} /></label>
+              <label className="field-label">Phiên bản client tối thiểu<input className="input mt-1 w-full" required value={editing.release.minClientVersion} onChange={e => change(x => ({ ...x, release: { ...x.release, minClientVersion: e.target.value } }))} /></label>
+              <label className="field-label sm:col-span-2">Nội dung người chơi sẽ thấy<textarea className="input mt-1 w-full" rows={5} required maxLength={10000} value={editing.release.changelogBody} onChange={e => change(x => ({ ...x, release: { ...x.release, changelogBody: e.target.value } }))} /></label>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-3"><Button type="submit" disabled={invalid || !dirty || pendingHeroSp}>Lưu nháp</Button>
+              <Button type="button" variant="secondary" disabled={!dirty || busy || pendingHeroSp} onClick={() => { const saved = list.data?.find(row => row.release.id === editing.release.id); if (saved) { setEditing(structuredClone(saved)); setDirty(false); setFailure(null); } }}>Bỏ thay đổi cấu hình</Button>
+              <Button type="button" variant="secondary" disabled={dirty || invalid || pendingHeroSp} onClick={() => setConfirm(true)}>Phát hành phiên bản</Button></div>
+          </fieldset>
+        </form>
+      </Card>
+      <Card title="Đối chiếu trước phát hành" description={published ? `So với bản đang áp dụng ${published.release.version}. SP và cấu hình dưới đây là dữ liệu đã lưu hoặc đang chỉnh trên form.` : 'Bản đầu tiên: chưa có release đã phát hành để đối chiếu. Kiểm tra catalog trước khi chuyển luật.'}>
+        {configChanges.length > 0 ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Hiện hành</th><th>Bản đang xem</th></tr></thead><tbody>
+          {configChanges.map(([key, value]) => <tr key={key}><th scope="row">{labels[key] ?? key}</th><td>{published?.release.configuration[key] ?? 'Luật cũ'}</td><td>{value}</td></tr>)}
+        </tbody></table></div> : <p className="text-sm text-ink-muted">Các giá trị cấu hình không thay đổi.</p>}
+        <p className="mt-3 text-sm text-ink-muted">{spChanges.length} Hero có SP mới hoặc được thêm vào bản này. Hero, Trait, kỹ năng và phe cần kiểm tra trong catalog bên dưới; bảng này chỉ so sánh cấu hình và SP.</p>
+      </Card>
+      <Card title="Catalog trong phiên bản" description="Xem toàn bộ Hero, Trait, kỹ năng và phe đã sao chép vào bản này trước khi phát hành.">
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" disabled={busy} onClick={() => { void api.get<unknown>(`/admin/game-releases/${editing.release.id}/balance`).then(data => setBalance({ releaseId: editing.release.id, data })).catch(e => notify(e instanceof Error ? e.message : 'Không tải được catalog.', 'danger')); }}>Xem catalog đã chốt</Button>
+          <Button variant="secondary" disabled={locked || dirty || pendingHeroSp} onClick={() => setImportConfirm(true)}>Nhập catalog đang soạn vào nháp</Button>
+        </div>
+        {balance !== null && balance.releaseId === editing.release.id && <pre className="mt-4 max-h-96 overflow-auto whitespace-pre-wrap text-xs">{JSON.stringify(balance.data, null, 2)}</pre>}
+      </Card>
+      <Card title="SP Hero trong phiên bản" description="SP tính riêng cho mỗi quân. Tướng được từ 0 SP; các class còn lại từ 1 SP. Giá Xu trong cửa hàng không đổi theo thao tác này.">
+        {pendingHeroSp && <div className="mb-3 flex flex-wrap items-center gap-3"><p role="status" className="text-sm text-ink-muted">Có SP chưa lưu. Lưu từng Hero hoặc bỏ thay đổi trước khi phát hành.</p><Button variant="secondary" disabled={busy} onClick={() => setHeroSp({})}>Bỏ SP chưa lưu</Button></div>}
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Hero</th><th>Class</th><th>SP</th><th>Thao tác</th></tr></thead><tbody>
+          {editing.heroes.filter(h => h.isEnabled).map(hero => <tr key={hero.id}><td>{hero.name}</td><td>{hero.classCode}</td><td>
+            <input className="input w-24" type="number" step="1" min={hero.classCode === 'GENERAL' ? 0 : 1} max={editing.release.configuration.heroSpMaximum} disabled={locked || dirty}
+              aria-label={`SP ${hero.name}`} value={heroSp[hero.id] ?? hero.setupPoints} onChange={e => setHeroSp(x => ({ ...x, [hero.id]: e.target.value }))} /></td><td>
+            <Button variant="secondary" disabled={locked || dirty || heroSp[hero.id] === undefined || !/^\d+$/.test(heroSp[hero.id] ?? '')} onClick={() => void mutate(() => api.put(`/admin/game-releases/${editing.release.id}/heroes/${hero.id}/sp`, { expectedRevision: editing.revision, setupPoints: Number(heroSp[hero.id]) }), hero.id)}>Lưu SP</Button>
+          </td></tr>)}
+        </tbody></table></div>
+      </Card>
+    </>}
+    <ConfirmDialog open={importConfirm} title="Nhập lại catalog vào nháp?" confirmLabel="Nhập catalog" tone="primary" loading={busy}
+      description="Thao tác này thay toàn bộ catalog trong bản nháp bằng dữ liệu đang quản trị, gồm SP Hero. Các chỉnh SP riêng của nháp sẽ được thay thế. Bản đã phát hành giữ nguyên."
+      onCancel={() => setImportConfirm(false)} onConfirm={() => { if (editing) { setImportConfirm(false); setBalance(null); void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/import-catalog`, { expectedRevision: editing.revision })); } }} />
+    <ConfirmDialog open={confirm} title={`Phát hành ${editing?.release.version}?`} confirmLabel="Phát hành" tone="primary" loading={busy}
+      description="Các vé ghép trận theo luật cũ sẽ bị hủy. Trận đã tạo giữ luật cũ. Phiên bản đã phát hành không thể sửa; muốn thay đổi phải tạo nháp mới."
+      onCancel={() => setConfirm(false)} onConfirm={() => { if (editing) void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/publish`, { expectedRevision: editing.revision })); }} />
+  </div>;
+}

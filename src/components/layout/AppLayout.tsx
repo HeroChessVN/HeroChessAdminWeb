@@ -50,6 +50,7 @@ function titleFor(pathname: string): string {
   if (pathname.startsWith('/matches')) return 'Trình xem Trận đấu';
   if (pathname.startsWith('/analytics')) return 'Phân tích';
   if (pathname.startsWith('/admin')) return 'Tài khoản Admin';
+  if (pathname.startsWith('/game-releases')) return 'Phiên bản luật';
   if (pathname.startsWith('/audit')) return 'Nhật ký thao tác';
   return 'Tổng quan';
 }
