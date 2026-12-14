@@ -8,7 +8,7 @@ import { usePagedResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_PLAYER } from '../lib/permissions';
 import type { AdminPlayerDetailDto, AdminPlayerDto, AdminPlayerPageDto } from '../lib/types';
-import { formatCoin, formatNumber } from '../lib/format';
+import { maxCoin, validCoin, formatCoin, formatNumber } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Badge, statusTone } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -111,12 +111,12 @@ export function PlayersPage() {
 
   const submitCoins = async () => {
     if (!target) return;
-    if (!/^-?\d+$/.test(amount)) {
-      notify('Số tiền phải là số nguyên (âm để trừ).', 'danger');
+    if (!validCoin(amount) || BigInt(amount) === 0n) {
+      notify('Số Xu cộng thêm phải là số nguyên dương trong giới hạn của ví.', 'danger');
       return;
     }
-    if (Number(amount) === 0) {
-      notify('Số tiền điều chỉnh không được bằng 0.', 'danger');
+    if (BigInt(target.coinBalance) + BigInt(amount) > maxCoin) {
+      notify('Số dư sau khi cộng vượt quá giới hạn của ví.', 'danger');
       return;
     }
     if (reason.trim().length === 0) {
@@ -320,6 +320,7 @@ export function PlayersPage() {
         <textarea
           id="ban-reason"
           className="input min-h-20"
+          maxLength={500}
           value={reason}
           onChange={event => setReason(event.target.value)}
           placeholder="Ví dụ: phát hiện gian lận rank 12/11"
@@ -329,9 +330,9 @@ export function PlayersPage() {
 
       <ConfirmDialog
         open={dialog === 'coins'}
-        title={`Điều chỉnh coin — ${target?.displayName ?? ''}`}
-        description="Số dư sau điều chỉnh không được âm. Giao dịch được ghi vào ledger ví."
-        confirmLabel="Điều chỉnh"
+        title={`Cộng Xu — ${target?.displayName ?? ''}`}
+        description="Chỉ có thể cộng Xu. Hệ thống sẽ ghi lại số tiền và lý do trong lịch sử ví."
+        confirmLabel="Cộng Xu"
         tone="danger"
         loading={busy}
         onCancel={() => setDialog(null)}
@@ -346,7 +347,7 @@ export function PlayersPage() {
               id="coin-amount"
               className="input tabular-nums"
               inputMode="numeric"
-              placeholder="500 hoặc -200"
+              placeholder="500"
               value={amount}
               onChange={event => setAmount(event.target.value)}
             />
@@ -359,6 +360,7 @@ export function PlayersPage() {
             <textarea
               id="coin-reason"
               className="input min-h-20"
+              maxLength={500}
               value={reason}
               onChange={event => setReason(event.target.value)}
               placeholder="Ví dụ: bù lỗi server sập lúc 16/11"

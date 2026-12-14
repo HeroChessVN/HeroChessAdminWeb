@@ -1,3 +1,25 @@
+type Policy = { minimum: number; maximum: number; step: number };
+
+export function validateConfiguration(values: Record<string, number>, policies: Record<string, Policy>,
+  metadata: { technicalLimits: Record<string, Policy>; eloKFactors: number[] }) {
+  const errors: Record<string, string> = {};
+  for (const [key, limit] of Object.entries(metadata.technicalLimits)) {
+    const p = policies[key], value = values[key];
+    if (!p || ![p.minimum, p.maximum, p.step].every(Number.isSafeInteger) || p.minimum < limit.minimum ||
+        p.maximum > limit.maximum || p.minimum > p.maximum || p.step < 1 || p.step > 2147483647)
+      errors[key] = 'INVALID_POLICY';
+    else if (value === undefined || !Number.isSafeInteger(value) || value < p.minimum || value > p.maximum || (value - p.minimum) % p.step !== 0)
+      errors[key] = 'VALUE_OUTSIDE_POLICY';
+  }
+  if (values.drawCoinReward! > values.winnerCoinReward!) errors.drawCoinReward = 'DRAW_EXCEEDS_WINNER_REWARD';
+  if (!metadata.eloKFactors.includes(values.eloKFactor!)) errors.eloKFactor = 'UNSUPPORTED_K_FACTOR';
+  return errors;
+}
+
+export function validHeroSp(input: string, classCode: string, maximum: number) {
+  return /^\d+$/.test(input) && Number(input) >= (classCode === 'GENERAL' ? 0 : 1) && Number(input) <= maximum;
+}
+
 // Chuyển lỗi nghiệp vụ release thành nội dung đọc được; không đưa JSON nội bộ vào giao diện.
 export function gameReleaseIssues(details: unknown, labels: Record<string, string>, heroes: { id: string; name: string }[] = []): string[] {
   if (!details || typeof details !== 'object' || Array.isArray(details)) return [];

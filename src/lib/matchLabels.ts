@@ -10,7 +10,8 @@ const labels = {
   reason: {
     checkmate: 'Chiếu hết', resign: 'Đầu hàng', timeout: 'Hết thời gian', afk: 'Người chơi vắng mặt',
     timeout_in_check: 'Hết thời gian khi đang bị chiếu', no_legal_actions: 'Không còn hành động hợp lệ',
-    stalemate: 'Hòa do không còn nước đi hợp lệ', draw: 'Hòa', agreement: 'Thỏa thuận hòa',
+    stalemate: 'Không còn hành động hợp lệ', draw: 'Hòa', agreement: 'Thỏa thuận hòa',
+    action_limit_draw: 'Hòa do đạt giới hạn hành động', cancelled: 'Trận đã hủy',
     action_limit_sp: 'Đạt giới hạn hành động, phân định theo điểm đội hình',
     selection_timeout: 'Hết thời gian chọn đội hình', selection_cancelled: 'Hủy chọn đội hình',
     server_restart: 'Máy chủ khởi động lại', bot_configuration_error: 'Lỗi cấu hình máy'

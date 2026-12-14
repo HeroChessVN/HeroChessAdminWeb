@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, ApiError } from '../lib/api';
-import { gameReleaseIssues } from '../lib/gameReleases';
+import { gameReleaseIssues, validHeroSp, validateConfiguration } from '../lib/gameReleases';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_RULESET } from '../lib/permissions';
@@ -48,11 +48,16 @@ export function GameReleasesPage() {
   const published = list.data?.find(row => row.release.id === current.data?.id);
   const configChanges = editing ? Object.entries(editing.release.configuration).filter(([key, value]) => value !== published?.release.configuration[key]) : [];
   const spChanges = editing?.heroes.filter(hero => hero.setupPoints !== published?.heroes.find(h => h.id === hero.id)?.setupPoints) ?? [];
-  const invalid = editing ? Object.entries(editing.release.configuration).some(([key, value]) => {
-    const p = editing.parameterPolicy[key];
-    return !p || !Number.isInteger(value) || !Number.isInteger(p.minimum) || !Number.isInteger(p.maximum) ||
-      !Number.isInteger(p.step) || p.step < 1 || p.minimum > p.maximum || value < p.minimum || value > p.maximum || (value - p.minimum) % p.step !== 0;
-  }) : false;
+  const issues = editing && metadata.data
+    ? gameReleaseIssues(validateConfiguration(editing.release.configuration, editing.parameterPolicy, metadata.data), labels)
+    : [];
+  if (editing && dirty) {
+    const { changelogTitle, changelogBody, minClientVersion } = editing.release;
+    if (!changelogTitle.trim() || !changelogBody.trim()) issues.push('Cần nhập tiêu đề và nội dung cập nhật.');
+    if (!/^\d+(\.\d+){1,3}$/.test(minClientVersion) || minClientVersion.split('.').some(n => Number(n) > 2147483647))
+      issues.push('Phiên bản client cần 2 đến 4 số cách nhau bằng dấu chấm, ví dụ 2.0.0.');
+  }
+  const invalid = !metadata.data || issues.length > 0;
   return <div className="space-y-6">
     <div><h1 className="text-2xl font-semibold text-ink">Phiên bản luật</h1>
       <p className="mt-2 text-sm text-ink-muted">Đang áp dụng: {current.data?.version ?? 'Luật cũ'}. Lưu nháp để chuẩn bị; phát hành để áp dụng cho trận mới.</p></div>
@@ -71,7 +76,7 @@ export function GameReleasesPage() {
     </Card>
     {editing && <>
       <Card title={`Cấu hình ${editing.release.version}`} description="Giá trị phải nằm trong miền cho phép. Máy chủ kiểm thêm trần kỹ thuật và các ràng buộc liên quan.">
-        <form onSubmit={e => { e.preventDefault(); void mutate(() => api.put(`/admin/game-releases/${editing.release.id}`, {
+        <form onSubmit={e => { e.preventDefault(); if (invalid || locked || pendingHeroSp || !dirty) return; void mutate(() => api.put(`/admin/game-releases/${editing.release.id}`, {
           expectedRevision: editing.revision, configuration: editing.release.configuration, parameterPolicy: editing.parameterPolicy,
           changelogTitle: editing.release.changelogTitle, changelogBody: editing.release.changelogBody, minClientVersion: editing.release.minClientVersion
         })); }}>
@@ -86,10 +91,10 @@ export function GameReleasesPage() {
                   onChange={e => change(x => ({ ...x, parameterPolicy: { ...x.parameterPolicy, [key]: { ...(x.parameterPolicy[key] ?? { minimum: 0, maximum: 100, step: 1 }), [field]: e.target.valueAsNumber } } }))} /></td>)}
               </tr>)}
             </tbody></table></div>
-            {invalid && <p role="alert" className="mt-3 text-danger">Kiểm tra miền, bước và giá trị số nguyên của các thông số.</p>}
+            {issues.map(issue => <p key={issue} role="alert" className="mt-3 text-danger">{issue}</p>)}
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="field-label">Tiêu đề cập nhật<input className="input mt-1 w-full" required maxLength={160} value={editing.release.changelogTitle} onChange={e => change(x => ({ ...x, release: { ...x.release, changelogTitle: e.target.value } }))} /></label>
-              <label className="field-label">Phiên bản client tối thiểu<input className="input mt-1 w-full" required value={editing.release.minClientVersion} onChange={e => change(x => ({ ...x, release: { ...x.release, minClientVersion: e.target.value } }))} /></label>
+              <label className="field-label">Phiên bản client tối thiểu<input className="input mt-1 w-full" required maxLength={80} value={editing.release.minClientVersion} onChange={e => change(x => ({ ...x, release: { ...x.release, minClientVersion: e.target.value } }))} /></label>
               <label className="field-label sm:col-span-2">Nội dung người chơi sẽ thấy<textarea className="input mt-1 w-full" rows={5} required maxLength={10000} value={editing.release.changelogBody} onChange={e => change(x => ({ ...x, release: { ...x.release, changelogBody: e.target.value } }))} /></label>
             </div>
             <div className="mt-4 flex flex-wrap gap-3"><Button type="submit" disabled={invalid || !dirty || pendingHeroSp}>Lưu nháp</Button>
@@ -114,11 +119,17 @@ export function GameReleasesPage() {
       <Card title="SP Hero trong phiên bản" description="SP tính riêng cho mỗi quân. Tướng được từ 0 SP; các class còn lại từ 1 SP. Giá Xu trong cửa hàng không đổi theo thao tác này.">
         {pendingHeroSp && <div className="mb-3 flex flex-wrap items-center gap-3"><p role="status" className="text-sm text-ink-muted">Có SP chưa lưu. Lưu từng Hero hoặc bỏ thay đổi trước khi phát hành.</p><Button variant="secondary" disabled={busy} onClick={() => setHeroSp({})}>Bỏ SP chưa lưu</Button></div>}
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Hero</th><th>Class</th><th>SP</th><th>Thao tác</th></tr></thead><tbody>
-          {editing.heroes.filter(h => h.isEnabled).map(hero => <tr key={hero.id}><td>{hero.name}</td><td>{hero.classCode}</td><td>
-            <input className="input w-24" type="number" step="1" min={hero.classCode === 'GENERAL' ? 0 : 1} max={editing.release.configuration.heroSpMaximum} disabled={locked || dirty}
+          {editing.heroes.filter(h => h.isEnabled).map(hero => {
+            const minimum = hero.classCode === 'GENERAL' ? 0 : 1;
+            const maximum = editing.release.configuration.heroSpMaximum!;
+            const spError = heroSp[hero.id] !== undefined && !validHeroSp(heroSp[hero.id]!, hero.classCode, maximum);
+            return <tr key={hero.id}><td>{hero.name}</td><td>{hero.classCode}</td><td>
+            <input className="input w-24" type="number" step="1" min={minimum} max={maximum} aria-invalid={spError} disabled={locked || dirty}
               aria-label={`SP ${hero.name}`} value={heroSp[hero.id] ?? hero.setupPoints} onChange={e => setHeroSp(x => ({ ...x, [hero.id]: e.target.value }))} /></td><td>
-            <Button variant="secondary" disabled={locked || dirty || heroSp[hero.id] === undefined || !/^\d+$/.test(heroSp[hero.id] ?? '')} onClick={() => void mutate(() => api.put(`/admin/game-releases/${editing.release.id}/heroes/${hero.id}/sp`, { expectedRevision: editing.revision, setupPoints: Number(heroSp[hero.id]) }), hero.id)}>Lưu SP</Button>
-          </td></tr>)}
+            <Button variant="secondary" disabled={locked || dirty || heroSp[hero.id] === undefined || spError} onClick={() => void mutate(() => api.put(`/admin/game-releases/${editing.release.id}/heroes/${hero.id}/sp`, { expectedRevision: editing.revision, setupPoints: Number(heroSp[hero.id]) }), hero.id)}>Lưu SP</Button>
+            {spError && <p role="alert" className="text-danger">SP phải là số nguyên từ {minimum} đến {maximum}.</p>}
+          </td></tr>;
+          })}
         </tbody></table></div>
       </Card>
     </>}

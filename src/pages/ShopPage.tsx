@@ -13,7 +13,7 @@ import type {
   AdminShopHeroDto,
   AdminShopHeroPageDto
 } from '../lib/types';
-import { formatCoin, formatNumber } from '../lib/format';
+import { validCoin, formatCoin, formatNumber } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -119,8 +119,8 @@ function ShopHeroes() {
 
   const saveEdit = async () => {
     if (!editing) return;
-    if (!/^\d+$/.test(price)) {
-      notify('Giá phải là số nguyên không âm.', 'danger');
+    if (!validCoin(price)) {
+      notify('Giá phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 Xu.', 'danger');
       return;
     }
     if (reason.trim().length === 0) {
@@ -159,9 +159,13 @@ function ShopHeroes() {
       notify('Bắt buộc có lý do khi đổi giá hàng loạt.', 'danger');
       return;
     }
-    const invalid = items.find(item => !/^\d+$/.test(item.coinPrice));
+    if (items.length > 200) {
+      notify('Mỗi lần chỉ cập nhật được tối đa 200 Hero.', 'danger');
+      return;
+    }
+    const invalid = items.find(item => !validCoin(item.coinPrice));
     if (invalid) {
-      notify(`Giá của hero ${invalid.heroId.slice(0, 8)}… không phải số nguyên không âm.`, 'danger');
+      notify(`Giá của hero ${invalid.heroId.slice(0, 8)}… phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 Xu.`, 'danger');
       return;
     }
     setBusy(true);

@@ -249,6 +249,7 @@ export interface AdminMatchDto {
   settledAt: string | null;
   actionCount: number;
   sides: AdminMatchSideDto[];
+  fairPlay?: { winnerId: string | null; countedActions: number; previousMatchIds: string[] } | null;
 }
 
 export interface AdminMatchPageDto {

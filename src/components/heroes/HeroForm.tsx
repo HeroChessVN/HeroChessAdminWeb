@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Save, X } from 'lucide-react';
+import { validCoin } from '../../lib/format';
 import { api } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
 import { ErrorState } from '../ui/ErrorState';
@@ -84,7 +85,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
     const code = form.code.trim();
     if (code && (!/^[A-Za-z0-9_-]{1,80}$/.test(code))) next.code = 'Chỉ chữ, số, "-" và "_" (tối đa 80 ký tự).';
 
-    if (!/^\d+$/.test(form.coinPrice)) next.coinPrice = 'Giá phải là số nguyên không dấu phẩy.';
+    if (!validCoin(form.coinPrice)) next.coinPrice = 'Giá phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 Xu.';
     if (!/^\d+$/.test(form.setupPoints)) next.setupPoints = 'Điểm đội hình phải là số nguyên không âm.';
     else if (form.classCode !== 'GENERAL' && Number(form.setupPoints) < 1)
       next.setupPoints = 'Chỉ hero lớp Tướng quân (GENERAL) mới được có 0 điểm setup; lớp khác cần tối thiểu 1.';
