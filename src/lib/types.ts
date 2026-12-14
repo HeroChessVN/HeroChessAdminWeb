@@ -498,7 +498,7 @@ export interface AdminHeroUpsertRequest {
   code?: string | null;
   name: string;
   classCode: string;
-  setupPoints: number;
+  setupPoints?: number | null;
   coinPrice?: string | null;
   isEnabled?: boolean | null;
   isInShop?: boolean | null;
@@ -510,6 +510,7 @@ export interface AdminHeroUpsertRequest {
 }
 
 export interface AdminHeroUpdateRequest {
+  clearTrait?: boolean;
   characterId?: string | null;
   isStarter?: boolean | null;
   isInShop?: boolean | null;

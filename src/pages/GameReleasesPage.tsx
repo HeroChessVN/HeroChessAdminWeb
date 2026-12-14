@@ -15,9 +15,11 @@ type Release = {
   release: { id: string; version: string; configuration: Record<string, number>;
     changelogTitle: string; changelogBody: string; minClientVersion: string; publishedAt: string | null };
   status: string; revision: number; parameterPolicy: Record<string, Policy>;
-  heroes: { id: string; name: string; classCode: string; setupPoints: number; isEnabled: boolean }[];
+  heroes: { id: string; name: string; classCode: string; setupPoints: number; isEnabled: boolean; estimate?: { suggested: number } }[];
 };
 const labels: Record<string, string> = {
+  minArmyPieces: 'Số quân tối thiểu', maxArmyPieces: 'Số quân tối đa',
+  minMajorAndSupportPieces: 'Tổng Xe, Pháo, Mã và Tượng tối thiểu',
   setupBudget: 'Ngân sách đội hình (SP)', heroSpMaximum: 'SP tối đa mỗi Hero', turnSeconds: 'Thời gian lượt (giây)',
   actionLimit: 'Số hành động tối đa / trận', queueSeconds: 'Chờ ghép trận (giây)', selectionSeconds: 'Chọn đội hình (giây)',
   eloWindow: 'Chênh lệch Elo khi ghép', eloKFactor: 'Hệ số K của Elo', winnerCoinReward: 'Xu thưởng thắng', drawCoinReward: 'Xu thưởng hòa'
@@ -35,12 +37,15 @@ export function GameReleasesPage() {
   const [balance, setBalance] = useState<{ releaseId: string; data: unknown } | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [heroSp, setHeroSp] = useState<Record<string, string>>({});
+  const [spReasons, setSpReasons] = useState<Record<string, string>>({});
   const pendingHeroSp = Object.keys(heroSp).length > 0;
   const locked = !writable || busy || editing?.status !== 'draft';
   async function mutate(action: () => Promise<Release>, savedHero?: string) {
     if (busy) return;
     setBusy(true); setFailure(null);
-    try { setEditing(await action()); setDirty(false); setBalance(null); setHeroSp(values => { if (!savedHero) return {}; const next = { ...values }; delete next[savedHero]; return next; }); list.reload(); current.reload(); notify('Đã lưu thay đổi.'); }
+    try { setEditing(await action()); setDirty(false); setBalance(null);
+      setSpReasons(values => { if (!savedHero) return {}; const next = { ...values }; delete next[savedHero]; return next; });
+      setHeroSp(values => { if (!savedHero) return {}; const next = { ...values }; delete next[savedHero]; return next; }); list.reload(); current.reload(); notify('Đã lưu thay đổi.'); }
     catch (error) { setFailure(error instanceof ApiError ? error.details : null); if (error instanceof ApiError && error.status === 409) list.reload(); notify(error instanceof ApiError && gameReleaseIssues(error.details, labels, editing?.heroes).length > 0 ? 'Thông số chưa hợp lệ. Xem lỗi chi tiết ở đầu trang.' : error instanceof Error ? error.message : 'Không lưu được. Hãy tải lại và thử lại.', 'danger'); }
     finally { setBusy(false); setConfirm(false); }
   }
@@ -107,8 +112,12 @@ export function GameReleasesPage() {
         {configChanges.length > 0 ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Hiện hành</th><th>Bản đang xem</th></tr></thead><tbody>
           {configChanges.map(([key, value]) => <tr key={key}><th scope="row">{labels[key] ?? key}</th><td>{published?.release.configuration[key] ?? 'Luật cũ'}</td><td>{value}</td></tr>)}
         </tbody></table></div> : <p className="text-sm text-ink-muted">Các giá trị cấu hình không thay đổi.</p>}
-        <p className="mt-3 text-sm text-ink-muted">{spChanges.length} Hero có SP mới hoặc được thêm vào bản này. Hero, Trait, kỹ năng và phe cần kiểm tra trong catalog bên dưới; bảng này chỉ so sánh cấu hình và SP.</p>
+        <p className="mt-3 text-sm text-ink-muted">{spChanges.length} Hero có SP mới hoặc được thêm vào bản này. Kiểm tra SP trước khi phát hành. Các giá trị này sẽ đồng bộ vào danh mục Hero.</p>
       </Card>
+      {!!spChanges.length && <Card title="Thay đổi SP khi phát hành">
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Hero</th><th>Hệ</th><th>Đang áp dụng</th><th>Bản đang xem</th></tr></thead>
+        <tbody>{spChanges.map(h => <tr key={h.id}><td>{h.name}</td><td>{h.classCode}</td><td>{published?.heroes.find(old => old.id === h.id)?.setupPoints ?? 'Mới'}</td><td>{h.setupPoints}</td></tr>)}</tbody></table></div>
+      </Card>}
       <Card title="Catalog trong phiên bản" description="Xem toàn bộ Hero, Trait, kỹ năng và phe đã sao chép vào bản này trước khi phát hành.">
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" disabled={busy} onClick={() => { void api.get<unknown>(`/admin/game-releases/${editing.release.id}/balance`).then(data => setBalance({ releaseId: editing.release.id, data })).catch(e => notify(e instanceof Error ? e.message : 'Không tải được catalog.', 'danger')); }}>Xem catalog đã chốt</Button>
@@ -117,7 +126,7 @@ export function GameReleasesPage() {
         {balance !== null && balance.releaseId === editing.release.id && <pre className="mt-4 max-h-96 overflow-auto whitespace-pre-wrap text-xs">{JSON.stringify(balance.data, null, 2)}</pre>}
       </Card>
       <Card title="SP Hero trong phiên bản" description="SP tính riêng cho mỗi quân. Tướng được từ 0 SP; các class còn lại từ 1 SP. Giá Xu trong cửa hàng không đổi theo thao tác này.">
-        {pendingHeroSp && <div className="mb-3 flex flex-wrap items-center gap-3"><p role="status" className="text-sm text-ink-muted">Có SP chưa lưu. Lưu từng Hero hoặc bỏ thay đổi trước khi phát hành.</p><Button variant="secondary" disabled={busy} onClick={() => setHeroSp({})}>Bỏ SP chưa lưu</Button></div>}
+        {pendingHeroSp && <div className="mb-3 flex flex-wrap items-center gap-3"><p role="status" className="text-sm text-ink-muted">Có SP chưa lưu. Lưu từng Hero hoặc bỏ thay đổi trước khi phát hành.</p><Button variant="secondary" disabled={busy} onClick={() => { setHeroSp({}); setSpReasons({}); }}>Bỏ SP chưa lưu</Button></div>}
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Hero</th><th>Class</th><th>SP</th><th>Thao tác</th></tr></thead><tbody>
           {editing.heroes.filter(h => h.isEnabled).map(hero => {
             const minimum = hero.classCode === 'GENERAL' ? 0 : 1;
@@ -126,7 +135,10 @@ export function GameReleasesPage() {
             return <tr key={hero.id}><td>{hero.name}</td><td>{hero.classCode}</td><td>
             <input className="input w-24" type="number" step="1" min={minimum} max={maximum} aria-invalid={spError} disabled={locked || dirty}
               aria-label={`SP ${hero.name}`} value={heroSp[hero.id] ?? hero.setupPoints} onChange={e => setHeroSp(x => ({ ...x, [hero.id]: e.target.value }))} /></td><td>
-            <Button variant="secondary" disabled={locked || dirty || heroSp[hero.id] === undefined || spError} onClick={() => void mutate(() => api.put(`/admin/game-releases/${editing.release.id}/heroes/${hero.id}/sp`, { expectedRevision: editing.revision, setupPoints: Number(heroSp[hero.id]) }), hero.id)}>Lưu SP</Button>
+            {hero.estimate && <Button variant="ghost" disabled={locked || dirty} onClick={() => setHeroSp(x => ({ ...x, [hero.id]: String(hero.estimate!.suggested) }))}>Đề xuất {hero.estimate.suggested} SP</Button>}
+            {heroSp[hero.id] !== undefined && <input className="input my-2" maxLength={500} placeholder="Lý do chỉnh SP" aria-label={`Lý do chỉnh SP ${hero.name}`}
+              value={spReasons[hero.id] ?? ''} disabled={locked} onChange={e => setSpReasons(x => ({ ...x, [hero.id]: e.target.value }))} />}
+            <Button variant="secondary" disabled={locked || dirty || heroSp[hero.id] === undefined || !spReasons[hero.id]?.trim() || spError} onClick={() => void mutate(() => api.put(`/admin/game-releases/${editing.release.id}/heroes/${hero.id}/sp`, { expectedRevision: editing.revision, setupPoints: Number(heroSp[hero.id]), reason: spReasons[hero.id]?.trim() }), hero.id)}>Lưu SP</Button>
             {spError && <p role="alert" className="text-danger">SP phải là số nguyên từ {minimum} đến {maximum}.</p>}
           </td></tr>;
           })}
@@ -137,7 +149,7 @@ export function GameReleasesPage() {
       description="Thao tác này thay toàn bộ catalog trong bản nháp bằng dữ liệu đang quản trị, gồm SP Hero. Các chỉnh SP riêng của nháp sẽ được thay thế. Bản đã phát hành giữ nguyên."
       onCancel={() => setImportConfirm(false)} onConfirm={() => { if (editing) { setImportConfirm(false); setBalance(null); void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/import-catalog`, { expectedRevision: editing.revision })); } }} />
     <ConfirmDialog open={confirm} title={`Phát hành ${editing?.release.version}?`} confirmLabel="Phát hành" tone="primary" loading={busy}
-      description="Các vé ghép trận theo luật cũ sẽ bị hủy. Trận đã tạo giữ luật cũ. Phiên bản đã phát hành không thể sửa; muốn thay đổi phải tạo nháp mới."
+      description="SP đã chốt sẽ được đồng bộ vào danh mục Hero. Các vé ghép trận theo luật cũ sẽ bị hủy. Trận đã tạo giữ luật cũ. Phiên bản đã phát hành không thể sửa."
       onCancel={() => setConfirm(false)} onConfirm={() => { if (editing) void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/publish`, { expectedRevision: editing.revision })); }} />
   </div>;
 }

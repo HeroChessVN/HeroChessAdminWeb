@@ -36,6 +36,9 @@ export function gameReleaseIssues(details: unknown, labels: Record<string, strin
     if (typeof id === 'string') result.push('SP Hero ' + (heroes.find(h => h.id === id)?.name ?? id) + ' vượt miền của phiên bản. Sửa SP rồi phát hành lại.');
   }
   const balance: Record<string, string> = { UNSUPPORTED_COMMAND: 'Kỹ năng chỉ huy chưa có handler trên server',
+    SP_BASELINE_REQUIRED: 'Nháp này thuộc bản cũ. Ghi lại các mức SP riêng rồi nhập lại catalog trước khi phát hành',
+    SP_CATALOG_CHANGED: 'Dữ liệu Hero đã đổi. Kiểm tra SP và Trait rồi nhập lại catalog để tránh ghi đè',
+    MISSING_SUPPORT_HEROES: 'Chưa đủ nhân vật thuộc nhóm Xe, Pháo, Mã và Tượng để tạo đội hình hợp lệ.',
     UNSUPPORTED_HERO_TRAIT: 'Năng lực Hero chưa được hỗ trợ', HERO_TIMING: 'Timer Hero không hợp lệ', HERO_PARAMETERS: 'Tham số Hero không hợp lệ',
     HERO_TRAIT_CLASS: 'Năng lực không phù hợp class Hero', HERO_CLASS: 'Class Hero không hợp lệ', HERO_FACTION: 'Liên kết phe Hero không hợp lệ',
     SKILL_TIMING: 'Timer kỹ năng không hợp lệ', MISSING_REQUIRED_HERO_CLASSES: 'Thiếu Tướng, hai Sĩ khác nhân vật hoặc Tốt đang bật',

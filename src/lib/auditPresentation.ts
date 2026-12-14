@@ -11,6 +11,15 @@ export const auditActions: Readonly<Record<string, string>> = {
   'faction.update': 'Cập nhật phe',
   'giftcode.create': 'Tạo Gift Code',
   'giftcode.update': 'Cập nhật Gift Code',
+  'character.create': 'Thêm nhân vật lịch sử',
+  'character.update': 'Cập nhật nhân vật lịch sử',
+  'character.delete': 'Xóa nhân vật lịch sử',
+  'trait.create': 'Thêm Hero Trait',
+  'trait.update': 'Cập nhật Hero Trait',
+  'trait.delete': 'Xóa Hero Trait',
+  'hero.sp.trait': 'Tính lại SP khi sửa Trait',
+  'release.sync_sp': 'Đồng bộ SP khi phát hành',
+  'release.hero_sp': 'Chỉnh SP Hero trong bản nháp',
   'hero.create': 'Thêm Hero',
   'hero.update': 'Cập nhật Hero',
   'hero.faction.set': 'Cập nhật phe của Hero',
@@ -28,6 +37,7 @@ export const auditActions: Readonly<Record<string, string>> = {
 
 export const auditEntities: Readonly<Record<string, string>> = {
   admin: 'Tài khoản quản trị', player: 'Người chơi', hero: 'Hero', faction: 'Phe',
+  historical_character: 'Nhân vật lịch sử', game_release: 'Phiên bản luật',
   gift_code: 'Gift Code', team_skill: 'Kỹ năng đội', hero_trait: 'Nội tại Hero',
   cosmetic: 'Cosmetic', board_cosmetic: 'Bàn cờ', piece_cosmetic: 'Bộ quân'
 };
