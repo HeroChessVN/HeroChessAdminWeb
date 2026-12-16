@@ -148,7 +148,7 @@ export function MatchesPage() {
                           {match.sides.map(side => (
                             <p key={side.side} className="text-xs text-ink-muted">
                               <span className="font-semibold uppercase text-ink-dim">{matchLabel('side', side.side)}</span>{' '}
-                              {matchParticipantName(side)} · {side.heroCount} quân
+                              {matchParticipantName(side)} · {formatNumber(side.heroCount)} quân
                             </p>
                           ))}
                         </div>

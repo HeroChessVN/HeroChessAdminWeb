@@ -3,6 +3,7 @@
 
 import { NavLink } from 'react-router-dom';
 import {
+
   BarChart3,
   Gift,
   LayoutDashboard,
@@ -23,7 +24,7 @@ interface NavItem {
   end?: boolean;
 }
 
-const items: NavItem[] = [
+export const adminNavItems: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, domain: PERMISSION_READ, end: true },
   { to: '/heroes', label: 'Hero', icon: Swords, domain: PERMISSION_HERO },
   { to: '/skills', label: 'Kỹ năng', icon: Swords, domain: PERMISSION_HERO },
@@ -31,7 +32,7 @@ const items: NavItem[] = [
   { to: '/players', label: 'Người chơi', icon: Users, domain: PERMISSION_PLAYER },
   { to: '/gift-codes', label: 'Gift Code', icon: Gift, domain: PERMISSION_GIFTCODE },
   { to: '/matches', label: 'Trận đấu', icon: Swords, domain: PERMISSION_ANALYTICS },
-  { to: '/analytics', label: 'Phân tích', icon: BarChart3, domain: PERMISSION_ANALYTICS },
+  { to: '/statistics', label: 'Thống kê', icon: BarChart3, domain: PERMISSION_READ },
   { to: '/admin', label: 'Tài khoản Admin', icon: ShieldCheck, domain: PERMISSION_ADMIN },
   { to: '/audit', label: 'Nhật ký thao tác', icon: ScrollText, domain: PERMISSION_AUDIT }
 ];
@@ -55,7 +56,7 @@ export function Sidebar({ permissions, onNavigate }: SidebarProps) {
       </div>
 
       <ul className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
-        {items
+        {adminNavItems
           .filter(item => hasPermission(permissions, item.domain))
           .map(item => {
             const Icon = item.icon;

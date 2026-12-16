@@ -94,7 +94,7 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
             <InfoTile icon={Coins} label="Giá coin" value={formatCoin(detail.hero.coinPrice)} />
             <InfoTile icon={Users} label="Số chủ sở hữu" value={formatNumber(detail.ownerCount)} />
             <InfoTile icon={Layers} label="Doanh thu" value={formatNumber(detail.totalRevenue)} hint="Tổng giá trị bán ra" />
-            <InfoTile icon={ScrollText} label="Điểm đội hình" value={String(detail.hero.setupPoints)} hint="Ngân sách xây dựng đội hình" />
+            <InfoTile icon={ScrollText} label="Điểm đội hình" value={formatNumber(detail.hero.setupPoints)} hint="Ngân sách xây dựng đội hình" />
           </section>
 
           <section>
@@ -124,7 +124,7 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
                       <option value="">— Bỏ phe —</option>
                       {factions.map(faction => (
                         <option key={faction.id} value={faction.id}>
-                          {faction.name} ({faction.code}) · {faction.heroCount} hero
+                          {faction.name} ({faction.code}) · {formatNumber(faction.heroCount)} hero
                         </option>
                       ))}
                     </select>

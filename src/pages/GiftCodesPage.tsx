@@ -208,7 +208,8 @@ export function GiftCodesPage() {
                   <tr>
                     <th>Mã</th>
                     <th>Phần thưởng</th>
-                    <th className="text-right">Lượt quy đổi</th>
+                    <th scope="col" className="text-right whitespace-nowrap">Đã quy đổi</th>
+                    <th scope="col" className="text-right whitespace-nowrap">Giới hạn lượt</th>
                     <th>Người nhận / Cách dùng</th>
                     <th>Hạn dùng</th>
                     <th>Trạng thái</th>
@@ -223,9 +224,12 @@ export function GiftCodesPage() {
                         {rewardSummary(code)}
                       </td>
                       <td className="text-right tabular-nums text-ink">
-                        {formatNumber(code.redemptionCount)}/{code.maxRedemptions === null ? '∞' : formatNumber(code.maxRedemptions)}
+                        {formatNumber(code.redemptionCount)}
                       </td>
-                      <td className="text-sm text-ink-muted"><p>{code.audience === 'selected' ? `${code.recipients?.length ?? 0} tài khoản chỉ định` : 'Tất cả người chơi'}</p><small>{code.usageMode === 'single_use' ? 'Một lần toàn server' : 'Một lần/tài khoản'}</small></td>
+                      <td className="whitespace-nowrap text-right tabular-nums text-ink-muted">
+                        {code.maxRedemptions === null ? 'Không giới hạn' : formatNumber(code.maxRedemptions)}
+                      </td>
+                      <td className="text-sm text-ink-muted"><p>{code.audience === 'selected' ? `${formatNumber(code.recipients?.length ?? 0)} tài khoản chỉ định` : 'Tất cả người chơi'}</p><small>{code.usageMode === 'single_use' ? 'Một lần toàn server' : 'Một lần/tài khoản'}</small></td>
                       <td className="whitespace-nowrap text-ink-muted">
                         {code.expiresAt ? formatDateTime(code.expiresAt) : 'Không hết hạn'}
                       </td>
@@ -235,7 +239,7 @@ export function GiftCodesPage() {
                         </Badge>
                       </td>
                       <td className="text-right">
-                        <div className="flex justify-end gap-1.5">
+                        <div className="flex flex-wrap justify-end gap-1.5 whitespace-nowrap">
                           <Button variant="ghost" onClick={() => setRedemptionsFor(code)}>
                             Lịch sử
                           </Button>

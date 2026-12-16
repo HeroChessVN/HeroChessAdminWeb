@@ -245,7 +245,7 @@ export function HeroesPage() {
                       </td>
                       <td className="text-ink-muted">{classLabel(hero.classCode, classes.data)}</td>
                       <td className="text-ink-muted">{hero.factionCodes.length > 0 ? hero.factionCodes.join(', ') : '—'}</td>
-                      <td className="text-right tabular-nums text-ink-muted">{hero.setupPoints}</td>
+                      <td className="text-right tabular-nums text-ink-muted">{formatNumber(hero.setupPoints)}</td>
                       <td className="text-right tabular-nums text-ink">{formatCoin(hero.coinPrice)}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">

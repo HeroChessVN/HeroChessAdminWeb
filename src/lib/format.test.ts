@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatCoin, formatPercent, initials } from './format.ts';
+import { formatCoin, formatNumber, formatPercent, initials } from './format.ts';
 import { canWrite, hasPermission, parsePermissions } from './permissions.ts';
 
 test('formatCoin giữ nguyên chữ số lớn và nhóm nghìn bằng dấu chấm', () => {
@@ -18,9 +18,12 @@ test('formatCoin giữ nguyên chữ số lớn và nhóm nghìn bằng dấu ch
 });
 
 test('formatPercent dùng thang 0..100 của backend', () => {
-  assert.equal(formatPercent(22.22), '22.2%');
-  assert.equal(formatPercent(0), '0.0%');
-  assert.equal(formatPercent(100), '100.0%');
+  assert.equal(formatPercent(91.98), '91,98%');
+  assert.equal(formatPercent(22.226), '22,23%');
+  assert.equal(formatNumber(91980.25), '91.980,25');
+  assert.equal(formatNumber(1000), formatCoin('1000'));
+  assert.equal(formatPercent(0), '0%');
+  assert.equal(formatPercent(100), '100%');
   assert.equal(formatPercent(null), '—');
 });
 

@@ -238,7 +238,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                 {detail.lineups.map(lineup => (
                   <li key={lineup.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm">
                     <span className="font-medium text-ink">{lineup.name}</span>
-                    <span className="text-ink-muted">{lineup.entryCount} quân</span>
+                    <span className="text-ink-muted">{formatNumber(lineup.entryCount)} quân</span>
                     <span className="text-xs text-ink-dim">rev {lineup.revision}</span>
                     <span className="ml-auto text-xs text-ink-dim">{formatDateTime(lineup.updatedAt)}</span>
                   </li>

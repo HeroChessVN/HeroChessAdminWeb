@@ -1,6 +1,6 @@
 // Vai trò file: Bảng định tuyến của AdminWeb. Mỗi route gắn miền quyền để ẩn/hiện theo tài khoản admin.
 
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
@@ -9,13 +9,16 @@ import { LoginPage } from './pages/LoginPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { StatisticsLayout } from './pages/StatisticsLayout';
+import { PlayerAnalyticsPage } from './pages/PlayerAnalyticsPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { CommerceStatisticsPage } from './pages/CommerceStatisticsPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { HeroesPage } from './pages/HeroesPage';
 import { ShopPage } from './pages/ShopPage';
 import { PlayersPage } from './pages/PlayersPage';
 import { GiftCodesPage } from './pages/GiftCodesPage';
 import { MatchesPage } from './pages/MatchesPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AdminAccountsPage } from './pages/AdminAccountsPage';
 import { AuditPage } from './pages/AuditPage';
 import {
@@ -28,6 +31,11 @@ import {
   PERMISSION_READ,
   PERMISSION_SHOP
 } from './lib/permissions';
+
+function AnalyticsRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: '/statistics/matches', search }} replace />;
+}
 
 export function App() {
   return (
@@ -95,14 +103,7 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="analytics"
-                element={
-                  <ProtectedRoute domain={PERMISSION_ANALYTICS}>
-                    <AnalyticsPage />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="analytics" element={<AnalyticsRedirect />} />
               <Route
                 path="admin"
                 element={
@@ -119,6 +120,12 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="player-analytics" element={<Navigate to="/statistics/players" replace />} />
+              <Route path="statistics" element={<StatisticsLayout />}>
+                <Route path="players" element={<PlayerAnalyticsPage />} />
+                <Route path="matches" element={<AnalyticsPage />} />
+                <Route path="commerce" element={<CommerceStatisticsPage />} />
+              </Route>
               <Route path="403" element={<ForbiddenPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />

@@ -1,6 +1,7 @@
 // Vai trò file: Định dạng dữ liệu hiển thị. Tiền luôn là chuỗi ở API — không ép Number để giữ chính xác bigint.
 
-const numberFormat = new Intl.NumberFormat('vi-VN');
+const numberFormat = new Intl.NumberFormat('vi-VN', { useGrouping: true });
+const percentFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const dateTimeFormat = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'medium',
   timeStyle: 'short'
@@ -27,7 +28,7 @@ export function formatNumber(value: number | null | undefined): string {
 // null = chưa đủ dữ liệu.
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return `${value.toFixed(1)}%`;
+  return `${percentFormat.format(value)}%`;
 }
 
 // formatDateTime: ISO string → giờ Việt Nam; null → '—'.

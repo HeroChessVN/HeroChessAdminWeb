@@ -48,7 +48,7 @@ function titleFor(pathname: string): string {
   if (pathname.startsWith('/players')) return 'Quản lý Người chơi';
   if (pathname.startsWith('/gift-codes')) return 'Quản lý Gift Code';
   if (pathname.startsWith('/matches')) return 'Trình xem Trận đấu';
-  if (pathname.startsWith('/analytics')) return 'Phân tích';
+  if (pathname.startsWith('/statistics')) return 'Thống kê';
   if (pathname.startsWith('/admin')) return 'Tài khoản Admin';
   if (pathname.startsWith('/audit')) return 'Nhật ký thao tác';
   return 'Tổng quan';

@@ -110,8 +110,8 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                   <p className="mt-1 text-sm text-ink">{matchParticipantName(side)}</p>
                   <ul className="mt-2 space-y-0.5 text-xs text-ink-muted">
                     <li>Loại: {matchLabel('participant', side.participantType)}</li>
-                    <li>Số quân: {side.heroCount}</li>
-                    <li>Elo: {side.eloBefore ?? '—'} → {side.eloAfter ?? '—'}</li>
+                    <li>Số quân: {formatNumber(side.heroCount)}</li>
+                    <li>Elo: {formatNumber(side.eloBefore)} → {formatNumber(side.eloAfter)}</li>
                     <li>Coin thưởng: {formatNumber(side.coinReward)}</li>
                   </ul>
                 </div>
@@ -149,7 +149,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                               </td>
                               <td className="text-ink-muted">{classLabel(hero.classCode, classes)}</td>
                               <td className="text-ink-muted">{matchLabel('faction', hero.factionCode)}</td>
-                              <td className="text-right tabular-nums text-ink-muted">{hero.setupPoints}</td>
+                              <td className="text-right tabular-nums text-ink-muted">{formatNumber(hero.setupPoints)}</td>
                               <td className="text-right tabular-nums text-ink-dim">
                                 {hero.startX},{hero.startY}
                               </td>

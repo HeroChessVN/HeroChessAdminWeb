@@ -1,3 +1,5 @@
+import { formatCoin, formatNumber } from './format.ts';
+
 export function positiveInteger(value: string): number {
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1 || Number(value) > 2147483647)
     throw new Error('Nhập số nguyên từ 1 đến 2.147.483.647.');
@@ -18,6 +20,6 @@ export function giftState(code: { isActive: boolean; startsAt: string; expiresAt
 }
 
 export function rewardSummary(code: { rewardKind: string; rewardQuantity: number; rewards?: { coinAmount: number; heroes: { heroName: string }[] } | null }): string {
-  if (!code.rewards || code.rewardKind === 'cosmetic') return code.rewardKind === 'coin' ? `${code.rewardQuantity.toLocaleString('vi-VN')} Coin` : `${code.rewardKind} ×${code.rewardQuantity}`;
-  return [code.rewards.coinAmount > 0 ? `${code.rewards.coinAmount.toLocaleString('vi-VN')} Coin` : '', ...code.rewards.heroes.map(h => h.heroName)].filter(Boolean).join(' + ') || 'Không có quà';
+  if (!code.rewards || code.rewardKind === 'cosmetic') return code.rewardKind === 'coin' ? `${formatCoin(code.rewardQuantity)} Coin` : `${code.rewardKind} ×${formatNumber(code.rewardQuantity)}`;
+  return [code.rewards.coinAmount > 0 ? `${formatCoin(code.rewards.coinAmount)} Coin` : '', ...code.rewards.heroes.map(h => h.heroName)].filter(Boolean).join(' + ') || 'Không có quà';
 }
