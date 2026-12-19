@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_SHOP } from '../lib/permissions';
-import { formatCoin } from '../lib/format';
+import { validCoin, formatCoin } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -35,7 +35,7 @@ export function ShopCosmetics() {
 
   const save = async () => {
     if (!editing || busy || !writable) return;
-    if (!/^\d+$/.test(price) || BigInt(price) > 9223372036854775807n) {
+    if (!validCoin(price)) {
       notify('Giá phải là số nguyên từ 0 đến 9223372036854775807.', 'danger');
       return;
     }

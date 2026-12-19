@@ -7,12 +7,14 @@ const BASE_URL = (import.meta.env.VITE_ADMIN_API_URL as string | undefined)?.rep
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
+  readonly details: unknown;
 
-  constructor(status: number, code: string | null, message: string) {
+  constructor(status: number, code: string | null, message: string, details?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 
   // isPermission: 403 = đã đăng nhập nhưng thiếu quyền miền (không phải lỗi hệ thống).
@@ -58,15 +60,17 @@ export function buildQuery(params: Record<string, string | number | boolean | nu
 
 async function parseError(response: Response): Promise<ApiError> {
   let code: string | null = null;
+  let details: unknown;
   let message = `${response.status} ${response.statusText}`;
   try {
-    const body = (await response.json()) as { code?: string; message?: string; title?: string; detail?: string };
+    const body = (await response.json()) as { code?: string; message?: string; title?: string; detail?: string; details?: unknown };
     code = body.code ?? null;
+    details = body.details;
     message = body.message ?? body.title ?? body.detail ?? message;
   } catch {
     // Response không phải JSON (lỗi gateway) — giữ message mặc định.
   }
-  return new ApiError(response.status, code, message);
+  return new ApiError(response.status, code, message, details);
 }
 
 // request: Gọi API kèm Bearer token. Tự refresh 1 lần khi 401 rồi thử lại yêu cầu.

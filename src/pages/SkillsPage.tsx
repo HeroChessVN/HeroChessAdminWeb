@@ -75,8 +75,9 @@ export function SkillsPage() {
     descriptions.reload();
     if (tab === 'hero') catalog.reload();
   }
+  const unit = (key: string) => key === 'maxUses' ? 'lần/trận' : 'lượt chung';
   function renderTimers(skill: SkillTiming) {
-    return skill.timers.length ? skill.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value ?? 'Chưa cấu hình'}</strong></p>)
+    return skill.timers.length ? skill.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value ?? 'Chưa cấu hình'} {unit(t.key)}</strong></p>)
       : <span className="text-ink-muted">Không có bộ đếm có thể chỉnh</span>;
   }
   function renderEdit(skill: SkillTiming) {
@@ -102,7 +103,7 @@ export function SkillsPage() {
       const parsed = timerValues(editing, values);
       setSaving(true); setError('');
       await api.patch(`/admin/skill-timings/${editing.kind}/${editing.id}`, { revision: editing.revision, values: parsed, reason: reason.trim() });
-      notify('Đã lưu thông số kỹ năng. Trận đã chốt đội hình giữ nguyên thông số.');
+      notify('Đã lưu vào danh mục. Nhập danh mục vào bản nháp và phát hành để áp dụng cho phiên bản mới.');
       setEditing(null); setDetails(null); resource.reload();
     } catch (e) {
       const changed = e instanceof ApiError && e.code === 'SKILL_TIMING_CHANGED';
@@ -157,7 +158,7 @@ export function SkillsPage() {
           : heroRows.length === 0 ? <p>Không có Hero phù hợp với bộ lọc.</p>
           : <div className="table-scroll">
               <table className="data-table">
-                <thead><tr><th>Hero</th><th>Nội tại</th><th>Điểm đội hình</th><th>Thông số (lượt chung)</th><th>Thao tác</th></tr></thead>
+                <thead><tr><th>Hero</th><th>Nội tại</th><th>Điểm đội hình</th><th>Thông số</th><th>Thao tác</th></tr></thead>
                 <tbody>{heroRows.map(({ hero, trait }) => (
                   <tr key={hero.id}>
                     <td className="font-semibold text-ink">{hero.name}</td>
@@ -173,9 +174,9 @@ export function SkillsPage() {
               </table>
             </div>
       ) : resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> : resource.loading ? <p role="status">Đang tải kỹ năng…</p> : !rows.length ? <p>Không có kỹ năng phù hợp.</p> :
-        <div className="table-scroll"><table className="data-table"><thead><tr><th>Kỹ năng</th><th>Hero / Phe</th><th>Thông số (lượt chung)</th><th>Thao tác</th></tr></thead><tbody>{rows.map(s => <tr key={s.kind + s.id}>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Kỹ năng</th><th>Hero / Phe</th><th>Thông số</th><th>Thao tác</th></tr></thead><tbody>{rows.map(s => <tr key={s.kind + s.id}>
           <td><p className="font-semibold text-ink">{s.name}</p><small className="text-ink-muted">{s.code}</small></td><td>{s.factionCode || s.heroes.join(', ') || 'Dùng chung'}</td>
-          <td>{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value ?? 'Chưa cấu hình'}</strong></p>) : <span className="text-ink-muted">Không có bộ đếm có thể chỉnh</span>}</td>
+          <td>{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value ?? 'Chưa cấu hình'} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có bộ đếm có thể chỉnh</span>}</td>
           <td><div className="flex flex-wrap gap-1.5">
             <Button variant="ghost" onClick={() => setDetails({ id: s.id, name: s.name, skill: s })}>Xem chi tiết</Button>
             {renderEdit(s)}
@@ -220,7 +221,7 @@ export function SkillsPage() {
               <dl className="divide-y divide-border">
                 {detailSkill.timers.map(timer => <div key={timer.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
                   <dt className="text-ink-muted">{timer.label}</dt>
-                  <dd className="font-semibold tabular-nums">{timer.value === null ? 'Chưa cấu hình' : `${timer.value} lượt chung`}</dd>
+                  <dd className="font-semibold tabular-nums">{timer.value === null ? 'Chưa cấu hình' : `${timer.value} ${unit(timer.key)}`}</dd>
                 </div>)}
               </dl>
             ) : <p className="text-sm text-ink-muted">{detailSkill ? 'Kỹ năng này không có thông số thời gian để điều chỉnh.' : 'Chưa có dữ liệu thông số thời gian.'}</p>}
@@ -249,7 +250,7 @@ export function SkillsPage() {
               <dt className="font-medium">{timer.label}</dt>
               <dd className="tabular-nums">
                 <span className="text-ink-muted">{timer.value ?? 'Chưa cấu hình'}</span>
-                {' → '}<strong>{Number(values[timer.key])} lượt chung</strong>
+                {' → '}<strong>{Number(values[timer.key])} {unit(timer.key)}</strong>
               </dd>
             </div>)}
           </dl>
@@ -263,10 +264,13 @@ export function SkillsPage() {
               <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />{error}
             </div>}
             <p className="text-sm text-ink-muted">Mỗi bên hoàn tất lượt tính một lượt chung.</p>
+            {editing.timers.some(t => t.key === 'supportTurns') && <p className="rounded-lg bg-surface-2 p-3 text-sm">
+              Lam Sơn vẫn cho đi quân ngay khi kích hoạt. Hiệu lực 5 lượt chung cho gợi ý ở lượt hiện tại và hai lượt tiếp theo của người dùng.
+            </p>}
             {editing.constraint && <p className="rounded-lg border border-border bg-surface-2 p-3 text-sm">{editing.constraint}</p>}
             {editing.timers.map(timer => (
               <div key={timer.key} className="rounded-lg border border-border bg-surface-2 p-3">
-                <Field label={timer.label} required hint={`Hiện tại: ${timer.value ?? 'chưa cấu hình'}. Khoảng cho phép: ${timer.min}–${timer.max} lượt chung.`}>
+                <Field label={timer.label} required hint={`Hiện tại: ${timer.value ?? 'chưa cấu hình'}. Khoảng cho phép: ${timer.min}–${timer.max} ${unit(timer.key)}.`}>
                   {props => <input {...props} className="input bg-panel tabular-nums" type="number" inputMode="numeric"
                     min={timer.min} max={timer.max} step={1} required disabled={stale} value={values[timer.key] ?? ''}
                     onChange={event => setValues(current => ({ ...current, [timer.key]: event.target.value }))} />}

@@ -77,6 +77,10 @@ export function AdminAccountsPage() {
 
   const savePermissions = async () => {
     if (!editing) return;
+    if (editing.id === user?.userId && !wildcard && !selected.includes(PERMISSION_ADMIN)) {
+      notify('Không thể tự bỏ quyền quản lý tài khoản Admin.', 'danger');
+      return;
+    }
     if (!wildcard && selected.length === 0) {
       notify('Chọn ít nhất một quyền, hoặc bật "toàn quyền".', 'danger');
       return;
@@ -280,6 +284,7 @@ function CreateAccountForm({
   const { notify } = useToast();
   const [email, setEmail] = useState(account?.email ?? '');
   const [displayName, setDisplayName] = useState(account?.displayName ?? '');
+  const { user } = useAuth();
   const [status, setStatus] = useState(account?.status ?? 'active');
   const [reason, setReason] = useState('');
   const [password, setPassword] = useState('');
@@ -356,7 +361,7 @@ function CreateAccountForm({
         </Field>
         {account ? <>
           <Field label="Trạng thái" required>
-            {props => <select {...props} className="input" value={status} onChange={e => setStatus(e.target.value)}>
+            {props => <select {...props} className="input" disabled={account.id === user?.userId} value={status} onChange={e => setStatus(e.target.value)}>
               <option value="active">Hoạt động</option><option value="disabled">Đã khóa</option>
             </select>}
           </Field>

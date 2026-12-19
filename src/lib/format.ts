@@ -1,5 +1,11 @@
 // Vai trò file: Định dạng dữ liệu hiển thị. Tiền luôn là chuỗi ở API — không ép Number để giữ chính xác bigint.
 
+export const maxCoin = 9223372036854775807n;
+
+export function validCoin(value: string): boolean {
+  return /^\d+$/.test(value) && BigInt(value) <= maxCoin;
+}
+
 const numberFormat = new Intl.NumberFormat('vi-VN', { useGrouping: true });
 const percentFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const dateTimeFormat = new Intl.DateTimeFormat('vi-VN', {

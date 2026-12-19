@@ -16,6 +16,7 @@ import { Button } from '../components/ui/Button';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/ErrorState';
 import { EmptyState } from '../components/ui/EmptyState';
+import { HeroWorkshop } from '../components/heroes/HeroWorkshop';
 import { HeroForm } from '../components/heroes/HeroForm';
 import { HeroDetailDrawer } from '../components/heroes/HeroDetailDrawer';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -33,6 +34,18 @@ interface Filters {
 const emptyFilters: Filters = { query: '', classCode: '', factionCode: '', enabled: '', inShop: '' };
 
 export function HeroesPage() {
+  const [tab, setTab] = useState('Hero');
+  const { permissions } = useAuth();
+  return <div className="space-y-4">
+    <nav className="flex flex-wrap gap-2" aria-label="Danh mục Hero">
+      {['Hero', 'Nhân vật lịch sử', 'Hero Trait', 'Bảng SP'].map(t =>
+        <Button key={t} aria-pressed={t === tab} variant={t === tab ? 'primary' : 'secondary'} onClick={() => setTab(t)}>{t}</Button>)}
+    </nav>
+    {tab === 'Hero' ? <HeroList /> : <HeroWorkshop key={tab} tab={tab} writable={canWrite(permissions, PERMISSION_HERO)} />}
+  </div>;
+}
+
+function HeroList() {
   const { permissions } = useAuth();
   const writable = canWrite(permissions, PERMISSION_HERO);
   const { notify } = useToast();

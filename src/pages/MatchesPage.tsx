@@ -1,6 +1,6 @@
-// Vai trò file: Màn Trận đấu — danh sách trận (ranked / vs bot), chi tiết phe, lineup đã đóng băng,
+// Vai trò file: Màn Trận đấu — danh sách trận (Ranked, Bot, Custom), chi tiết phe, lineup đã đóng băng,
 // snapshot bộ luật và nhật ký hành động dạng JSON.
-// hasReplay luôn false — không có nút replay. request/events là jsonb thô nên hiển thị an toàn, không diễn giải.
+// Admin xem nhật ký hành động và các trận liên quan khi có dấu hiệu dàn xếp.
 
 import { useCallback, useState } from 'react';
 import { Filter, RefreshCw, Swords } from 'lucide-react';
@@ -18,11 +18,12 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { MatchDetailDrawer } from '../components/matches/MatchDetailDrawer';
 
 interface Filters {
-  mode: '' | 'ranked' | 'bot';
+  mode: '' | 'ranked' | 'bot' | 'custom';
   status: string;
+  flaggedOnly: boolean;
 }
 
-const emptyFilters: Filters = { mode: '', status: '' };
+const emptyFilters: Filters = { mode: '', status: '', flaggedOnly: false };
 
 export function MatchesPage() {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
@@ -35,6 +36,7 @@ export function MatchesPage() {
         `/admin/matches${buildQuery({
           mode: applied.mode === '' ? undefined : applied.mode,
           status: applied.status === '' ? undefined : applied.status,
+          flaggedOnly: applied.flaggedOnly || undefined,
           cursor: cursor ?? undefined,
           limit: 50
         })}`,
@@ -81,6 +83,7 @@ export function MatchesPage() {
               <option value="">Tất cả</option>
               <option value="ranked">{matchLabel('mode', 'ranked')}</option>
               <option value="bot">{matchLabel('mode', 'bot')}</option>
+              <option value="custom">{matchLabel('mode', 'custom')}</option>
             </select>
           </div>
           <div>
@@ -96,7 +99,8 @@ export function MatchesPage() {
               <option value="">Tất cả</option>
               <option value="active">{matchLabel('status', 'active')}</option>
               <option value="completed">{matchLabel('status', 'completed')}</option>
-              <option value="abandoned">{matchLabel('status', 'abandoned')}</option>
+              <option value="selecting">{matchLabel('status', 'selecting')}</option>
+              <option value="cancelled">{matchLabel('status', 'cancelled')}</option>
             </select>
           </div>
           <div className="flex items-end gap-2">
@@ -114,6 +118,11 @@ export function MatchesPage() {
               Đặt lại
             </Button>
           </div>
+          <label className="flex items-center gap-2 text-sm sm:col-span-3">
+            <input type="checkbox" checked={filters.flaggedOnly}
+              onChange={event => setFilters(current => ({ ...current, flaggedOnly: event.target.checked }))} />
+            Chỉ hiện trận Ranked cần kiểm tra
+          </label>
         </form>
 
         {matches.error ? (
@@ -155,6 +164,21 @@ export function MatchesPage() {
                       </td>
                       <td>
                         <Badge tone={match.status === 'active' ? 'ok' : statusTone(match.status)}>{matchLabel('status', match.status)}</Badge>
+                        {match.fairPlay && (
+                          <div className="mt-2 space-y-1 text-xs">
+                            <Badge tone="warn">Cần kiểm tra</Badge>
+                            <p>{match.fairPlay.winnerId ? 'Cùng người thắng' : 'Cùng cặp hòa'} 3 trận trong 24 giờ.</p>
+                            <p>Mỗi trận tối đa 6 hành động. Trận này có {match.fairPlay.countedActions}.</p>
+                            <div className="flex gap-3">
+                              {match.fairPlay.previousMatchIds.map((id, index) => (
+                                <button key={id} type="button" className="underline text-gold-500"
+                                  onClick={() => setSelectedId(id)}>
+                                  {index === 0 ? 'Trận gần nhất' : 'Trận trước đó'}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         {match.result && <p className="mt-0.5 text-xs text-ink-dim">{matchLabel('result', match.result)}</p>}
                       </td>
                       <td className="text-right tabular-nums text-ink-muted">{formatNumber(match.actionCount)}</td>

@@ -7,4 +7,10 @@ test('timers validate integer ranges and never forward arbitrary fields', () => 
  assert.deepEqual(timerValues(skill,{cooldownTurns:'15',durationTurns:'6',effect:'999'}),{cooldownTurns:15,durationTurns:6});
  for (const raw of ['', '0', '-1', '1.5', '1e3', '32768']) assert.throws(()=>timerValues(skill,{cooldownTurns:raw,durationTurns:'4'}));
  assert.throws(()=>timerValues(skill,{cooldownTurns:'15'}));
+ const support = {...skill,timers:[skill.timers[0],{key:'supportTurns',label:'Hiệu lực',min:1,max:15,value:5},
+   {key:'maxUses',label:'Số lần',min:1,max:10,value:3}]};
+ const values={cooldownTurns:'15',supportTurns:'5',maxUses:'3'};
+ assert.equal(timerValues(support,values).maxUses,3);
+ assert.throws(()=>timerValues(support,{...values,cooldownTurns:'5'}));
+ assert.throws(()=>timerValues(support,{...values,maxUses:'11'}));
 });

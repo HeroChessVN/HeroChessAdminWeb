@@ -20,6 +20,7 @@ import { PlayersPage } from './pages/PlayersPage';
 import { GiftCodesPage } from './pages/GiftCodesPage';
 import { MatchesPage } from './pages/MatchesPage';
 import { AdminAccountsPage } from './pages/AdminAccountsPage';
+import { GameReleasesPage } from './pages/GameReleasesPage';
 import { AuditPage } from './pages/AuditPage';
 import {
   PERMISSION_ADMIN,
@@ -29,6 +30,7 @@ import {
   PERMISSION_HERO,
   PERMISSION_PLAYER,
   PERMISSION_READ,
+  PERMISSION_RULESET,
   PERMISSION_SHOP
 } from './lib/permissions';
 
@@ -126,6 +128,7 @@ export function App() {
                 <Route path="matches" element={<AnalyticsPage />} />
                 <Route path="commerce" element={<CommerceStatisticsPage />} />
               </Route>
+              <Route path="game-releases" element={<ProtectedRoute domain={PERMISSION_RULESET}><GameReleasesPage /></ProtectedRoute>} />
               <Route path="403" element={<ForbiddenPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />

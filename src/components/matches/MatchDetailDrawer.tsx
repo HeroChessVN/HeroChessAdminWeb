@@ -1,6 +1,6 @@
 // Vai trò file: Drawer chi tiết trận — thông tin trận, phe chơi, lineup đã đóng băng, snapshot bộ luật
 // và nhật ký hành động dạng JSON.
-// hasReplay luôn false (backend không có deterministic replay) nên không có nút replay.
+// hasReplay cho biết trận có nhật ký hành động. Màn này trình bày từng hành động dưới dạng JSON.
 
 import { useCallback, useEffect, useState } from 'react';
 import { FileJson, ListOrdered, Users } from 'lucide-react';

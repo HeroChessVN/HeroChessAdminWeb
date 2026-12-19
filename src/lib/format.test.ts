@@ -4,8 +4,13 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatCoin, formatNumber, formatPercent, initials } from './format.ts';
+import { maxCoin, validCoin, formatCoin, formatNumber, formatPercent, initials } from './format.ts';
 import { canWrite, hasPermission, parsePermissions } from './permissions.ts';
+
+test('Giá Xu giữ đúng giới hạn bigint của máy chủ', () => {
+  for (const input of ['', '-1', '1.1', '1e3', String(maxCoin + 1n)]) assert.equal(validCoin(input), false);
+  for (const input of ['0', '100', String(maxCoin)]) assert.equal(validCoin(input), true);
+});
 
 test('formatCoin giữ nguyên chữ số lớn và nhóm nghìn bằng dấu chấm', () => {
   assert.equal(formatCoin('0'), '0');
