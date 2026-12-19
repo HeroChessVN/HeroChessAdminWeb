@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { RefreshCw, Users } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { classLabel } from '../../lib/classLabel';
-import { formatCoin, formatNumber } from '../../lib/format';
+import { formatCoin, formatDateTime, formatNumber } from '../../lib/format';
 import { useResource } from '../../lib/useResource';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -33,11 +33,10 @@ const metricLabels: Record<Metric, string> = {
   logins: 'Lượt đăng nhập',
   newPlayers: 'Đăng ký mới',
   matches: 'Trận hoàn tất',
-  coinSpent: 'Coin đã tiêu'
+  coinSpent: 'Xu đã tiêu'
 };
 const metrics = Object.keys(metricLabels) as Metric[];
 const vietnamDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' });
-const vietnamDateTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
 const dayLabel = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
 const bucketLabel = (point: Point, period: Period) => period === 'day' ? point.date.slice(11, 16)
   : period === 'year' ? `Tháng ${Number(point.date.slice(5, 7))}` : dayLabel(point.date).slice(0, 5);
@@ -143,14 +142,14 @@ export function PlayerActivity() {
           </div>
           <ActivityChart points={data.points} period={data.period} metric={metric} />
           <p className="text-xs text-ink-muted">
-            Đăng nhập được ghi nhận từ {vietnamDateTime.format(new Date(data.loginTrackedFrom))}. Coin đã tiêu gồm các giao dịch mua trong cửa hàng.
+            Đăng nhập được ghi nhận từ {formatDateTime(data.loginTrackedFrom)}. Xu đã tiêu gồm các giao dịch mua trong cửa hàng.
           </p>
           <section aria-labelledby="player-favorite-title" className="space-y-2">
             <h3 id="player-favorite-title" className="font-semibold">Quân được chọn nhiều nhất</h3>
             <p className="text-xs text-ink-muted">Theo lượt xuất hiện trong đội hình của người chơi, tính trên trận đã hoàn tất và loại trừ quân Tốt.</p>
             {data.favoriteHeroes.length === 0 ? <EmptyState title="Chưa ghi nhận lượt chọn quân trong kỳ này" />
               : <div className="table-scroll"><table className="data-table">
-                <thead><tr><th>Hero</th><th>Loại quân</th><th className="text-right">Lượt chọn</th></tr></thead>
+                <thead><tr><th>Tướng</th><th>Loại quân</th><th className="text-right">Lượt chọn</th></tr></thead>
                 <tbody>{data.favoriteHeroes.map(hero => <tr key={hero.heroId}>
                   <th scope="row">{hero.heroName}</th><td>{classLabel(hero.classCode)}</td>
                   <td className="text-right tabular-nums">{formatNumber(hero.picks)}</td>

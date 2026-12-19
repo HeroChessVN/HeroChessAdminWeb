@@ -52,3 +52,20 @@ export function parsePermissions(raw: string[] | null | undefined): PermissionSe
   if (!raw) return null;
   return new Set(raw.map(x => x.trim().toLowerCase()).filter(Boolean));
 }
+
+const permissionLabels: Record<string, [string, string]> = {
+  '*': ['Toàn quyền', 'Truy cập tất cả chức năng quản trị.'],
+  read: ['Tổng quan', 'Xem trang tổng quan.'],
+  hero: ['Tướng', 'Quản lý tướng, nội tại và kỹ năng.'],
+  shop: ['Cửa hàng', 'Quản lý giá bán và niêm yết.'],
+  player: ['Người chơi', 'Quản lý tài khoản, số dư và tướng của người chơi.'],
+  giftcode: ['Mã quà tặng', 'Tạo và quản lý mã quà tặng.'],
+  analytics: ['Thống kê', 'Xem báo cáo thống kê.'],
+  ruleset: ['Luật chơi', 'Quản lý và phát hành phiên bản luật.'],
+  audit: ['Nhật ký', 'Xem lịch sử thao tác quản trị.'],
+  admin: ['Quản trị viên', 'Quản lý tài khoản và phân quyền quản trị.']
+};
+
+export function permissionLabel(key: string): [string, string] {
+  return Object.hasOwn(permissionLabels, key) ? permissionLabels[key]! : ['Quyền khác', key];
+}

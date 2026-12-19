@@ -28,7 +28,7 @@ export function PurchaseHistoryPage() {
             Lịch sử mua
           </span>
         }
-        description={`${formatNumber(purchases.total)} giao dịch mua Hero của người chơi.`}
+        description={`${formatNumber(purchases.total)} giao dịch mua tướng của người chơi.`}
       >
         {purchases.error ? (
           <ErrorState error={purchases.error} onRetry={purchases.reload} />
@@ -44,7 +44,7 @@ export function PurchaseHistoryPage() {
                   <tr>
                     <th>Thời điểm</th>
                     <th>Người chơi</th>
-                    <th>Hero</th>
+                    <th>Tướng</th>
                     <th className="text-right">Số tiền</th>
                   </tr>
                 </thead>

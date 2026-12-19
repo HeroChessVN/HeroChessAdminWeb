@@ -1,3 +1,4 @@
+import { matchLabel } from '../../lib/matchLabels';
 // Vai trò file: Drawer hồ sơ người chơi — hero đang sở hữu, đội hình đã lưu, lịch sử kiểm duyệt,
 // lịch sử trận, biến động ví, và các thao tác cấp/thu hero.
 // Chỉ thu được hero có nguồn "admin" — hero mua bằng coin hoặc starter không thu được (server trả 409).
@@ -73,23 +74,23 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
   const grantHero = async () => {
     if (grantHeroId === '') {
-      notify('Chọn hero cần cấp.', 'danger');
+      notify('Chọn tướng cần cấp.', 'danger');
       return;
     }
     if (grantReason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi cấp hero.', 'danger');
+      notify('Bắt buộc có lý do khi cấp tướng.', 'danger');
       return;
     }
     setBusy(true);
     try {
       await api.post(`/admin/players/${playerId}/heroes`, { heroId: grantHeroId, reason: grantReason.trim() });
-      notify('Đã cấp hero cho người chơi.');
+      notify('Đã cấp tướng cho người chơi.');
       setGrantHeroId('');
       setGrantReason('');
       await load();
       onChanged();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Không cấp được hero.', 'danger');
+      notify(cause instanceof Error ? cause.message : 'Không cấp được tướng.', 'danger');
     } finally {
       setBusy(false);
     }
@@ -98,7 +99,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
   const revokeHero = async () => {
     if (!revoking) return;
     if (revokeReason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi thu hero.', 'danger');
+      notify('Bắt buộc có lý do khi thu tướng.', 'danger');
       return;
     }
     setBusy(true);
@@ -106,13 +107,13 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
       await api.delete(
         `/admin/players/${playerId}/heroes/${revoking.heroId}?reason=${encodeURIComponent(revokeReason.trim())}`
       );
-      notify(`Đã thu hero ${revoking.heroName}.`);
+      notify(`Đã thu tướng ${revoking.heroName}.`);
       setRevoking(null);
       setRevokeReason('');
       await load();
       onChanged();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Không thu được hero.', 'danger');
+      notify(cause instanceof Error ? cause.message : 'Không thu được tướng.', 'danger');
     } finally {
       setBusy(false);
     }
@@ -139,9 +140,9 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-4">
             <Tile label="Elo" value={formatNumber(detail.player.elo)} />
-            <Tile label="Trạng thái" value={detail.player.status === 'active' ? 'Hoạt động' : 'Bị khoá'} />
-            <Tile label="Trận (T/H/B)" value={`${detail.player.wins}/${detail.player.draws}/${detail.player.losses}`} />
-            <Tile label="Số dư Coin" value={formatCoin(detail.player.coinBalance)} />
+            <Tile label="Trạng thái" value={detail.player.status === 'active' ? 'Hoạt động' : 'Bị khóa'} />
+            <Tile label="Thắng / Hòa / Thua" value={`${formatNumber(detail.player.wins)}/${formatNumber(detail.player.draws)}/${formatNumber(detail.player.losses)}`} />
+            <Tile label="Số dư xu" value={formatCoin(detail.player.coinBalance)} />
             <Tile label="Tạo lúc" value={formatDateTime(detail.player.createdAt)} />
           </section>
           <p className="break-all text-xs text-ink-muted">
@@ -151,18 +152,18 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
           {writable && (
             <section className="rounded-lg border border-border bg-surface-2 p-4">
               <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                <UserPlus size={13} /> Cấp hero
+                <UserPlus size={13} /> Cấp tướng
               </p>
               {heroesDenied ? (
                 <p className="text-sm text-ink-muted">
-                  Cần quyền <span className="font-mono text-xs">hero</span> để xem danh mục hero. Liên hệ quản trị viên cấp quyền nếu cần cấp hero.
+                  Cần quyền quản lý tướng để xem danh mục tướng. Liên hệ quản trị viên cấp quyền nếu cần cấp tướng.
                 </p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Hero" required>
+                  <Field label="Tướng" required>
                     {props => (
                       <select {...props} className="input" value={grantHeroId} onChange={event => setGrantHeroId(event.target.value)}>
-                        <option value="">— Chọn hero —</option>
+                        <option value="">— Chọn tướng —</option>
                         {heroes.map(hero => (
                           <option key={hero.id} value={hero.id}>
                             {hero.name} ({hero.code})
@@ -178,7 +179,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                         className="input min-h-20"
                         value={grantReason}
                         onChange={event => setGrantReason(event.target.value)}
-                        placeholder="Ví dụ: bù lỗi thiếu hero do bug 16/11"
+                        placeholder="Ví dụ: bù tướng còn thiếu do lỗi 16/11"
                       />
                     )}
                   </Field>
@@ -187,7 +188,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
               {!heroesDenied && (
                 <div className="mt-3 flex justify-end">
                   <Button variant="primary" icon={<Save size={15} />} onClick={grantHero} loading={busy}>
-                    Cấp hero
+                    Cấp tướng
                   </Button>
                 </div>
               )}
@@ -196,17 +197,17 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Package size={13} /> Hero đang sở hữu ({detail.heroes.length})
+              <Package size={13} /> Tướng đang sở hữu ({formatNumber(detail.heroes.length)})
             </p>
             {detail.heroes.length === 0 ? (
-              <EmptyState title="Người chơi chưa sở hữu hero nào" />
+              <EmptyState title="Người chơi chưa sở hữu tướng nào" />
             ) : (
               <ul className="space-y-1.5">
                 {detail.heroes.map(hero => (
                   <li key={hero.heroId} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2">
                     <span className="font-medium text-ink">{hero.heroName}</span>
                     <span className="font-mono text-xs text-ink-dim">{hero.heroCode}</span>
-                    <Badge tone={hero.acquiredVia === 'admin' ? 'gold' : 'neutral'}>{hero.acquiredVia}</Badge>
+                    <Badge tone={hero.acquiredVia === 'admin' ? 'gold' : 'neutral'}>{matchLabel('acquisition', hero.acquiredVia)}</Badge>
                     <span className="text-xs text-ink-dim">{formatDateTime(hero.acquiredAt)}</span>
                     {writable && hero.acquiredVia === 'admin' && (
                       <Button
@@ -229,7 +230,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Swords size={13} /> Đội hình đã lưu ({detail.lineups.length})
+              <Swords size={13} /> Đội hình đã lưu ({formatNumber(detail.lineups.length)})
             </p>
             {detail.lineups.length === 0 ? (
               <EmptyState title="Chưa lưu đội hình nào" />
@@ -238,8 +239,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                 {detail.lineups.map(lineup => (
                   <li key={lineup.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm">
                     <span className="font-medium text-ink">{lineup.name}</span>
-                    <span className="text-ink-muted">{lineup.entryCount} quân</span>
-                    <span className="text-xs text-ink-dim">rev {lineup.revision}</span>
+                    <span className="text-ink-muted">{formatNumber(lineup.entryCount)} quân</span>
+                    <span className="text-xs text-ink-dim">Bản sửa đổi {formatNumber(lineup.revision)}</span>
                     <span className="ml-auto text-xs text-ink-dim">{formatDateTime(lineup.updatedAt)}</span>
                   </li>
                 ))}
@@ -249,7 +250,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Trophy size={13} /> Trận đấu gần đây ({detail.matches.length})
+              <Trophy size={13} /> Trận đấu gần đây ({formatNumber(detail.matches.length)})
             </p>
             {detail.matches.length === 0 ? (
               <EmptyState title="Chưa có trận đấu nào" />
@@ -268,11 +269,11 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                     {detail.matches.map(match => (
                       <tr key={match.matchId}>
                         <td className="whitespace-nowrap text-ink-muted">{formatDateTime(match.createdAt)}</td>
-                        <td className="text-ink-muted">{match.mode}</td>
+                        <td className="text-ink-muted">{matchLabel('mode', match.mode)}</td>
                         <td>
-                          <Badge tone={match.status === 'completed' ? 'ok' : 'neutral'}>{match.status}</Badge>
+                          <Badge tone={match.status === 'completed' ? 'ok' : 'neutral'}>{matchLabel('status', match.status)}</Badge>
                         </td>
-                        <td className="text-ink">{match.result ?? '—'}</td>
+                        <td className="text-ink">{matchLabel('result', match.result)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -302,7 +303,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                     {transactions.map(row => (
                       <tr key={row.id}>
                         <td className="whitespace-nowrap text-ink-muted">{formatDateTime(row.createdAt)}</td>
-                        <td className="text-ink-muted">{row.kind}</td>
+                        <td className="text-ink-muted">{matchLabel('wallet', row.kind)}</td>
                         <td className={`text-right tabular-nums ${row.amount >= 0 ? 'text-ok' : 'text-danger'}`}>
                           {row.amount >= 0 ? '+' : ''}
                           {formatCoin(row.amount)}
@@ -318,7 +319,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <History size={13} /> Lịch sử kiểm duyệt ({detail.moderation.length})
+              <History size={13} /> Lịch sử kiểm duyệt ({formatNumber(detail.moderation.length)})
             </p>
             {detail.moderation.length === 0 ? (
               <EmptyState title="Chưa có thao tác kiểm duyệt nào" />
@@ -327,7 +328,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                 {detail.moderation.map(row => (
                   <li key={row.id} className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="info">{row.action}</Badge>
+                      <Badge tone="info">{matchLabel('moderation', row.action)}</Badge>
                       <span className="text-xs text-ink-dim">{formatDateTime(row.createdAt)}</span>
                     </div>
                     <p className="mt-1 text-ink-muted">{row.reason ?? '—'}</p>
@@ -341,9 +342,9 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
       <ConfirmDialog
         open={revoking !== null}
-        title={`Thu hero ${revoking?.heroName ?? ''}`}
-        description="Chỉ thu được hero do admin cấp. Hero mua bằng coin hoặc starter sẽ bị từ chối bởi server."
-        confirmLabel="Thu hero"
+        title={`Thu tướng ${revoking?.heroName ?? ''}`}
+        description="Chỉ có thể thu hồi tướng do quản trị viên cấp. Không thể thu hồi tướng mua bằng xu hoặc được cấp ban đầu."
+        confirmLabel="Thu tướng"
         tone="danger"
         loading={busy}
         onCancel={() => setRevoking(null)}
@@ -357,7 +358,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
           className="input min-h-20"
           value={revokeReason}
           onChange={event => setRevokeReason(event.target.value)}
-          placeholder="Ví dụ: cấp nhầm trong đợt test"
+          placeholder="Ví dụ: cấp nhầm trong đợt thử nghiệm"
         />
       </ConfirmDialog>
     </Drawer>

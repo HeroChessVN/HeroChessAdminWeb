@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { maxCoin, validCoin, formatCoin, formatPercent, initials } from './format.ts';
+import { formatDateTime, ungroupInteger, maxCoin, validCoin, formatDecimal, formatNumber, formatCoin, formatPercent, initials } from './format.ts';
 import { canWrite, hasPermission, parsePermissions } from './permissions.ts';
 
 test('Giá Xu giữ đúng giới hạn bigint của máy chủ', () => {
@@ -23,9 +23,12 @@ test('formatCoin giữ nguyên chữ số lớn và nhóm nghìn bằng dấu ch
 });
 
 test('formatPercent dùng thang 0..100 của backend', () => {
-  assert.equal(formatPercent(22.22), '22.2%');
-  assert.equal(formatPercent(0), '0.0%');
-  assert.equal(formatPercent(100), '100.0%');
+  assert.equal(formatPercent(22.22), '22,2%');
+  assert.equal(formatPercent(0), '0%');
+  assert.equal(formatPercent(100), '100%');
+  assert.equal(formatNumber(12480), '12.480');
+  assert.equal(formatDecimal(1234.56), '1.234,6');
+  assert.equal(formatPercent(1234.5), '1.234,5%');
   assert.equal(formatPercent(null), '—');
 });
 
@@ -59,4 +62,16 @@ test('parsePermissions: không có quyền nào thì chặn hết miền', () =>
   const none = parsePermissions([]);
   assert.equal(hasPermission(none, 'hero'), false);
   assert.equal(canWrite(none, 'shop'), false);
+});
+
+test('Nhập số nguyên theo cách viết tiếng Việt và giữ chính xác số lớn', () => {
+  assert.equal(ungroupInteger('1.234.567'), '1234567');
+  assert.equal(ungroupInteger(formatCoin(maxCoin.toString())), maxCoin.toString());
+  for (const value of ['1.2', '10,5', '1,000', '1.000,5', '12.34.567']) {
+    assert.equal(validCoin(ungroupInteger(value)), false);
+  }
+});
+
+test('Thời điểm giao dịch theo ngày và giờ Việt Nam', () => {
+  assert.equal(formatDateTime('2026-12-31T17:05:00Z'), '00:05 01/01/2027');
 });

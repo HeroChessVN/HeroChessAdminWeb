@@ -31,22 +31,22 @@ export function gameReleaseIssues(details: unknown, labels: Record<string, strin
   };
   const errors = value.errors && typeof value.errors === 'object' && !Array.isArray(value.errors) ? value.errors as Record<string, unknown> : value;
   const result = Object.entries(errors).filter(([, reason]) => typeof reason === 'string')
-    .map(([field, reason]) => (labels[field] ?? field) + ': ' + (reasons[String(reason)] ?? String(reason)));
+    .map(([field, reason]) => (labels[field] ?? field) + ': ' + (reasons[String(reason)] ?? 'Thông số không hợp lệ.'));
   if (Array.isArray(value.invalidHeroes)) for (const id of value.invalidHeroes) {
-    if (typeof id === 'string') result.push('SP Hero ' + (heroes.find(h => h.id === id)?.name ?? id) + ' vượt miền của phiên bản. Sửa SP rồi phát hành lại.');
+    if (typeof id === 'string') result.push('Điểm đội hình tướng ' + (heroes.find(h => h.id === id)?.name ?? id) + ' vượt giới hạn của phiên bản. Sửa điểm đội hình rồi phát hành lại.');
   }
-  const balance: Record<string, string> = { UNSUPPORTED_COMMAND: 'Kỹ năng chỉ huy chưa có handler trên server',
-    SP_BASELINE_REQUIRED: 'Nháp này thuộc bản cũ. Ghi lại các mức SP riêng rồi nhập lại catalog trước khi phát hành',
-    SP_CATALOG_CHANGED: 'Dữ liệu Hero đã đổi. Kiểm tra SP và Trait rồi nhập lại catalog để tránh ghi đè',
+  const balance: Record<string, string> = { UNSUPPORTED_COMMAND: 'Kỹ năng chỉ huy chưa được máy chủ hỗ trợ',
+    SP_BASELINE_REQUIRED: 'Nháp này thuộc bản cũ. Ghi lại các mức điểm đội hình riêng rồi nhập lại danh mục trước khi phát hành',
+    SP_CATALOG_CHANGED: 'Dữ liệu tướng đã đổi. Kiểm tra điểm đội hình và nội tại rồi nhập lại danh mục để tránh ghi đè',
     MISSING_SUPPORT_HEROES: 'Chưa đủ nhân vật thuộc nhóm Xe, Pháo, Mã và Tượng để tạo đội hình hợp lệ.',
-    UNSUPPORTED_HERO_TRAIT: 'Năng lực Hero chưa được hỗ trợ', HERO_TIMING: 'Timer Hero không hợp lệ', HERO_PARAMETERS: 'Tham số Hero không hợp lệ',
-    HERO_TRAIT_CLASS: 'Năng lực không phù hợp class Hero', HERO_CLASS: 'Class Hero không hợp lệ', HERO_FACTION: 'Liên kết phe Hero không hợp lệ',
-    SKILL_TIMING: 'Timer kỹ năng không hợp lệ', MISSING_REQUIRED_HERO_CLASSES: 'Thiếu Tướng, hai Sĩ khác nhân vật hoặc Tốt đang bật',
-    MISSING_COMMON_COMMANDS: 'Cần ít nhất ba kỹ năng chung đang bật', UNSUPPORTED_SKILL_TIMING: 'Phiên bản timer không được hỗ trợ' };
+    UNSUPPORTED_HERO_TRAIT: 'Năng lực tướng chưa được hỗ trợ', HERO_TIMING: 'Thời gian hiệu lực tướng không hợp lệ', HERO_PARAMETERS: 'Tham số tướng không hợp lệ',
+    HERO_TRAIT_CLASS: 'Năng lực không phù hợp loại quân', HERO_CLASS: 'Loại quân không hợp lệ', HERO_FACTION: 'Liên kết phe tướng không hợp lệ',
+    SKILL_TIMING: 'Thời gian hiệu lực kỹ năng không hợp lệ', MISSING_REQUIRED_HERO_CLASSES: 'Thiếu Tướng, hai Sĩ khác nhân vật hoặc Tốt đang bật',
+    MISSING_COMMON_COMMANDS: 'Cần ít nhất ba kỹ năng chung đang bật', UNSUPPORTED_SKILL_TIMING: 'Phiên bản thời gian hiệu lực không được hỗ trợ' };
   if (Array.isArray(value.balanceErrors)) for (const item of value.balanceErrors) {
     if (typeof item !== 'string') continue;
     const [code, id] = item.split(':');
-    result.push((balance[code!] ?? code!) + (id ? ': ' + (heroes.find(h => h.id === id)?.name ?? id) : '') + '.');
+    result.push((balance[code!] ?? 'Cấu hình trò chơi không hợp lệ') + (id ? ': ' + (heroes.find(h => h.id === id)?.name ?? id) : '') + '.');
   }
   return result;
 }

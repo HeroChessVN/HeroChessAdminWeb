@@ -121,7 +121,7 @@ export function MatchesPage() {
           <label className="flex items-center gap-2 text-sm sm:col-span-3">
             <input type="checkbox" checked={filters.flaggedOnly}
               onChange={event => setFilters(current => ({ ...current, flaggedOnly: event.target.checked }))} />
-            Chỉ hiện trận Ranked cần kiểm tra
+            Chỉ hiện trận xếp hạng cần kiểm tra
           </label>
         </form>
 
@@ -157,7 +157,7 @@ export function MatchesPage() {
                           {match.sides.map(side => (
                             <p key={side.side} className="text-xs text-ink-muted">
                               <span className="font-semibold uppercase text-ink-dim">{matchLabel('side', side.side)}</span>{' '}
-                              {matchParticipantName(side)} · {side.heroCount} quân
+                              {matchParticipantName(side)} · {formatNumber(side.heroCount)} quân
                             </p>
                           ))}
                         </div>
@@ -168,7 +168,7 @@ export function MatchesPage() {
                           <div className="mt-2 space-y-1 text-xs">
                             <Badge tone="warn">Cần kiểm tra</Badge>
                             <p>{match.fairPlay.winnerId ? 'Cùng người thắng' : 'Cùng cặp hòa'} 3 trận trong 24 giờ.</p>
-                            <p>Mỗi trận tối đa 6 hành động. Trận này có {match.fairPlay.countedActions}.</p>
+                            <p>Mỗi trận tối đa 6 hành động. Trận này có {formatNumber(match.fairPlay.countedActions)}.</p>
                             <div className="flex gap-3">
                               {match.fairPlay.previousMatchIds.map((id, index) => (
                                 <button key={id} type="button" className="underline text-gold-500"

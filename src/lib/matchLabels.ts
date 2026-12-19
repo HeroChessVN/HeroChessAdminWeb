@@ -1,4 +1,15 @@
 const labels = {
+  acquisition: { test: 'Cấp thử nghiệm', admin: 'Quản trị viên cấp', starter: 'Cấp ban đầu', purchase: 'Mua bằng xu', shop: 'Cửa hàng', gift_code: 'Mã quà tặng' },
+  wallet: {
+    starter: 'Xu khởi đầu', test: 'Xu thử nghiệm',
+    hero_purchase: 'Mua tướng', admin_adjustment: 'Điều chỉnh số dư', match_reward: 'Thưởng trận đấu',
+    cosmetic_purchase: 'Mua vật phẩm trang trí', piece_cosmetic_purchase: 'Mua bộ quân', board_cosmetic_purchase: 'Mua bàn cờ',
+    gift_code: 'Mã quà tặng', gift_code_redemption: 'Đổi mã quà tặng'
+  },
+  moderation: { ban: 'Khóa tài khoản', unban: 'Mở khóa tài khoản', disable: 'Khóa tài khoản', enable: 'Mở khóa tài khoản', warn: 'Cảnh cáo' },
+  reward: { hero: 'Tướng', cosmetic: 'Vật phẩm trang trí', coin: 'Xu', bundle: 'Gói quà' },
+  audience: { selected: 'Người nhận chỉ định', all: 'Tất cả người chơi' },
+  usageMode: { per_player: 'Một lần mỗi tài khoản', single_use: 'Một lần toàn máy chủ' },
   mode: { ranked: 'Xếp hạng', bot: 'Đấu với máy', custom: 'Phòng tùy chỉnh' },
   status: { selecting: 'Đang chọn đội hình', active: 'Đang diễn ra', completed: 'Đã kết thúc', cancelled: 'Đã hủy', abandoned: 'Bỏ dở' },
   side: { red: 'Phe Đỏ', black: 'Phe Đen' },
@@ -17,7 +28,7 @@ const labels = {
     server_restart: 'Máy chủ khởi động lại', bot_configuration_error: 'Lỗi cấu hình máy'
   },
   action: {
-    start: 'Bắt đầu trận', move: 'Di chuyển quân', hero_active: 'Dùng kỹ năng Hero',
+    start: 'Bắt đầu trận', move: 'Di chuyển quân', hero_active: 'Dùng kỹ năng tướng',
     team_skill: 'Dùng kỹ năng đội', end_turn: 'Kết thúc lượt', undo: 'Hoàn tác',
     resign: 'Đầu hàng', timeout: 'Hết thời gian', cancel: 'Hủy trận'
   }

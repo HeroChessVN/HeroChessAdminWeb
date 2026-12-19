@@ -16,7 +16,7 @@ test('expiry and exhausted states distinguish enabled from actually redeemable',
 });
 
 test('bundle summary shows actual awarded heroes and keeps legacy receipts readable', () => {
- assert.equal(rewardSummary({rewardKind:'bundle',rewardQuantity:1,rewards:{coinAmount:200,heroes:[{heroName:'Lê Lợi'},{heroName:'Quang Trung'}]}}),'200 Coin + Lê Lợi + Quang Trung');
- assert.equal(rewardSummary({rewardKind:'coin',rewardQuantity:1000}),'1.000 Coin');
+ assert.equal(rewardSummary({rewardKind:'bundle',rewardQuantity:1,rewards:{coinAmount:200,heroes:[{heroName:'Lê Lợi'},{heroName:'Quang Trung'}]}}),'200 xu + Lê Lợi + Quang Trung');
+ assert.equal(rewardSummary({rewardKind:'coin',rewardQuantity:1000}),'1.000 xu');
  assert.equal(rewardSummary({rewardKind:'bundle',rewardQuantity:1,rewards:{coinAmount:0,heroes:[{heroName:'Lê Lợi'}]}}),'Lê Lợi');
 });

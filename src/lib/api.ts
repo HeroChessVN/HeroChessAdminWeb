@@ -58,6 +58,60 @@ export function buildQuery(params: Record<string, string | number | boolean | nu
   return text ? `?${text}` : '';
 }
 
+const errorLabels: Record<string, string> = {
+  HERO_ALREADY_OWNED: 'Người chơi đã sở hữu tướng này.',
+  HERO_NOT_ADMIN_GRANTED: 'Chỉ có thể thu hồi tướng do quản trị viên cấp.',
+  HERO_NOT_OWNED: 'Người chơi chưa sở hữu tướng này.',
+  HERO_NOT_FOUND: 'Không tìm thấy tướng.',
+  HERO_CODE_EXISTS: 'Mã tướng đã tồn tại.',
+  HERO_MODEL_REQUIRED: 'Cần chọn mô hình trước khi kích hoạt tướng.',
+  TRAIT_IN_USE: 'Nội tại này đang được sử dụng.',
+  CONTENT_IN_USE: 'Nội dung này đang được sử dụng.',
+  CHARACTER_EXISTS: 'Nhân vật này đã tồn tại.',
+  CHARACTER_REQUIRED: 'Hãy chọn nhân vật.',
+  INVALID_SETUP_POINTS: 'Điểm đội hình không hợp lệ.',
+  INVALID_SKILL_TIMING: 'Thời gian của kỹ năng không hợp lệ.',
+  INVALID_COIN_PRICE: 'Giá bán phải là số xu hợp lệ.',
+  COIN_BALANCE_OVERFLOW: 'Số dư vượt quá giới hạn của ví.',
+  DEFAULT_BOARD_FREE: 'Bàn cờ mặc định phải miễn phí.',
+  DEFAULT_PIECE_FREE: 'Bộ quân mặc định phải miễn phí.',
+  GIFT_CODE_EXISTS: 'Mã quà tặng đã tồn tại.',
+  MAX_REDEMPTIONS_BELOW_USED: 'Giới hạn lượt đổi không được thấp hơn số lượt đã dùng.',
+  INVALID_RECIPIENTS: 'Danh sách người nhận không hợp lệ.',
+  INVALID_DATE_RANGE: 'Khoảng thời gian không hợp lệ.',
+  INVALID_EXPIRY: 'Thời điểm hết hạn không hợp lệ.',
+  CANNOT_MODIFY_SELF: 'Bạn không thể tự thay đổi tài khoản của mình trong thao tác này.',
+  ACCOUNT_CREATE_FAILED: 'Không thể tạo tài khoản. Hãy kiểm tra địa chỉ thư điện tử và mật khẩu.',
+  ACCOUNT_UPDATE_FAILED: 'Không thể cập nhật tài khoản.',
+  INVALID_PERMISSIONS: 'Quyền truy cập không hợp lệ.',
+  STALE_REVISION: 'Dữ liệu đã thay đổi. Hãy tải lại trước khi chỉnh sửa.',
+  INTERNAL_ERROR: 'Máy chủ gặp lỗi khi xử lý yêu cầu. Vui lòng thử lại sau.'
+};
+
+export function errorLabel(code?: string | null, message?: string | null, status?: number): string {
+  if (code && Object.hasOwn(errorLabels, code)) return errorLabels[code]!;
+  if (message && /[àáâãèéêìíòóôõùúýăđĩũơưạ-ỹ]/iu.test(message)) return message;
+  switch (status) {
+    case 400: case 422: return 'Dữ liệu không hợp lệ. Hãy kiểm tra lại thông tin đã nhập.';
+    case 401: return 'Không thể xác thực. Vui lòng đăng nhập lại.';
+    case 403: return 'Bạn không có quyền thực hiện thao tác này.';
+    case 404: return 'Không tìm thấy dữ liệu yêu cầu.';
+    case 409: return 'Dữ liệu bị trùng hoặc đã thay đổi. Hãy kiểm tra và tải lại.';
+    case 429: return 'Có quá nhiều yêu cầu. Vui lòng thử lại sau.';
+    default: return 'Không thể xử lý yêu cầu. Vui lòng thử lại sau.';
+  }
+}
+
+async function sendRequest(url: string, options: RequestInit) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    if (error instanceof TypeError) throw new Error('Không kết nối được với máy chủ. Hãy kiểm tra kết nối mạng.');
+    if (error instanceof Error && error.name === 'TimeoutError') throw new Error('Máy chủ phản hồi quá chậm. Vui lòng thử lại.');
+    throw error;
+  }
+}
+
 async function parseError(response: Response): Promise<ApiError> {
   let code: string | null = null;
   let details: unknown;
@@ -70,7 +124,7 @@ async function parseError(response: Response): Promise<ApiError> {
   } catch {
     // Response không phải JSON (lỗi gateway) — giữ message mặc định.
   }
-  return new ApiError(response.status, code, message, details);
+  return new ApiError(response.status, code, errorLabel(code, message, response.status), details);
 }
 
 // request: Gọi API kèm Bearer token. Tự refresh 1 lần khi 401 rồi thử lại yêu cầu.
@@ -80,7 +134,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     const headers: Record<string, string> = {};
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    return fetch(`${BASE_URL}${path}`, {
+    return sendRequest(`${BASE_URL}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -113,7 +167,7 @@ export const api = {
 
 // login: POST /api/v1/auth/login?useCookies=false — nhận token trong body thay vì cookie.
 export async function login(email: string, password: string) {
-  const response = await fetch(`${BASE_URL}/auth/login?useCookies=false`, {
+  const response = await sendRequest(`${BASE_URL}/auth/login?useCookies=false`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password })
@@ -129,7 +183,7 @@ export async function login(email: string, password: string) {
 
 // refresh: POST /api/v1/auth/refresh — làm mới access token.
 export async function refresh(refreshToken: string) {
-  const response = await fetch(`${BASE_URL}/auth/refresh`, {
+  const response = await sendRequest(`${BASE_URL}/auth/refresh`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refreshToken })

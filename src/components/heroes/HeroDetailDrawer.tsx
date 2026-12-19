@@ -1,3 +1,4 @@
+import { matchLabel } from '../../lib/matchLabels';
 // Hero detail: metadata, ownership, revenue and faction assignment. Logs have their own pages.
 import { useCallback, useEffect, useState } from 'react';
 import { Coins, Crown, Layers, ScrollText, Tag, Users } from 'lucide-react';
@@ -64,7 +65,7 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
     setSaving(true);
     try {
       await api.put(`/admin/heroes/${heroId}/faction`, { factionId: factionId || null, reason: reason.trim() });
-      notify('Đã cập nhật phe của hero.');
+      notify('Đã cập nhật phe của tướng.');
       setReason('');
       await load();
       onChanged();
@@ -76,11 +77,11 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
   };
 
   return (
-    <Drawer open title={detail?.hero.name ?? 'Chi tiết hero'} subtitle={detail?.hero.code} onClose={onClose} width="max-w-3xl">
+    <Drawer open title={detail?.hero.name ?? 'Chi tiết tướng'} subtitle={detail?.hero.code} onClose={onClose} width="max-w-3xl">
       {error ? (
         <ErrorState error={error} onRetry={load} />
       ) : loading || !detail ? (
-        <div className="space-y-4" role="status" aria-label="Đang tải chi tiết hero">
+        <div className="space-y-4" role="status" aria-label="Đang tải chi tiết tướng">
           <Skeleton className="h-6 w-1/3" />
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />
@@ -89,12 +90,12 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
       ) : (
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-2">
-            <InfoTile icon={Tag} label="Lớp" value={classLabel(detail.hero.classCode, classes)} hint={detail.hero.classCode} />
-            <InfoTile icon={Crown} label="Phe" value={detail.hero.factionCodes.length > 0 ? detail.hero.factionCodes.join(', ') : 'Chưa gán'} />
-            <InfoTile icon={Coins} label="Giá coin" value={formatCoin(detail.hero.coinPrice)} />
+            <InfoTile icon={Tag} label="Loại quân" value={classLabel(detail.hero.classCode, classes)} />
+            <InfoTile icon={Crown} label="Phe" value={detail.hero.factionCodes.length > 0 ? detail.hero.factionCodes.map(code => matchLabel('faction', code)).join(', ') : 'Chưa gán'} />
+            <InfoTile icon={Coins} label="Giá xu" value={formatCoin(detail.hero.coinPrice)} />
             <InfoTile icon={Users} label="Số chủ sở hữu" value={formatNumber(detail.ownerCount)} />
             <InfoTile icon={Layers} label="Doanh thu" value={formatNumber(detail.totalRevenue)} hint="Tổng giá trị bán ra" />
-            <InfoTile icon={ScrollText} label="Điểm đội hình" value={String(detail.hero.setupPoints)} hint="Ngân sách xây dựng đội hình" />
+            <InfoTile icon={ScrollText} label="Điểm đội hình" value={formatNumber(detail.hero.setupPoints)} hint="Ngân sách xây dựng đội hình" />
           </section>
 
           <section>
@@ -118,13 +119,13 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
             <section className="rounded-lg border border-border bg-surface-2 p-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-muted">Gán phe</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Phe (tối đa 1 phe mỗi hero)">
+                <Field label="Phe (tối đa 1 phe mỗi tướng)">
                   {props => (
                     <select {...props} className="input" value={factionId} onChange={event => setFactionId(event.target.value)}>
                       <option value="">— Bỏ phe —</option>
                       {factions.map(faction => (
                         <option key={faction.id} value={faction.id}>
-                          {faction.name} ({faction.code}) · {faction.heroCount} hero
+                          {faction.name} ({faction.code}) · {formatNumber(faction.heroCount)} tướng
                         </option>
                       ))}
                     </select>

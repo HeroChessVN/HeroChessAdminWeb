@@ -6,7 +6,7 @@ import { Filter, RefreshCw, ScrollText, Search } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminAuditDto, AdminAuditPageDto } from '../lib/types';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime, formatNumber } from '../lib/format';
 import { auditActionOptions, auditEntities, auditGroups, auditPresentation, shortAuditId, type AuditGroup } from '../lib/auditPresentation';
 import { useAuth } from '../auth/AuthContext';
 import { Card } from '../components/ui/Card';
@@ -143,7 +143,7 @@ export function AuditPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="audit-actor">
-              ID người thực hiện
+              Mã người thực hiện
             </label>
             <input
               id="audit-actor"
@@ -240,7 +240,7 @@ export function AuditPage() {
                             </p>
                           )) : <span className="text-ink-muted">{row.reason ? 'Có lý do kèm theo' : 'Không có dữ liệu thay đổi'}</span>}
                           {details.changes.length > preview.length && (
-                            <p className="text-xs text-ink-muted">+{details.changes.length - preview.length} mục</p>
+                            <p className="text-xs text-ink-muted">+{formatNumber(details.changes.length - preview.length)} mục</p>
                           )}
                         </td>
                         <td className="text-right">

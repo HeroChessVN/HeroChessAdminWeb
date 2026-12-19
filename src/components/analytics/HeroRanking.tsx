@@ -37,7 +37,7 @@ export function HeroRanking({ heroes, catalog, classes, view, onShowTable, group
   const formatMetric = (row: AdminHeroWinRateDto) => metric === 'winRate' ? formatPercent(row.winRate) : formatNumber(row.picks);
 
   return (
-    <Card title="Xếp hạng Hero theo loại quân" description="Tỷ lệ thắng tính trên số trận ghi nhận của từng Hero.">
+    <Card title="Xếp hạng tướng theo loại quân" description="Tỷ lệ thắng tính trên số trận ghi nhận của từng tướng.">
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <label>
           <span className="field-label">Loại quân</span>
@@ -53,7 +53,7 @@ export function HeroRanking({ heroes, catalog, classes, view, onShowTable, group
           </select>
         </label>
       </div>
-      {!ranked.length ? <EmptyState title="Không có Hero phù hợp trong khoảng thời gian này" /> : view === 'chart' ? (
+      {!ranked.length ? <EmptyState title="Không có tướng phù hợp trong khoảng thời gian này" /> : view === 'chart' ? (
         <div className="space-y-3">
           <ol className="space-y-2">
             {ranked.slice(0, chartLimit).map(row => (
@@ -69,12 +69,12 @@ export function HeroRanking({ heroes, catalog, classes, view, onShowTable, group
               </li>
             ))}
           </ol>
-          {ranked.length > chartLimit && <Button variant="ghost" onClick={onShowTable}>Xem bảng đầy đủ ({formatNumber(ranked.length)} Hero)</Button>}
+          {ranked.length > chartLimit && <Button variant="ghost" onClick={onShowTable}>Xem bảng đầy đủ ({formatNumber(ranked.length)} tướng)</Button>}
         </div>
       ) : (
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr><th>Hero</th><th>Loại quân</th><th>Phe</th>
+            <thead><tr><th>Tướng</th><th>Loại quân</th><th>Phe</th>
               {['Lượt chọn', 'Số trận', 'Thắng', 'Hòa', 'Thua', 'Tỷ lệ chọn', 'Tỷ lệ thắng'].map(label => <th key={label} className="text-right">{label}</th>)}
             </tr></thead>
             <tbody>{ranked.map(row => <tr key={row.heroId}>
@@ -100,7 +100,7 @@ export function HeroRanking({ heroes, catalog, classes, view, onShowTable, group
             </div>)}
           </dl>
           <section aria-label="Kết quả thi đấu">
-            <OutcomeBars rows={[{ ...selected, key: selected.heroId, label: 'Kết quả ghi nhận' }]} group="Hero" view="chart" />
+            <OutcomeBars rows={[{ ...selected, key: selected.heroId, label: 'Kết quả ghi nhận' }]} group="Tướng" view="chart" />
           </section>
         </div>
       </Drawer>}

@@ -1,3 +1,4 @@
+import { permissionLabel } from '../lib/permissions';
 // Vai trò file: Màn Tài khoản Admin — danh sách admin, phân quyền fine-grained và tạo tài khoản mới.
 // Đổi quyền thay toàn bộ danh sách quyền; luôn có hộp thoại xác nhận trước khi ghi.
 
@@ -78,7 +79,7 @@ export function AdminAccountsPage() {
   const savePermissions = async () => {
     if (!editing) return;
     if (editing.id === user?.userId && !wildcard && !selected.includes(PERMISSION_ADMIN)) {
-      notify('Không thể tự bỏ quyền quản lý tài khoản Admin.', 'danger');
+      notify('Không thể tự bỏ quyền quản lý tài khoản quản trị.', 'danger');
       return;
     }
     if (!wildcard && selected.length === 0) {
@@ -135,7 +136,7 @@ export function AdminAccountsPage() {
               <thead>
                 <tr>
                   <th>Tài khoản</th>
-                  <th>Email</th>
+                  <th>Thư điện tử</th>
                   <th>Quyền</th>
                   <th>Trạng thái</th>
                   <th className="text-right">Thao tác</th>
@@ -156,14 +157,14 @@ export function AdminAccountsPage() {
                         ) : (
                           account.permissions.map(permission => (
                             <Badge key={permission} tone="info">
-                              {permission}
+                              {permissionLabel(permission)[0]}
                             </Badge>
                           ))
                         )}
                       </div>
                     </td>
                     <td>
-                      <Badge tone={statusTone(account.status)}>{account.status}</Badge>
+                      <Badge tone={statusTone(account.status)}>{account.status === 'active' ? 'Hoạt động' : 'Đã khóa'}</Badge>
                     </td>
                     <td className="text-right">
                       {writable && (
@@ -237,7 +238,7 @@ export function AdminAccountsPage() {
         <div className="space-y-3">
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={wildcard} onChange={event => setWildcard(event.target.checked)} />
-            Toàn quyền (wildcard)
+            Toàn quyền
           </label>
           {!wildcard && (
             <div className="space-y-1.5">
@@ -253,15 +254,15 @@ export function AdminAccountsPage() {
                     }
                   />
                   <span>
-                    <span className="font-mono text-xs text-gold-400">{permission.key}</span>
-                    <span className="block text-xs text-ink-muted">{permission.description}</span>
+                    <span className="font-semibold text-sm text-gold-400">{permissionLabel(permission.key)[0]}</span>
+                    <span className="block text-xs text-ink-muted">{permissionLabel(permission.key)[1]}</span>
                   </span>
                 </label>
               ))}
             </div>
           )}
           <p className="text-xs text-ink-dim">
-            Thay đổi được ghi vào nhật ký thao tác của backend (action <span className="font-mono">admin.permissions.update</span>).
+            Hệ thống ghi lại mọi thay đổi quyền trong nhật ký quản trị.
           </p>
         </div>
       </ConfirmDialog>
@@ -295,7 +296,7 @@ function CreateAccountForm({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!email.trim() || !email.includes('@')) {
-      notify('Email không hợp lệ.', 'danger');
+      notify('Thư điện tử không hợp lệ.', 'danger');
       return;
     }
     if (displayName.trim().length === 0) {
@@ -325,11 +326,11 @@ function CreateAccountForm({
         password,
         permissions: wildcard ? [PERMISSION_WILDCARD] : selected
       });
-      notify(`Đã tạo tài khoản admin ${displayName.trim()}.`);
+      notify(`Đã tạo tài khoản quản trị ${displayName.trim()}.`);
       onSaved();
       onClose();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Không tạo được tài khoản admin.', 'danger');
+      notify(cause instanceof Error ? cause.message : 'Không tạo được tài khoản quản trị.', 'danger');
     } finally {
       setSaving(false);
     }
@@ -338,8 +339,8 @@ function CreateAccountForm({
   return (
     <Drawer
       open
-      title={account ? 'Sửa tài khoản admin' : 'Tạo tài khoản admin'}
-      subtitle={account ? 'Đổi email hoặc trạng thái sẽ yêu cầu tài khoản đăng nhập lại.' : 'Mật khẩu cần ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số.'}
+      title={account ? 'Sửa tài khoản quản trị' : 'Tạo tài khoản quản trị'}
+      subtitle={account ? 'Đổi thư điện tử hoặc trạng thái sẽ yêu cầu tài khoản đăng nhập lại.' : 'Mật khẩu cần ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số.'}
       onClose={onClose}
       footer={
         <div className="flex justify-end gap-2">
@@ -353,7 +354,7 @@ function CreateAccountForm({
       }
     >
       <form className="space-y-4" onSubmit={submit}>
-        <Field label="Email" required>
+        <Field label="Thư điện tử" required>
           {props => <input {...props} type="email" className="input" value={email} onChange={event => setEmail(event.target.value)} />}
         </Field>
         <Field label="Tên hiển thị" required>
@@ -375,7 +376,7 @@ function CreateAccountForm({
 
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={wildcard} onChange={event => setWildcard(event.target.checked)} />
-          Toàn quyền (wildcard)
+          Toàn quyền
         </label>
         {!wildcard && (
           <div className="space-y-1.5">
@@ -391,8 +392,8 @@ function CreateAccountForm({
                   }
                 />
                 <span>
-                  <span className="font-mono text-xs text-gold-400">{permission.key}</span>
-                  <span className="block text-xs text-ink-muted">{permission.description}</span>
+                  <span className="font-semibold text-sm text-gold-400">{permissionLabel(permission.key)[0]}</span>
+                  <span className="block text-xs text-ink-muted">{permissionLabel(permission.key)[1]}</span>
                 </span>
               </label>
             ))}

@@ -23,7 +23,7 @@ export function AppLayout() {
       {/* Sidebar overlay cho tablet/mobile */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
-          <button type="button" className="flex-1 cursor-default bg-black/45" aria-label="Đóng menu" onClick={() => setSidebarOpen(false)} />
+          <button type="button" className="flex-1 cursor-default bg-black/45" aria-label="Đóng thanh điều hướng" onClick={() => setSidebarOpen(false)} />
           <div className="w-[248px] shrink-0 border-r border-navy-700">
             <Sidebar permissions={permissions} onNavigate={() => setSidebarOpen(false)} />
           </div>
@@ -42,14 +42,14 @@ export function AppLayout() {
 
 // titleFor: Tiêu đề header theo đường dẫn hiện tại.
 function titleFor(pathname: string): string {
-  if (pathname.startsWith('/heroes')) return 'Quản lý Hero';
+  if (pathname.startsWith('/heroes')) return 'Quản lý tướng';
   if (pathname.startsWith('/skills')) return 'Thông số kỹ năng';
   if (pathname.startsWith('/shop')) return 'Quản lý Cửa hàng';
   if (pathname.startsWith('/players')) return 'Quản lý Người chơi';
-  if (pathname.startsWith('/gift-codes')) return 'Quản lý Gift Code';
+  if (pathname.startsWith('/gift-codes')) return 'Quản lý mã quà tặng';
   if (pathname.startsWith('/matches')) return 'Trình xem Trận đấu';
-  if (pathname.startsWith('/analytics')) return 'Phân tích';
-  if (pathname.startsWith('/admin')) return 'Tài khoản Admin';
+  if (pathname.startsWith('/statistics')) return 'Thống kê';
+  if (pathname.startsWith('/admin')) return 'Tài khoản quản trị';
   if (pathname.startsWith('/game-releases')) return 'Phiên bản luật';
   if (pathname.startsWith('/audit')) return 'Nhật ký thao tác';
   return 'Tổng quan';

@@ -25,7 +25,7 @@ export function ErrorState({ error, onRetry, title }: ErrorStateProps) {
       <div>
         <p className="text-sm font-semibold text-ink">{title ?? (denied ? 'Bạn không có quyền xem phần này' : 'Không tải được dữ liệu')}</p>
         <p className="mx-auto mt-1 max-w-lg text-sm text-ink-muted">{message}</p>
-        {apiError?.code && <p className="mt-1 font-mono text-xs text-ink-dim">{apiError.code}</p>}
+        {apiError?.code && <p className="mt-1 font-mono text-xs text-ink-dim">Mã lỗi · {apiError.code}</p>}
       </div>
       {onRetry && !denied && (
         <Button variant="secondary" icon={<RotateCw size={15} />} onClick={onRetry}>

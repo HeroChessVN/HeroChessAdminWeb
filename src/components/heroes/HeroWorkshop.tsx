@@ -1,3 +1,5 @@
+import { classLabel } from '../../lib/classLabel';
+import { formatNumber } from '../../lib/format';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
@@ -20,8 +22,8 @@ export const useWorkshop = () => useResource<Workshop>(signal => api.get('/admin
 
 function breakdown(e: Estimate) {
   const adjustments = [['hiệu ứng', e.effect], ['tầm', e.range], ['hiệu lực', e.duration], ['hồi chiêu', e.cooldown], ['điều kiện', -e.condition]] as const;
-  return ['Gốc ' + e.basic, ...adjustments.filter(([, n]) => n).map(([label, n]) => label + ' ' + (n > 0 ? '+' : '') + n),
-    e.raw > e.suggested ? 'Giới hạn ' + e.suggested : ''].filter(Boolean).join(' · ');
+  return ['Gốc ' + formatNumber(e.basic), ...adjustments.filter(([, n]) => n).map(([label, n]) => label + ' ' + (n > 0 ? '+' : '') + formatNumber(n)),
+    e.raw > e.suggested ? 'Giới hạn ' + formatNumber(e.suggested) : ''].filter(Boolean).join(' · ');
 }
 
 export function HeroWorkshop({ tab, writable }: { tab: string; writable: boolean }) {
@@ -31,29 +33,29 @@ export function HeroWorkshop({ tab, writable }: { tab: string; writable: boolean
   const { data } = resource;
   if (resource.error) return <ErrorState error={resource.error} onRetry={resource.reload} />;
   if (!data) return <p role="status">Đang tải danh mục…</p>;
-  const sp = tab === 'Bảng SP';
-  const trait = tab === 'Hero Trait';
+  const sp = tab === 'Bảng điểm đội hình';
+  const trait = tab === 'Nội tại tướng';
   const matches = (s: string) => s.toLowerCase().includes(filter.trim().toLowerCase());
-  return <Card title={tab} description={sp ? 'Tạo Hero hoặc đổi Trait sẽ tự tính SP. Mức nhập tay được giữ đến khi đổi Trait hoặc chỉnh các tham số tính điểm. Trần hiện tại là ' + data.maximum + ' SP.'
-    : trait ? 'Chọn cơ chế đã có trên máy chủ. Mỗi Trait dùng cho một Hero. Sao chép để dùng cùng cơ chế cho Hero khác.'
-    : 'Tạo nhân vật trước, sau đó chọn nhân vật trong mục Thêm Hero. Có thể lưu Hero chưa có model ở trạng thái tắt.'}
-    actions={!sp && writable && <Button onClick={() => setEdit({})}>Thêm {trait ? 'Trait' : 'nhân vật'}</Button>}>
+  return <Card title={tab} description={sp ? 'Tạo tướng hoặc đổi nội tại sẽ tự tính điểm đội hình. Mức nhập tay được giữ đến khi đổi nội tại hoặc chỉnh các tham số tính điểm. Trần hiện tại là ' + formatNumber(data.maximum) + ' điểm đội hình.'
+    : trait ? 'Chọn cơ chế đã có trên máy chủ. Mỗi nội tại dùng cho một tướng. Sao chép để dùng cùng cơ chế cho tướng khác.'
+    : 'Tạo nhân vật trước, sau đó chọn nhân vật trong mục Thêm tướng. Có thể lưu tướng chưa có mô hình ở trạng thái tắt.'}
+    actions={!sp && writable && <Button onClick={() => setEdit({})}>Thêm {trait ? 'nội tại' : 'nhân vật'}</Button>}>
     <input className="input mb-4" type="search" aria-label="Tìm trong danh mục" placeholder="Tìm theo tên, mã hoặc hệ quân" value={filter} onChange={e => setFilter(e.target.value)} />
     <div className="table-scroll">
-    {sp ? <table className="data-table"><thead><tr><th>Hero</th><th>Đang soạn</th><th>SP đã phát hành</th><th>Theo công thức</th><th>Cách tính</th></tr></thead>
-      <tbody>{data.heroes.filter(h => matches(h.name + ' ' + h.classCode)).map(h => <tr key={h.id}>
-        <td>{h.name}<div className="text-xs text-ink-muted">{h.classCode}</div></td>
-        <td>{h.setupPoints} SP · {!h.hasModel ? 'Thiếu model' : !h.isEnabled ? 'Đã tắt' : 'Đã bật'}</td><td>{h.publishedSp ?? 'Chưa phát hành'}</td>
-        <td className={h.estimate && h.estimate.suggested !== h.setupPoints ? 'text-gold-500' : ''}>{h.estimate?.suggested ?? '—'}</td>
+    {sp ? <table className="data-table"><thead><tr><th>Tướng</th><th>Đang soạn</th><th>Điểm đội hình đã phát hành</th><th>Theo công thức</th><th>Cách tính</th></tr></thead>
+      <tbody>{data.heroes.filter(h => matches([h.name, h.classCode, classLabel(h.classCode)].join(' '))).map(h => <tr key={h.id}>
+        <td>{h.name}<div className="text-xs text-ink-muted">{classLabel(h.classCode)}</div></td>
+        <td>{formatNumber(h.setupPoints)} điểm đội hình · {!h.hasModel ? 'Thiếu mô hình' : !h.isEnabled ? 'Đã tắt' : 'Đã bật'}</td><td>{h.publishedSp == null ? 'Chưa phát hành' : formatNumber(h.publishedSp)}</td>
+        <td className={h.estimate && h.estimate.suggested !== h.setupPoints ? 'text-gold-500' : ''}>{formatNumber(h.estimate?.suggested)}</td>
         <td>{h.estimate ? breakdown(h.estimate) : 'Chưa có công thức'}</td></tr>)}</tbody></table>
-    : <table className="data-table"><thead><tr><th>Tên và mã</th><th>{trait ? 'Cơ chế' : 'Tiểu sử'}</th><th>Hero liên kết</th>{writable && <th>Thao tác</th>}</tr></thead>
+    : <table className="data-table"><thead><tr><th>Tên và mã</th><th>{trait ? 'Cơ chế' : 'Tiểu sử'}</th><th>Tướng liên kết</th>{writable && <th>Thao tác</th>}</tr></thead>
       <tbody>{(trait ? data.traits : data.characters).map((item: Partial<Trait> & Entry) => {
         const template = data.templates.find(t => t.key === item.implementationKey);
         const used = data.heroes.filter(h => (trait ? h.traitId : h.characterId) === item.id);
-        if (!matches([item.name, item.code, template?.classCode, item.implementationKey, ...used.map(h => h.name)].join(' '))) return null;
+        if (!matches([item.name, item.code, template?.classCode, item.implementationKey, ...used.map(h => h.name + ' ' + classLabel(h.classCode))].join(' '))) return null;
         return <tr key={item.id}><td>{item.name}<div className="font-mono text-xs text-ink-muted">{item.code}</div></td>
-          <td className="max-w-sm"><div className="line-clamp-2">{trait ? template?.label ?? item.implementationKey : item.description ?? '—'}</div>{template?.classCode}</td>
-          <td>{used.map(h => h.name + ' · ' + h.classCode).join(', ') || 'Chưa gán'}</td>
+          <td className="max-w-sm"><div className="line-clamp-2">{trait ? template?.label ?? item.implementationKey : item.description ?? '—'}</div>{template && classLabel(template.classCode)}</td>
+          <td>{used.map(h => h.name + ' · ' + classLabel(h.classCode)).join(', ') || 'Chưa gán'}</td>
           {writable && <td><div className="flex gap-2"><Button variant="secondary" onClick={() => setEdit(item)}>Sửa</Button>
           {trait && template && <Button variant="ghost" onClick={() => setEdit({ implementationKey: item.implementationKey, parameters: item.parameters, description: item.description })}>Sao chép</Button>}</div></td>}</tr>;
       })}</tbody></table>}
@@ -94,18 +96,18 @@ function Editor({ item, trait, data, close, reload }: {
       close();
     } catch (e) { setFailure(e instanceof Error ? e.message : 'Không lưu được.'); setBusy(false); }
   };
-  return <Drawer open title={(item.id ? 'Sửa ' : 'Thêm ') + (trait ? 'Hero Trait' : 'nhân vật lịch sử')} onClose={() => { if (!busy) close(); }}>
+  return <Drawer open title={(item.id ? 'Sửa ' : 'Thêm ') + (trait ? 'nội tại tướng' : 'nhân vật lịch sử')} onClose={() => { if (!busy) close(); }}>
     <form className="space-y-4" onSubmit={submit}>
       <fieldset hidden={remove} disabled={remove || busy} className="space-y-4">
-        {trait && used && <p className="text-sm text-gold-400">Thay đổi tầm, thời lượng hoặc hồi chiêu sẽ tính lại SP của Hero liên kết, kể cả mức đã nhập tay. Sửa tên hoặc mô tả vẫn giữ SP.</p>}
+        {trait && used && <p className="text-sm text-gold-400">Thay đổi tầm, thời lượng hoặc hồi chiêu sẽ tính lại điểm đội hình của tướng liên kết, kể cả mức đã nhập tay. Sửa tên hoặc mô tả vẫn giữ điểm đội hình.</p>}
         <label className="block">Mã<input className="input" name="code" required pattern="[A-Za-z0-9_\-]+" maxLength={80} defaultValue={item.code} readOnly={!!item.id} /></label>
         <label className="block">Tên<input className="input" name="name" required maxLength={120} defaultValue={item.name} /></label>
         {trait && <>
           <label className="block">Cơ chế<select className="input" required disabled={!!item.id} value={key} onChange={e => setKey(e.target.value)}>
-            {data.templates.map(t => <option value={t.key} key={t.key}>{t.classCode} · {t.label}</option>)}
+            {data.templates.map(t => <option value={t.key} key={t.key}>{classLabel(t.classCode)} · {t.label}</option>)}
           </select></label>
-          <p className="text-xs text-ink-muted">{key} · {template?.kind}</p>
-          {template?.fields.length ? template.fields.map(f => <label className="block" key={key + f.key}>{f.label} · {f.min}–{f.max}
+          <p className="text-xs text-ink-muted">Mã cơ chế · {key}</p>
+          {template?.fields.length ? template.fields.map(f => <label className="block" key={key + f.key}>{f.label} · {formatNumber(f.min)}–{formatNumber(f.max)}
             <input className="input" name={f.key} required type="number" step={1} min={f.min} max={f.max}
               defaultValue={(item.implementationKey === key ? item.parameters?.[f.key] : undefined) ?? f.defaultValue} /></label>)
             : <p className="text-sm">Cơ chế này có luật cố định.</p>}

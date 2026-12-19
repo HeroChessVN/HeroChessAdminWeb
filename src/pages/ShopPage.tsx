@@ -1,10 +1,11 @@
+import { IntegerInput } from '../components/ui/IntegerInput';
 // Vai trò file: Màn Cửa hàng — danh sách hero bán, đổi giá, bật/tắt bán, đổi giá hàng loạt và lịch sử mua.
 // Mọi thao tác ghi đều cần `reason` và có hộp thoại xác nhận (theo ADMIN_API_GUIDE).
 
 import { useCallback, useMemo, useState } from 'react';
 import { Filter, Palette, Percent, Receipt, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, buildQuery } from '../lib/api';
+import { api, errorLabel, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_SHOP } from '../lib/permissions';
@@ -37,8 +38,8 @@ export function ShopPage() {
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab === 'cosmetics' || requestedTab === 'purchases' ? requestedTab : 'heroes';
   const tabs = [
-    { id: 'heroes', label: 'Hero', icon: ShoppingBag },
-    { id: 'cosmetics', label: 'Cosmetic', icon: Palette },
+    { id: 'heroes', label: 'Tướng', icon: ShoppingBag },
+    { id: 'cosmetics', label: 'Vật phẩm trang trí', icon: Palette },
     { id: 'purchases', label: 'Lịch sử mua', icon: Receipt }
   ];
 
@@ -120,7 +121,7 @@ function ShopHeroes() {
   const saveEdit = async () => {
     if (!editing) return;
     if (!validCoin(price)) {
-      notify('Giá phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 Xu.', 'danger');
+      notify('Giá phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 xu.', 'danger');
       return;
     }
     if (reason.trim().length === 0) {
@@ -134,7 +135,7 @@ function ShopHeroes() {
         isInShop: inShop,
         reason: reason.trim()
       });
-      notify(`Đã cập nhật cửa hàng cho hero ${editing.hero.name}.`);
+      notify(`Đã cập nhật cửa hàng cho tướng ${editing.hero.name}.`);
       setEditing(null);
       heroes.reload();
     } catch (cause) {
@@ -152,7 +153,7 @@ function ShopHeroes() {
   const runBatch = async () => {
     const items = Object.entries(selected).map(([heroId, coinPrice]) => ({ heroId, coinPrice }));
     if (items.length === 0) {
-      notify('Chọn ít nhất một hero để đổi giá hàng loạt.', 'danger');
+      notify('Chọn ít nhất một tướng để đổi giá hàng loạt.', 'danger');
       return;
     }
     if (bulkReason.trim().length === 0) {
@@ -160,12 +161,12 @@ function ShopHeroes() {
       return;
     }
     if (items.length > 200) {
-      notify('Mỗi lần chỉ cập nhật được tối đa 200 Hero.', 'danger');
+      notify('Mỗi lần chỉ cập nhật được tối đa 200 tướng.', 'danger');
       return;
     }
     const invalid = items.find(item => !validCoin(item.coinPrice));
     if (invalid) {
-      notify(`Giá của hero ${invalid.heroId.slice(0, 8)}… phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 Xu.`, 'danger');
+      notify(`Giá của tướng ${invalid.heroId.slice(0, 8)}… phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 xu.`, 'danger');
       return;
     }
     setBusy(true);
@@ -175,8 +176,8 @@ function ShopHeroes() {
       const failed = result.results.filter(row => !row.succeeded);
       notify(
         failed.length === 0
-          ? `Đã đổi giá ${result.results.length} hero.`
-          : `Đổi giá ${result.results.length - failed.length}/${result.results.length} hero thành công, ${failed.length} dòng lỗi.`,
+          ? `Đã đổi giá ${formatNumber(result.results.length)} tướng.`
+          : `Đổi giá ${formatNumber(result.results.length - failed.length)}/${formatNumber(result.results.length)} tướng thành công, ${formatNumber(failed.length)} dòng lỗi.`,
         failed.length === 0 ? 'ok' : 'danger'
       );
       setSelected({});
@@ -199,10 +200,10 @@ function ShopHeroes() {
         title={
           <span className="flex items-center gap-2">
             <ShoppingBag size={18} className="text-gold-500" />
-            Danh sách hero trong cửa hàng
+            Danh sách tướng trong cửa hàng
           </span>
         }
-        description={`${formatNumber(heroes.total)} Hero trong danh mục. Quản lý giá bán và niêm yết cửa hàng.`}
+        description={`${formatNumber(heroes.total)} tướng trong danh mục. Quản lý giá bán và niêm yết cửa hàng.`}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
@@ -240,7 +241,7 @@ function ShopHeroes() {
               <input
                 id="shop-search"
                 className="input pl-8"
-                placeholder="Tên hoặc mã hero"
+                placeholder="Tên hoặc mã tướng"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
@@ -283,7 +284,7 @@ function ShopHeroes() {
         ) : heroes.loading ? (
           <TableSkeleton rows={6} columns={6} />
         ) : heroes.items.length === 0 ? (
-          <EmptyState title="Không có hero nào khớp bộ lọc" description="Thử xoá bộ lọc để xem toàn bộ danh mục hero." />
+          <EmptyState title="Không có tướng nào khớp bộ lọc" description="Thử xoá bộ lọc để xem toàn bộ danh mục tướng." />
         ) : (
           <>
             <div className="table-scroll">
@@ -291,7 +292,7 @@ function ShopHeroes() {
                 <thead>
                   <tr>
                     {writable && <th className="w-10">Chọn</th>}
-                    <th>Hero</th>
+                    <th>Tướng</th>
                     <th className="text-right">Giá</th>
                     <th className="text-right">Lượt mua</th>
                     <th>Trạng thái</th>
@@ -328,7 +329,7 @@ function ShopHeroes() {
                         <div className="flex flex-wrap gap-1.5">
                           <Badge tone={item.hero.isInShop ? 'gold' : 'neutral'}>{item.hero.isInShop ? 'Đã niêm yết' : 'Chưa niêm yết'}</Badge>
                           <Badge tone={item.purchasable ? 'ok' : 'warn'}>{item.purchasable ? 'Có thể mua' : 'Không khả dụng để mua'}</Badge>
-                          {!item.hero.isEnabled && <Badge tone="danger">Hero đã vô hiệu hóa</Badge>}
+                          {!item.hero.isEnabled && <Badge tone="danger">Tướng đã vô hiệu hóa</Badge>}
                         </div>
                       </td>
                       <td className="text-right">
@@ -365,7 +366,7 @@ function ShopHeroes() {
       <ConfirmDialog
         open={editing !== null}
         title={editing ? `Cập nhật cửa hàng — ${editing.hero.name}` : ''}
-        description="Giá mới áp dụng ngay. Trận đang chọn lineup có thể nhận CONTENT_VERSION_CHANGED."
+        description="Giá mới có hiệu lực ngay. Người chơi đang chọn đội hình có thể phải tải lại dữ liệu."
         confirmLabel="Lưu"
         tone="primary"
         loading={busy}
@@ -375,9 +376,9 @@ function ShopHeroes() {
         <div className="space-y-3">
           <div>
             <label className="field-label" htmlFor="shop-price">
-              Giá coin
+              Giá xu
             </label>
-            <input id="shop-price" className="input tabular-nums" value={price} onChange={event => setPrice(event.target.value)} />
+            <IntegerInput id="shop-price" className="input tabular-nums" value={price} onValueChange={nextValue => setPrice(nextValue)} />
           </div>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={inShop} onChange={event => setInShop(event.target.checked)} />
@@ -415,18 +416,18 @@ function ShopHeroes() {
       >
         <div className="space-y-3">
           {bulkRows.length === 0 ? (
-            <p className="text-sm text-ink-muted">Chưa chọn hero nào. Tick ở cột "Chọn" của bảng phía trên.</p>
+            <p className="text-sm text-ink-muted">Chưa chọn tướng nào. Đánh dấu ở cột "Chọn" của bảng phía trên.</p>
           ) : (
             <ul className="max-h-56 space-y-2 overflow-y-auto">
               {bulkRows.map(row => (
                 <li key={row.item.hero.id} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm text-ink">{row.item.hero.name}</span>
-                  <input
+                  <IntegerInput
                     className="input w-28 tabular-nums"
                     aria-label={`Giá mới cho ${row.item.hero.name}`}
                     value={row.coinPrice}
-                    onChange={event =>
-                      setSelected(current => ({ ...current, [row.item.hero.id]: event.target.value }))
+                    onValueChange={nextValue =>
+                      setSelected(current => ({ ...current, [row.item.hero.id]: nextValue }))
                     }
                   />
                 </li>
@@ -442,14 +443,14 @@ function ShopHeroes() {
               className="input min-h-20"
               value={bulkReason}
               onChange={event => setBulkReason(event.target.value)}
-              placeholder="Ví dụ: đồng giá đợt sale tháng 11"
+              placeholder="Ví dụ: đồng giá đợt khuyến mãi tháng 11"
             />
           </div>
           {bulkResults && bulkResults.length > 0 && (
             <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border bg-surface-2 p-2 text-xs">
               {bulkResults.map(row => (
                 <li key={row.heroId} className={row.succeeded ? 'text-ok' : 'text-danger'}>
-                  {row.succeeded ? '✓' : '✗'} {row.heroId.slice(0, 8)}… {row.succeeded ? formatCoin(row.coinPrice) : row.errorMessage ?? row.errorCode}
+                  {row.succeeded ? '✓' : '✗'} {row.heroId.slice(0, 8)}… {row.succeeded ? formatCoin(row.coinPrice) : errorLabel(row.errorCode, row.errorMessage)}
                 </li>
               ))}
             </ul>

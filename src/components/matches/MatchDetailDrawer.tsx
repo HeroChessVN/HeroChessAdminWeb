@@ -110,9 +110,9 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                   <p className="mt-1 text-sm text-ink">{matchParticipantName(side)}</p>
                   <ul className="mt-2 space-y-0.5 text-xs text-ink-muted">
                     <li>Loại: {matchLabel('participant', side.participantType)}</li>
-                    <li>Số quân: {side.heroCount}</li>
-                    <li>Elo: {side.eloBefore ?? '—'} → {side.eloAfter ?? '—'}</li>
-                    <li>Coin thưởng: {formatNumber(side.coinReward)}</li>
+                    <li>Số quân: {formatNumber(side.heroCount)}</li>
+                    <li>Elo: {formatNumber(side.eloBefore)} → {formatNumber(side.eloAfter)}</li>
+                    <li>Xu thưởng: {formatNumber(side.coinReward)}</li>
                   </ul>
                 </div>
               ))}
@@ -133,7 +133,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                         <thead>
                           <tr>
                             <th className="text-right">Vị trí</th>
-                            <th>Hero</th>
+                            <th>Tướng</th>
                             <th>Loại quân</th>
                             <th>Phe</th>
                             <th className="text-right">Điểm đội hình</th>
@@ -149,9 +149,9 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                               </td>
                               <td className="text-ink-muted">{classLabel(hero.classCode, classes)}</td>
                               <td className="text-ink-muted">{matchLabel('faction', hero.factionCode)}</td>
-                              <td className="text-right tabular-nums text-ink-muted">{hero.setupPoints}</td>
+                              <td className="text-right tabular-nums text-ink-muted">{formatNumber(hero.setupPoints)}</td>
                               <td className="text-right tabular-nums text-ink-dim">
-                                {hero.startX},{hero.startY}
+                                ({hero.startX}; {hero.startY})
                               </td>
                             </tr>
                           ))}
@@ -180,7 +180,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
             <details className="rounded-lg border border-border bg-surface-2 p-3">
               <summary className="cursor-pointer font-medium">Thông tin kỹ thuật</summary>
               <dl className="my-3 space-y-2 text-xs">
-                <div><dt className="font-semibold">ID trận đấu</dt><dd className="break-all font-mono">{detail.match.id}</dd></div>
+                <div><dt className="font-semibold">Mã trận đấu</dt><dd className="break-all font-mono">{detail.match.id}</dd></div>
                 <div><dt className="font-semibold">Phiên bản nội dung</dt><dd className="break-all font-mono">{detail.contentVersion}</dd></div>
               </dl>
               <JsonViewer value={detail.rulesetSnapshot} label="Dữ liệu bộ luật" defaultOpen={false} />
@@ -189,7 +189,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <ListOrdered size={13} /> Nhật ký hành động ({actions.length})
+              <ListOrdered size={13} /> Nhật ký hành động ({formatNumber(actions.length)})
             </p>
             {actionsLoading ? (
               <Skeleton className="h-32 w-full" />
@@ -198,9 +198,9 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
             ) : (
               <ul className="space-y-2">
                 {actions.map(action => (
-                  <li key={action.sequenceNo} className="rounded-lg border border-border bg-surface-2 p-3">
+                  <li key={formatNumber(action.sequenceNo)} className="rounded-lg border border-border bg-surface-2 p-3">
                     <p className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                      <span className="font-mono font-semibold text-ink">#{action.sequenceNo}</span>
+                      <span className="font-mono font-semibold text-ink">#{formatNumber(action.sequenceNo)}</span>
                       <Badge tone="info">{matchLabel('action', action.kind)}</Badge>
                       {action.actorSide && <Badge tone="neutral">{matchLabel('side', action.actorSide)}</Badge>}
                       <span>{formatDateTime(action.committedAt)}</span>

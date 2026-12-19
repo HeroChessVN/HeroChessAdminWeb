@@ -3,6 +3,7 @@
 
 import { NavLink } from 'react-router-dom';
 import {
+
   BarChart3,
   Gift,
   LayoutDashboard,
@@ -23,16 +24,16 @@ interface NavItem {
   end?: boolean;
 }
 
-const items: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, domain: PERMISSION_READ, end: true },
-  { to: '/heroes', label: 'Hero', icon: Swords, domain: PERMISSION_HERO },
+export const adminNavItems: NavItem[] = [
+  { to: '/', label: 'Tổng quan', icon: LayoutDashboard, domain: PERMISSION_READ, end: true },
+  { to: '/heroes', label: 'Tướng', icon: Swords, domain: PERMISSION_HERO },
   { to: '/skills', label: 'Kỹ năng', icon: Swords, domain: PERMISSION_HERO },
   { to: '/shop', label: 'Cửa hàng', icon: ShoppingBag, domain: PERMISSION_SHOP },
   { to: '/players', label: 'Người chơi', icon: Users, domain: PERMISSION_PLAYER },
-  { to: '/gift-codes', label: 'Gift Code', icon: Gift, domain: PERMISSION_GIFTCODE },
+  { to: '/gift-codes', label: 'Mã quà tặng', icon: Gift, domain: PERMISSION_GIFTCODE },
   { to: '/matches', label: 'Trận đấu', icon: Swords, domain: PERMISSION_ANALYTICS },
-  { to: '/analytics', label: 'Phân tích', icon: BarChart3, domain: PERMISSION_ANALYTICS },
-  { to: '/admin', label: 'Tài khoản Admin', icon: ShieldCheck, domain: PERMISSION_ADMIN },
+  { to: '/statistics', label: 'Thống kê', icon: BarChart3, domain: PERMISSION_READ },
+  { to: '/admin', label: 'Tài khoản quản trị', icon: ShieldCheck, domain: PERMISSION_ADMIN },
   { to: '/game-releases', label: 'Phiên bản luật', icon: ScrollText, domain: PERMISSION_RULESET },
   { to: '/audit', label: 'Nhật ký thao tác', icon: ScrollText, domain: PERMISSION_AUDIT }
 ];
@@ -51,12 +52,12 @@ export function Sidebar({ permissions, onNavigate }: SidebarProps) {
         </span>
         <div className="min-w-0">
           <p className="truncate font-display text-xl font-bold leading-none text-night-ink">Hero Chess</p>
-          <p className="truncate text-xs text-night-muted">Game Operations Console</p>
+          <p className="truncate text-xs text-night-muted">Trang quản trị trò chơi</p>
         </div>
       </div>
 
       <ul className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
-        {items
+        {adminNavItems
           .filter(item => hasPermission(permissions, item.domain))
           .map(item => {
             const Icon = item.icon;

@@ -6,10 +6,15 @@ export function validCoin(value: string): boolean {
   return /^\d+$/.test(value) && BigInt(value) <= maxCoin;
 }
 
-const numberFormat = new Intl.NumberFormat('vi-VN');
+const numberFormat = new Intl.NumberFormat('vi-VN', { useGrouping: true });
+const decimalFormat = new Intl.NumberFormat('vi-VN', { useGrouping: true, maximumFractionDigits: 1 });
+
+export function formatDecimal(value: number): string {
+  return Number.isFinite(value) ? decimalFormat.format(value) : '—';
+}
 const dateTimeFormat = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'medium',
-  timeStyle: 'short'
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
 });
 
 // formatCoin: Định dạng chuỗi tiền có phân tách nghìn mà không chuyển sang number.
@@ -33,7 +38,7 @@ export function formatNumber(value: number | null | undefined): string {
 // null = chưa đủ dữ liệu.
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return `${value.toFixed(1)}%`;
+  return `${formatDecimal(value)}%`;
 }
 
 // formatDateTime: ISO string → giờ Việt Nam; null → '—'.
@@ -74,4 +79,9 @@ export function initials(name: string): string {
   if (parts.length === 0) return '?';
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
   return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
+}
+
+/** Chỉ bỏ dấu chấm khi các nhóm hàng nghìn đều hợp lệ. */
+export function ungroupInteger(value: string): string {
+  return /^\d{1,3}(?:\.\d{3})+$/.test(value) ? value.replaceAll('.', '') : value;
 }

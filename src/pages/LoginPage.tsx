@@ -49,8 +49,8 @@ export function LoginPage() {
             <span className="mx-auto grid size-14 place-items-center rounded-xl border border-gold-500/30 bg-gold-500/10 text-3xl text-gold-500 lg:hidden" aria-hidden>
               ♞
             </span>
-            <h1 className="mt-4 font-display text-[28px] font-bold leading-tight text-ink sm:text-[36px]">HeroChess Admin</h1>
-            <p className="mt-1 text-sm text-ink-muted">Đăng nhập bằng tài khoản quản trị viên</p>
+            <h1 className="mt-4 font-display text-[28px] font-bold leading-tight text-ink sm:text-[36px]">Quản trị Hero Chess</h1>
+            <p className="mt-1 text-sm text-ink-muted">Đăng nhập bằng tài khoản quản trị</p>
           </div>
 
           <form className="card p-6" onSubmit={submit}>
@@ -64,7 +64,7 @@ export function LoginPage() {
             <div className="space-y-4">
               <div>
                 <label className="field-label" htmlFor="email">
-                  Email
+                  Thư điện tử
                 </label>
                 <input
                   id="email"
@@ -110,7 +110,7 @@ export function LoginPage() {
           </form>
 
           <p className="mt-4 text-center text-xs text-ink-muted">
-            Phiên đăng nhập chỉ tồn tại trong tab này. Mọi thao tác quản trị đều được ghi nhật ký.
+            Phiên đăng nhập chỉ tồn tại trong thẻ trình duyệt này. Mọi thao tác quản trị đều được ghi nhật ký.
           </p>
         </div>
       </div>

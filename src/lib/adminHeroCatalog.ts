@@ -9,7 +9,7 @@ export async function loadHeroCatalog(signal: AbortSignal): Promise<AdminHeroDto
     const page: AdminHeroPageDto = await api.get('/admin/heroes' + buildQuery({ cursor: cursor ?? undefined, limit: 200 }), signal);
     heroes.push(...page.items);
     cursor = page.nextCursor;
-    if (cursor && cursors.has(cursor)) throw new Error('Không thể tải đầy đủ danh mục Hero.');
+    if (cursor && cursors.has(cursor)) throw new Error('Không thể tải đầy đủ danh mục tướng.');
     if (cursor) cursors.add(cursor);
   } while (cursor);
   return heroes;

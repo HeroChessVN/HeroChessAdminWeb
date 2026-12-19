@@ -1,3 +1,4 @@
+import { formatNumber } from '../lib/format';
 import { loadHeroCatalog } from '../lib/adminHeroCatalog';
 import { useState } from 'react';
 import { BookOpen, Clock3, Pencil, ShieldCheck, TriangleAlert } from 'lucide-react';
@@ -77,7 +78,7 @@ export function SkillsPage() {
   }
   const unit = (key: string) => key === 'maxUses' ? 'lần/trận' : 'lượt chung';
   function renderTimers(skill: SkillTiming) {
-    return skill.timers.length ? skill.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value ?? 'Chưa cấu hình'} {unit(t.key)}</strong></p>)
+    return skill.timers.length ? skill.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value == null ? 'Chưa cấu hình' : formatNumber(t.value)} {unit(t.key)}</strong></p>)
       : <span className="text-ink-muted">Không có bộ đếm có thể chỉnh</span>;
   }
   function renderEdit(skill: SkillTiming) {
@@ -119,15 +120,15 @@ export function SkillsPage() {
       actions={<Button variant="secondary" onClick={reload}>Làm mới</Button>}>
       <p className="mb-4 rounded-lg border border-gold-600/40 bg-gold-700/10 p-3 text-sm">Thông số mới được chụp khi chốt đội hình vào trận. Trận đã chốt đội hình tiếp tục dùng thông số tại thời điểm chốt.</p>
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Loại kỹ năng">
-        {(['team', 'hero'] as const).map(kind => <button key={kind} role="tab" aria-selected={tab === kind} className={`rounded-lg border border-border px-4 py-2 text-sm ${tab === kind ? 'bg-gold-500/15 text-gold-400' : 'text-ink-muted'}`} onClick={() => { setTab(kind); setFaction(''); }}>{kind === 'team' ? 'Kỹ năng đội và phe' : 'Nội tại Hero'}</button>)}
+        {(['team', 'hero'] as const).map(kind => <button key={kind} role="tab" aria-selected={tab === kind} className={`rounded-lg border border-border px-4 py-2 text-sm ${tab === kind ? 'bg-gold-500/15 text-gold-400' : 'text-ink-muted'}`} onClick={() => { setTab(kind); setFaction(''); }}>{kind === 'team' ? 'Kỹ năng đội và phe' : 'Nội tại tướng'}</button>)}
       </div>
-      <div className="mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3"><input aria-label="Tìm kỹ năng" className="input" placeholder="Tìm tên kỹ năng hoặc hero…" value={search} onChange={e => setSearch(e.target.value)} />
-        {tab === 'team' && <select aria-label="Lọc phe" className="input" value={faction} onChange={e => setFaction(e.target.value)}><option value="">Tất cả</option><option value="command">Kỹ năng dùng chung</option>{factions.map(f => <option key={f} value={f}>{f}</option>)}</select>}
+      <div className="mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3"><input aria-label="Tìm kỹ năng" className="input" placeholder="Tìm tên kỹ năng hoặc tướng…" value={search} onChange={e => setSearch(e.target.value)} />
+        {tab === 'team' && <select aria-label="Lọc phe" className="input" value={faction} onChange={e => setFaction(e.target.value)}><option value="">Tất cả</option><option value="command">Kỹ năng dùng chung</option>{factions.map(f => <option key={f} value={f}>{matchLabel('faction', f)}</option>)}</select>}
         {tab === 'hero' && <>
           <div>
             <label className="field-label" htmlFor="trait-filter">Trạng thái nội tại</label>
             <select id="trait-filter" className="input" value={traitFilter} onChange={event => setTraitFilter(event.target.value as TraitFilter)}>
-              <option value="">Tất cả Hero</option>
+              <option value="">Tất cả tướng</option>
               <option value="assigned">Có nội tại</option>
               <option value="unassigned">Chưa có nội tại</option>
             </select>
@@ -135,7 +136,7 @@ export function SkillsPage() {
           <div>
             <label className="field-label" htmlFor="trait-order">Sắp xếp</label>
             <select id="trait-order" className="input" value={traitOrder} onChange={event => setTraitOrder(event.target.value as TraitOrder)}>
-              <option value="name">Tên Hero (A–Z)</option>
+              <option value="name">Tên tướng (A–Z)</option>
               <option value="trait">Tên nội tại (A–Z)</option>
               <option value="sp-asc">Điểm đội hình (thấp đến cao)</option>
               <option value="sp-desc">Điểm đội hình (cao đến thấp)</option>
@@ -154,19 +155,19 @@ export function SkillsPage() {
       </div>
       {tab === 'hero' ? (
         catalog.error || resource.error ? <ErrorState error={catalog.error || resource.error} onRetry={reload} />
-          : catalog.loading || resource.loading ? <p role="status">Đang tải danh mục Hero…</p>
-          : heroRows.length === 0 ? <p>Không có Hero phù hợp với bộ lọc.</p>
+          : catalog.loading || resource.loading ? <p role="status">Đang tải danh mục tướng…</p>
+          : heroRows.length === 0 ? <p>Không có tướng phù hợp với bộ lọc.</p>
           : <div className="table-scroll">
               <table className="data-table">
-                <thead><tr><th>Hero</th><th>Nội tại</th><th>Điểm đội hình</th><th>Thông số</th><th>Thao tác</th></tr></thead>
+                <thead><tr><th>Tướng</th><th>Nội tại</th><th>Điểm đội hình</th><th>Thông số</th><th>Thao tác</th></tr></thead>
                 <tbody>{heroRows.map(({ hero, trait }) => (
                   <tr key={hero.id}>
                     <td className="font-semibold text-ink">{hero.name}</td>
                     <td>{trait?.name ?? hero.traitCode ?? (hero.traitId ? 'Đã gán nội tại' : 'Chưa có nội tại')}</td>
-                    <td className="tabular-nums">{hero.setupPoints} SP</td>
+                    <td className="tabular-nums">{formatNumber(hero.setupPoints)} điểm đội hình</td>
                     <td>{trait ? renderTimers(trait) : <span className="text-ink-muted">{hero.traitId ? 'Chưa có dữ liệu thông số' : '—'}</span>}</td>
                     <td><div className="flex flex-wrap gap-1.5">
-                      {hero.traitId && <Button variant="ghost" onClick={() => setDetails({ id: hero.traitId!, name: trait?.name ?? descriptions.data?.find(item => item.id === hero.traitId)?.name ?? 'Nội tại Hero', skill: trait, hero })}>Xem chi tiết</Button>}
+                      {hero.traitId && <Button variant="ghost" onClick={() => setDetails({ id: hero.traitId!, name: trait?.name ?? descriptions.data?.find(item => item.id === hero.traitId)?.name ?? 'Nội tại tướng', skill: trait, hero })}>Xem chi tiết</Button>}
                       {trait && renderEdit(trait)}
                     </div></td>
                   </tr>
@@ -174,9 +175,9 @@ export function SkillsPage() {
               </table>
             </div>
       ) : resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> : resource.loading ? <p role="status">Đang tải kỹ năng…</p> : !rows.length ? <p>Không có kỹ năng phù hợp.</p> :
-        <div className="table-scroll"><table className="data-table"><thead><tr><th>Kỹ năng</th><th>Hero / Phe</th><th>Thông số</th><th>Thao tác</th></tr></thead><tbody>{rows.map(s => <tr key={s.kind + s.id}>
-          <td><p className="font-semibold text-ink">{s.name}</p><small className="text-ink-muted">{s.code}</small></td><td>{s.factionCode || s.heroes.join(', ') || 'Dùng chung'}</td>
-          <td>{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value ?? 'Chưa cấu hình'} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có bộ đếm có thể chỉnh</span>}</td>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Kỹ năng</th><th>Tướng / Phe</th><th>Thông số</th><th>Thao tác</th></tr></thead><tbody>{rows.map(s => <tr key={s.kind + s.id}>
+          <td><p className="font-semibold text-ink">{s.name}</p><small className="text-ink-muted">{s.code}</small></td><td>{s.factionCode ? matchLabel('faction', s.factionCode) : s.heroes.join(', ') || 'Dùng chung'}</td>
+          <td>{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value == null ? 'Chưa cấu hình' : formatNumber(t.value)} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có bộ đếm có thể chỉnh</span>}</td>
           <td><div className="flex flex-wrap gap-1.5">
             <Button variant="ghost" onClick={() => setDetails({ id: s.id, name: s.name, skill: s })}>Xem chi tiết</Button>
             {renderEdit(s)}
@@ -193,10 +194,10 @@ export function SkillsPage() {
         ) : undefined}>
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="gold">{details.hero ? 'Nội tại Hero' : detailSkill?.factionCode ? 'Kỹ năng phe' : 'Kỹ năng dùng chung'}</Badge>
+            <Badge tone="gold">{details.hero ? 'Nội tại tướng' : detailSkill?.factionCode ? 'Kỹ năng phe' : 'Kỹ năng dùng chung'}</Badge>
             {details.hero && <>
               <span className="font-semibold">{details.hero.name}</span>
-              <span className="text-sm text-ink-muted">Điểm đội hình của Hero · {details.hero.setupPoints} SP</span>
+              <span className="text-sm text-ink-muted">Điểm đội hình của tướng · {formatNumber(details.hero.setupPoints)}</span>
             </>}
             {!details.hero && detailSkill?.factionCode && <span className="font-semibold">{matchLabel('faction', detailSkill.factionCode)}</span>}
           </div>
@@ -249,8 +250,8 @@ export function SkillsPage() {
             {editingTimer.map(timer => <div key={timer.key} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3">
               <dt className="font-medium">{timer.label}</dt>
               <dd className="tabular-nums">
-                <span className="text-ink-muted">{timer.value ?? 'Chưa cấu hình'}</span>
-                {' → '}<strong>{Number(values[timer.key])} {unit(timer.key)}</strong>
+                <span className="text-ink-muted">{timer.value == null ? 'Chưa cấu hình' : formatNumber(timer.value)}</span>
+                {' → '}<strong>{formatNumber(Number(values[timer.key]))} {unit(timer.key)}</strong>
               </dd>
             </div>)}
           </dl>
@@ -270,7 +271,7 @@ export function SkillsPage() {
             {editing.constraint && <p className="rounded-lg border border-border bg-surface-2 p-3 text-sm">{editing.constraint}</p>}
             {editing.timers.map(timer => (
               <div key={timer.key} className="rounded-lg border border-border bg-surface-2 p-3">
-                <Field label={timer.label} required hint={`Hiện tại: ${timer.value ?? 'chưa cấu hình'}. Khoảng cho phép: ${timer.min}–${timer.max} ${unit(timer.key)}.`}>
+                <Field label={timer.label} required hint={`Hiện tại: ${timer.value == null ? 'chưa cấu hình' : formatNumber(timer.value)}. Khoảng cho phép: ${formatNumber(timer.min)}–${formatNumber(timer.max)} ${unit(timer.key)}.`}>
                   {props => <input {...props} className="input bg-panel tabular-nums" type="number" inputMode="numeric"
                     min={timer.min} max={timer.max} step={1} required disabled={stale} value={values[timer.key] ?? ''}
                     onChange={event => setValues(current => ({ ...current, [timer.key]: event.target.value }))} />}

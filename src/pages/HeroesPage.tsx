@@ -1,3 +1,4 @@
+import { matchLabel } from '../lib/matchLabels';
 // Vai trò file: Trang quản lý Hero — danh sách, tìm kiếm, lọc, phân trang cursor, tạo/sửa/bật-tắt/gán phe.
 // Mọi thao tác ghi đều gửi `reason` bắt buộc và có hộp thoại xác nhận.
 
@@ -34,14 +35,14 @@ interface Filters {
 const emptyFilters: Filters = { query: '', classCode: '', factionCode: '', enabled: '', inShop: '' };
 
 export function HeroesPage() {
-  const [tab, setTab] = useState('Hero');
+  const [tab, setTab] = useState('Tướng');
   const { permissions } = useAuth();
   return <div className="space-y-4">
-    <nav className="flex flex-wrap gap-2" aria-label="Danh mục Hero">
-      {['Hero', 'Nhân vật lịch sử', 'Hero Trait', 'Bảng SP'].map(t =>
+    <nav className="flex flex-wrap gap-2" aria-label="Danh mục tướng">
+      {['Tướng', 'Nhân vật lịch sử', 'Nội tại tướng', 'Bảng điểm đội hình'].map(t =>
         <Button key={t} aria-pressed={t === tab} variant={t === tab ? 'primary' : 'secondary'} onClick={() => setTab(t)}>{t}</Button>)}
     </nav>
-    {tab === 'Hero' ? <HeroList /> : <HeroWorkshop key={tab} tab={tab} writable={canWrite(permissions, PERMISSION_HERO)} />}
+    {tab === 'Tướng' ? <HeroList /> : <HeroWorkshop key={tab} tab={tab} writable={canWrite(permissions, PERMISSION_HERO)} />}
   </div>;
 }
 
@@ -92,7 +93,7 @@ function HeroList() {
     if (!toggling) return;
     // Reason bắt buộc: nếu thiếu thì audit log sẽ ghi dòng rỗng và không truy vết được.
     if (toggleReason.trim().length === 0) {
-      notify('Bắt buộc có lý do trước khi cập nhật trạng thái Hero.', 'danger');
+      notify('Bắt buộc có lý do trước khi cập nhật trạng thái tướng.', 'danger');
       return;
     }
     setBusy(true);
@@ -103,7 +104,7 @@ function HeroList() {
       setToggleReason('');
       heroes.reload();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Không thể cập nhật trạng thái Hero.', 'danger');
+      notify(cause instanceof Error ? cause.message : 'Không thể cập nhật trạng thái tướng.', 'danger');
     } finally {
       setBusy(false);
     }
@@ -115,10 +116,10 @@ function HeroList() {
         title={
           <span className="flex items-center gap-2">
             <Swords size={18} className="text-gold-500" />
-            Danh mục Hero
+            Danh mục tướng
           </span>
         }
-        description={`${formatNumber(heroes.total)} Hero · Tìm theo tên, mã hoặc lọc theo cấu hình vận hành`}
+        description={`${formatNumber(heroes.total)} tướng · Tìm theo tên, mã hoặc lọc theo cấu hình vận hành`}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
@@ -126,7 +127,7 @@ function HeroList() {
             </Button>
             {writable && (
               <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing('new')}>
-                Thêm Hero
+                Thêm tướng
               </Button>
             )}
           </>
@@ -148,7 +149,7 @@ function HeroList() {
               <input
                 id="hero-search"
                 className="input pl-8"
-                placeholder="Tên hoặc mã Hero"
+                placeholder="Tên hoặc mã tướng"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
@@ -221,12 +222,12 @@ function HeroList() {
           <TableSkeleton rows={6} columns={8} />
         ) : heroes.items.length === 0 ? (
           <EmptyState
-            title={hasAppliedFilters ? "Không tìm thấy Hero phù hợp" : "Danh mục chưa có Hero"}
+            title={hasAppliedFilters ? "Không tìm thấy tướng phù hợp" : "Danh mục chưa có tướng"}
             description={hasAppliedFilters ? "Thay đổi từ khóa hoặc đặt lại bộ lọc." : undefined}
             action={
               writable ? (
                 <Button variant="secondary" icon={<Plus size={15} />} onClick={() => setEditing('new')}>
-                  Thêm Hero
+                  Thêm tướng
                 </Button>
               ) : undefined
             }
@@ -237,11 +238,11 @@ function HeroList() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Hero</th>
+                    <th>Tướng</th>
                     <th>Loại quân</th>
                     <th>Phe</th>
                     <th className="text-right">Điểm đội hình</th>
-                    <th className="text-right">Giá (Coin)</th>
+                    <th className="text-right">Giá (xu)</th>
                     <th>Trạng thái sử dụng</th>
                     <th>Niêm yết</th>
                     <th className="text-right">Thao tác</th>
@@ -257,8 +258,8 @@ function HeroList() {
                         <p className="font-mono text-xs text-ink-dim">{hero.code}</p>
                       </td>
                       <td className="text-ink-muted">{classLabel(hero.classCode, classes.data)}</td>
-                      <td className="text-ink-muted">{hero.factionCodes.length > 0 ? hero.factionCodes.join(', ') : '—'}</td>
-                      <td className="text-right tabular-nums text-ink-muted">{hero.setupPoints}</td>
+                      <td className="text-ink-muted">{hero.factionCodes.length > 0 ? hero.factionCodes.map(code => matchLabel('faction', code)).join(', ') : '—'}</td>
+                      <td className="text-right tabular-nums text-ink-muted">{formatNumber(hero.setupPoints)}</td>
                       <td className="text-right tabular-nums text-ink">{formatCoin(hero.coinPrice)}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
@@ -324,9 +325,9 @@ function HeroList() {
 
       <ConfirmDialog
         open={toggling !== null}
-        title={toggling?.isEnabled ? `Vô hiệu hóa Hero "${toggling.name}"` : `Kích hoạt Hero "${toggling?.name ?? ''}"`}
-        description={toggling?.isEnabled ? 'Hero sẽ không thể được chọn khi thiết lập đội hình mới. Thao tác được ghi vào nhật ký.' : 'Hero đủ điều kiện sử dụng theo quy tắc đội hình. Thao tác được ghi vào nhật ký.'}
-        confirmLabel={toggling?.isEnabled ? 'Vô hiệu hóa Hero' : 'Kích hoạt Hero'}
+        title={toggling?.isEnabled ? `Vô hiệu hóa tướng "${toggling.name}"` : `Kích hoạt tướng "${toggling?.name ?? ''}"`}
+        description={toggling?.isEnabled ? 'Tướng sẽ không thể được chọn khi thiết lập đội hình mới. Thao tác được ghi vào nhật ký.' : 'Tướng đủ điều kiện sử dụng theo quy tắc đội hình. Thao tác được ghi vào nhật ký.'}
+        confirmLabel={toggling?.isEnabled ? 'Vô hiệu hóa tướng' : 'Kích hoạt tướng'}
         tone={toggling?.isEnabled ? 'danger' : 'primary'}
         loading={busy}
         onCancel={() => {
@@ -343,7 +344,7 @@ function HeroList() {
           className="input min-h-20"
           value={toggleReason}
           onChange={event => setToggleReason(event.target.value)}
-          placeholder="Ví dụ: cân bằng lại độ mạnh sau patch 1.4"
+          placeholder="Ví dụ: cân bằng lại độ mạnh sau bản cập nhật 1.4"
         />
         <p className="mt-1 text-xs text-ink-dim">Bắt buộc, tối đa 500 ký tự.</p>
       </ConfirmDialog>

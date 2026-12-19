@@ -1,3 +1,4 @@
+import { IntegerInput } from '../components/ui/IntegerInput';
 // Vai trò file: Màn Người chơi — danh sách, tìm kiếm, lọc trạng thái, ban/mở khoá, điều chỉnh ví, cấp/thu hero.
 // Thao tác nhạy cảm đều qua hộp thoại xác nhận và bắt buộc có `reason`.
 
@@ -88,7 +89,7 @@ export function PlayersPage() {
   const submitBan = async () => {
     if (!target) return;
     if (reason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi ban hoặc mở khoá tài khoản.', 'danger');
+      notify('Bắt buộc có lý do khi khóa hoặc mở khóa tài khoản.', 'danger');
       return;
     }
     const nextStatus = target.status === 'disabled' ? 'active' : 'disabled';
@@ -97,8 +98,8 @@ export function PlayersPage() {
       await api.patch(`/admin/players/${target.id}/status`, { status: nextStatus, reason: reason.trim() });
       notify(
         nextStatus === 'disabled'
-          ? `Đã ban tài khoản ${target.displayName}. Người chơi sẽ bị đăng xuất khỏi phiên hiện tại.`
-          : `Đã mở khoá tài khoản ${target.displayName}.`
+          ? `Đã khóa tài khoản ${target.displayName}. Người chơi sẽ bị đăng xuất khỏi phiên hiện tại.`
+          : `Đã mở khóa tài khoản ${target.displayName}.`
       );
       setDialog(null);
       players.reload();
@@ -112,7 +113,7 @@ export function PlayersPage() {
   const submitCoins = async () => {
     if (!target) return;
     if (!validCoin(amount) || BigInt(amount) === 0n) {
-      notify('Số Xu cộng thêm phải là số nguyên dương trong giới hạn của ví.', 'danger');
+      notify('Số xu cộng thêm phải là số nguyên dương trong giới hạn của ví.', 'danger');
       return;
     }
     if (BigInt(target.coinBalance) + BigInt(amount) > maxCoin) {
@@ -120,7 +121,7 @@ export function PlayersPage() {
       return;
     }
     if (reason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi điều chỉnh coin.', 'danger');
+      notify('Bắt buộc có lý do khi điều chỉnh xu.', 'danger');
       return;
     }
     setBusy(true);
@@ -135,7 +136,7 @@ export function PlayersPage() {
       setDialog(null);
       players.reload();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Không điều chỉnh được coin.', 'danger');
+      notify(cause instanceof Error ? cause.message : 'Không điều chỉnh được xu.', 'danger');
     } finally {
       setBusy(false);
     }
@@ -150,7 +151,7 @@ export function PlayersPage() {
             Danh sách người chơi
           </span>
         }
-        description={`${formatNumber(players.total)} tài khoản · tìm theo ID, tên hiển thị hoặc email.`}
+        description={`${formatNumber(players.total)} tài khoản · tìm theo mã, tên hiển thị hoặc thư điện tử.`}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={players.reload}>
             Làm mới
@@ -173,7 +174,7 @@ export function PlayersPage() {
               <input
                 id="player-search"
                 className="input pl-8"
-                placeholder="ID, tên hiển thị hoặc email"
+                placeholder="Mã, tên hiển thị hoặc thư điện tử"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
@@ -191,7 +192,7 @@ export function PlayersPage() {
             >
               <option value="">Tất cả</option>
               <option value="active">Đang hoạt động</option>
-              <option value="disabled">Đã khoá</option>
+              <option value="disabled">Đã khóa</option>
             </select>
           </div>
           <div className="flex items-end gap-2">
@@ -222,7 +223,7 @@ export function PlayersPage() {
             description={
               applied.query || applied.status
                 ? 'Thử xoá bộ lọc để xem toàn bộ người chơi.'
-                : 'Database hiện chưa có tài khoản nào có vai trò người chơi.'
+                : 'Chưa có tài khoản người chơi nào.'
             }
           />
         ) : (
@@ -235,7 +236,7 @@ export function PlayersPage() {
                     <th className="text-right">Elo</th>
                     <th className="text-right">Trận</th>
                     <th className="text-right">Số dư</th>
-                    <th className="text-right">Hero</th>
+                    <th className="text-right">Tướng</th>
                     <th>Trạng thái</th>
                     <th className="text-right">Thao tác</th>
                   </tr>
@@ -260,7 +261,7 @@ export function PlayersPage() {
                       <td className="text-right tabular-nums text-ink">{formatCoin(player.coinBalance)}</td>
                       <td className="text-right tabular-nums text-ink-muted">{formatNumber(player.ownedHeroes)}</td>
                       <td>
-                        <Badge tone={statusTone(player.status)}>{player.status === 'active' ? 'Hoạt động' : 'Đã khoá'}</Badge>
+                        <Badge tone={statusTone(player.status)}>{player.status === 'active' ? 'Hoạt động' : 'Đã khóa'}</Badge>
                       </td>
                       <td className="text-right">
                         <div className="flex justify-end gap-1.5">
@@ -270,14 +271,14 @@ export function PlayersPage() {
                           {writable && (
                             <>
                               <Button variant="secondary" icon={<Wallet size={14} />} onClick={() => openCoins(player)}>
-                                Coin
+                                Xu
                               </Button>
                               <Button
                                 variant={player.status === 'disabled' ? 'secondary' : 'danger'}
                                 icon={player.status === 'disabled' ? <UserCheck size={14} /> : <Ban size={14} />}
                                 onClick={() => openBan(player)}
                               >
-                                {player.status === 'disabled' ? 'Mở khoá' : 'Ban'}
+                                {player.status === 'disabled' ? 'Mở khóa' : 'Khóa'}
                               </Button>
                             </>
                           )}
@@ -302,13 +303,13 @@ export function PlayersPage() {
 
       <ConfirmDialog
         open={dialog === 'ban'}
-        title={target?.status === 'disabled' ? `Mở khoá tài khoản ${target?.displayName ?? ''}` : `Ban tài khoản ${target?.displayName ?? ''}`}
+        title={target?.status === 'disabled' ? `Mở khóa tài khoản ${target?.displayName ?? ''}` : `Khóa tài khoản ${target?.displayName ?? ''}`}
         description={
           target?.status === 'disabled'
             ? 'Người chơi sẽ đăng nhập lại được ngay.'
-            : 'Tài khoản bị ban không đăng nhập được. Người chơi đang mở phiên sẽ phải đăng xuất.'
+            : 'Tài khoản bị khóa không đăng nhập được. Người chơi đang mở phiên sẽ phải đăng xuất.'
         }
-        confirmLabel={target?.status === 'disabled' ? 'Mở khoá' : 'Ban tài khoản'}
+        confirmLabel={target?.status === 'disabled' ? 'Mở khóa' : 'Khóa tài khoản'}
         tone={target?.status === 'disabled' ? 'primary' : 'danger'}
         loading={busy}
         onCancel={() => setDialog(null)}
@@ -323,16 +324,16 @@ export function PlayersPage() {
           maxLength={500}
           value={reason}
           onChange={event => setReason(event.target.value)}
-          placeholder="Ví dụ: phát hiện gian lận rank 12/11"
+          placeholder="Ví dụ: phát hiện gian lận xếp hạng 12/11"
         />
         <p className="mt-1 text-xs text-ink-dim">Bắt buộc, tối đa 500 ký tự. Lý do được ghi vào nhật ký thao tác.</p>
       </ConfirmDialog>
 
       <ConfirmDialog
         open={dialog === 'coins'}
-        title={`Cộng Xu — ${target?.displayName ?? ''}`}
-        description="Chỉ có thể cộng Xu. Hệ thống sẽ ghi lại số tiền và lý do trong lịch sử ví."
-        confirmLabel="Cộng Xu"
+        title={`Cộng xu — ${target?.displayName ?? ''}`}
+        description="Chỉ có thể cộng xu. Hệ thống sẽ ghi lại số tiền và lý do trong lịch sử ví."
+        confirmLabel="Cộng xu"
         tone="danger"
         loading={busy}
         onCancel={() => setDialog(null)}
@@ -343,13 +344,12 @@ export function PlayersPage() {
             <label className="field-label" htmlFor="coin-amount">
               Số tiền <span className="text-danger">*</span>
             </label>
-            <input
+            <IntegerInput
               id="coin-amount"
               className="input tabular-nums"
-              inputMode="numeric"
               placeholder="500"
               value={amount}
-              onChange={event => setAmount(event.target.value)}
+              onValueChange={nextValue => setAmount(nextValue)}
             />
             <p className="mt-1 text-xs text-ink-dim">Số dư hiện tại: {formatCoin(target?.coinBalance ?? null)}</p>
           </div>
@@ -363,7 +363,7 @@ export function PlayersPage() {
               maxLength={500}
               value={reason}
               onChange={event => setReason(event.target.value)}
-              placeholder="Ví dụ: bù lỗi server sập lúc 16/11"
+              placeholder="Ví dụ: bù lỗi máy chủ sập lúc 16/11"
             />
           </div>
         </div>

@@ -18,6 +18,11 @@ export function giftState(code: { isActive: boolean; startsAt: string; expiresAt
 }
 
 export function rewardSummary(code: { rewardKind: string; rewardQuantity: number; rewards?: { coinAmount: number; heroes: { heroName: string }[] } | null }): string {
-  if (!code.rewards || code.rewardKind === 'cosmetic') return code.rewardKind === 'coin' ? `${code.rewardQuantity.toLocaleString('vi-VN')} Coin` : `${code.rewardKind} ×${code.rewardQuantity}`;
-  return [code.rewards.coinAmount > 0 ? `${code.rewards.coinAmount.toLocaleString('vi-VN')} Coin` : '', ...code.rewards.heroes.map(h => h.heroName)].filter(Boolean).join(' + ') || 'Không có quà';
+  if (!code.rewards || code.rewardKind === 'cosmetic') {
+    const quantity = code.rewardQuantity.toLocaleString('vi-VN');
+    if (code.rewardKind === 'coin') return `${quantity} xu`;
+    const label = code.rewardKind === 'cosmetic' ? 'Vật phẩm trang trí' : code.rewardKind === 'hero' ? 'Tướng' : 'Gói quà';
+    return `${label} ×${quantity}`;
+  }
+  return [code.rewards.coinAmount > 0 ? `${code.rewards.coinAmount.toLocaleString('vi-VN')} xu` : '', ...code.rewards.heroes.map(h => h.heroName)].filter(Boolean).join(' + ') || 'Không có quà';
 }
