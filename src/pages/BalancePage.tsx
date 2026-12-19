@@ -1,3 +1,4 @@
+import { balanceLink, balanceParams, useBalanceScroll } from '../lib/balanceNavigation';
 import { HeroHistory } from '../components/analytics/HeroHistory';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Bot, ChartColumn, RefreshCw, Scale, Swords, Users } from 'lucide-react';
@@ -37,18 +38,19 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
     !allowed || hero ? Promise.resolve(null) : api.get('/admin/analytics/' + (vsBot ? 'bot' : 'balance') +
       buildQuery({ ...periodQuery(period), mode: vsBot ? undefined : 'ranked' }), signal), [period, vsBot, allowed, hero]);
   const data = resource.data;
+  useBalanceScroll(!hero && !resource.loading && !!data);
   if (!allowed) return <Card title="Tổng quan">Cần quyền thống kê để xem dữ liệu cân bằng.</Card>;
   if (hero) return <HeroHistory key={hero} hero={hero} period={period} overview={overview} />;
   return <div className="mx-auto max-w-7xl space-y-5">
     <StatisticsHeading icon={Scale} title={overview ? 'Cân bằng trò chơi' : 'Phân tích cân bằng'}
       description={vsBot ? 'Chỉ tính trận đấu với máy đã kết thúc.' : 'Chỉ tính trận xếp hạng đã kết thúc. Khoảng thời gian tính theo ngày tạo trận.'}>
-      <AnalyticsPeriodSelect value={period} onChange={period => setParams({ period, section })} />
+      <AnalyticsPeriodSelect value={period} onChange={next => setParams(balanceParams(params, section, next))} />
       <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>
     <nav aria-label="Phân tích cân bằng" className="flex flex-wrap gap-1 rounded-xl border border-[#d1c5b3] bg-panel p-2">
-      {hasPermission(permissions, PERMISSION_READ) && <Link to={'/?period=' + period} aria-current={overview ? 'page' : undefined}
+      {hasPermission(permissions, PERMISSION_READ) && <Link to={balanceLink(params, 'overview')} aria-current={overview ? 'page' : undefined}
         className={overview ? active : link}><ChartColumn size={17} />Tổng quan</Link>}
-      {tabs.map(([key, label, Icon]) => <Link key={key} to={'/statistics?period=' + period + '&section=' + key}
+      {tabs.map(([key, label, Icon]) => <Link key={key} to={balanceLink(params, key)}
         aria-current={section === key ? 'page' : undefined} className={section === key ? active : link}><Icon size={17} />{label}</Link>)}
     </nav>
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
@@ -81,6 +83,7 @@ function ordered(heroes: AdminHeroWinRateDto[], sort: Sort) {
 }
 const note = 'Chỉ tính kết quả khi một bên chọn tướng đó. Dưới ' + minGames + ' trận như vậy hoặc dưới ' + minPlayers + ' người chọn trong kỳ là mẫu nhỏ.';
 function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: string }) {
+  const [params] = useSearchParams();
   const eligible = data.heroes.filter(qualifies);
   const first = data.firstMoveAdvantage;
   return <>
@@ -103,7 +106,7 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
             {hero ? <>
               <div className="my-3 flex flex-wrap items-center justify-between gap-2 text-xl font-bold">
                 <span><Link className="relative z-10 hover:text-gold-500 hover:underline" title="Xem các trận có tướng này"
-                  to={'/?period=' + period + '&hero=' + hero.heroId}>{hero.heroName}</Link>{tied > 1 && <small className="ml-2 text-xs text-ink-muted">và {num(tied - 1)} tướng đồng hạng</small>}</span>
+                  to={balanceLink(params, 'overview') + '&hero=' + hero.heroId}>{hero.heroName}</Link>{tied > 1 && <small className="ml-2 text-xs text-ink-muted">và {num(tied - 1)} tướng đồng hạng</small>}</span>
                 <span>{pct(byRate ? rate(hero) : ratio(hero.picks, data.playerMatchCount))}</span>
               </div>
               <p className="text-sm text-ink-muted">{byRate ? num(hero.exclusiveWins) + ' thắng / ' + num(hero.exclusiveMatches) + ' trận' :

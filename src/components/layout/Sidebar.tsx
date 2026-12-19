@@ -39,11 +39,12 @@ export const adminNavItems: NavItem[] = [
 ];
 
 interface SidebarProps {
+  destinations: Record<string, string>;
   permissions: PermissionSet;
   onNavigate?: () => void;
 }
 
-export function Sidebar({ permissions, onNavigate }: SidebarProps) {
+export function Sidebar({ permissions, onNavigate, destinations }: SidebarProps) {
   return (
     <nav className="sidebar flex h-full w-full flex-col bg-navy-900" aria-label="Điều hướng quản trị">
       <div className="flex items-center gap-2.5 border-b border-navy-700 px-5 py-4">
@@ -64,7 +65,7 @@ export function Sidebar({ permissions, onNavigate }: SidebarProps) {
             return (
               <li key={item.to}>
                 <NavLink
-                  to={item.to}
+                  to={destinations[item.to] ?? item.to}
                   end={item.end}
                   onClick={onNavigate}
                   className={({ isActive }) =>

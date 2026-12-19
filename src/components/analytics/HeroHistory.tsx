@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { balanceLink, useBalanceScroll } from '../../lib/balanceNavigation';
+import { useAuth } from '../../auth/AuthContext';
+import { hasPermission, PERMISSION_READ } from '../../lib/permissions';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, RefreshCw, Search, Swords, Trophy, ShieldX, Equal, Percent } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
@@ -89,7 +91,24 @@ function Lineup({ side, hero }: { side: Side; hero: string }) {
 
 export function HeroHistory({ hero, period, overview }: { hero: string; period: AnalyticsPeriod; overview: boolean }) {
   const [params, setParams] = useSearchParams();
-  const [match, setMatch] = useState<string | null>(null);
+  const { permissions } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const match = params.get('match');
+  function openMatch(id: string) {
+    const next = new URLSearchParams(params);
+    next.set('match', id);
+    setParams(next, { state: { fromHeroList: true } });
+  }
+  function closeMatch() {
+    if (location.state?.fromHeroList) {
+      navigate(-1);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete('match');
+    setParams(next, { replace: true });
+  }
   const requested = Number(params.get('matchPage'));
   const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
   const outcome = params.get('outcome') ?? '';
@@ -100,14 +119,13 @@ export function HeroHistory({ hero, period, overview }: { hero: string; period: 
       page, outcome, player, excludeMirrors: excludeMirrors || undefined, ...periodQuery(period)
     }), signal), [hero, period, page, outcome, player, excludeMirrors]);
   const data = resource.data;
-  const back = new URLSearchParams(params);
-  back.delete('hero');
+  useBalanceScroll(!resource.loading);
   const filters = ['outcome', 'player', 'excludeMirrors'];
-  back.delete('matchPage');
-  for (const key of filters) back.delete(key);
+
   function apply(values?: FormData) {
     const query = new URLSearchParams(params);
     query.delete('matchPage');
+    query.delete('match');
     for (const key of filters) {
       const value = String(values?.get(key) ?? '').trim();
       if (value) query.set(key, value);
@@ -118,15 +136,20 @@ export function HeroHistory({ hero, period, overview }: { hero: string; period: 
   function change(next: number, range = period) {
     const query = new URLSearchParams(params);
     if (range !== period) query.delete('page');
+    query.delete('match');
     query.set('period', range);
     query.set('matchPage', String(next));
     setParams(query);
-    window.scrollTo(0, 0);
-    document.querySelector('main')?.scrollTo(0, 0);
   }
   return <div className="mx-auto max-w-7xl space-y-5">
-    <Link className="inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline"
-      to={'?' + back}><ArrowLeft size={16} />{overview ? 'Về tổng quan' : 'Về bảng tướng'}</Link>
+    <nav aria-label="Điều hướng lịch sử trận" className="flex flex-wrap items-center gap-3 text-sm font-semibold text-gold-500">
+      {hasPermission(permissions, PERMISSION_READ) && <Link className="inline-flex items-center gap-1 hover:underline"
+        to={balanceLink(params, 'overview')}>{overview && <ArrowLeft size={16} />}Về tổng quan</Link>}
+      <Link className="inline-flex items-center gap-1 hover:underline" to={balanceLink(params, 'heroes')}>
+        {!overview && <ArrowLeft size={16} />}Về bảng tướng
+      </Link>
+      {data && <span aria-current="page" className="inline-flex items-center gap-2 text-ink-muted"><ArrowRight size={14} />{data.heroName}</span>}
+    </nav>
     <StatisticsHeading icon={Swords} title={data ? 'Trận đấu của ' + data.heroName : 'Trận đấu theo tướng'}
       description="Trận xếp hạng đã kết thúc, lọc theo ngày tạo trận. Trận cả hai bên cùng chọn được tính một lần.">
       <AnalyticsPeriodSelect value={period} onChange={value => change(1, value)} />
@@ -170,7 +193,7 @@ export function HeroHistory({ hero, period, overview }: { hero: string; period: 
         </div>
         {data.items.map(game => <StatisticsCard key={game.id} title={matchLabel('result', game.result)}
           description={'Kết thúc lúc ' + formatDateTime(game.endedAt)}
-          actions={<Button icon={<ArrowRight size={15} />} onClick={() => setMatch(game.id)}>Chi tiết trận</Button>}>
+          actions={<Button icon={<ArrowRight size={15} />} onClick={() => openMatch(game.id)}>Chi tiết trận</Button>}>
           <div className="grid gap-3 md:grid-cols-2">
             {game.sides.map(side => <Lineup key={side.side} side={side} hero={hero} />)}
           </div>
@@ -178,6 +201,7 @@ export function HeroHistory({ hero, period, overview }: { hero: string; period: 
         <Pager page={data.page} pages={Math.ceil(data.total / data.pageSize)} go={change} />
       </>}
       </>}
-    {match && <MatchDetailDrawer matchId={match} onClose={() => setMatch(null)} />}
+    {match && data?.items.some(game => game.id === match) &&
+      <MatchDetailDrawer key={match} matchId={match} onClose={closeMatch} />}
   </div>;
 }

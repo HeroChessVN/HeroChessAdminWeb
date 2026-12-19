@@ -1,6 +1,7 @@
 // Vai trò file: Khung ứng dụng — sidebar cố định (desktop) / overlay (tablet), header và vùng nội dung.
 
-import { useState } from 'react';
+import { balanceLink } from '../../lib/balanceNavigation';
+import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
@@ -11,13 +12,30 @@ export function AppLayout() {
   const { permissions } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const [positions] = useState(() => new Map<string, number>());
+  const [lastStats, setLastStats] = useState('/statistics');
+  const [lastOverview, setLastOverview] = useState('/');
+  const params = new URLSearchParams(location.search);
+  const path = location.pathname.replace(/\/$/, '') || '/';
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    query.delete('match');
+    const target = path + (query.size ? '?' + query : '');
+    if (path === '/statistics') setLastStats(target);
+    if (path === '/') setLastOverview(target);
+  }, [path, location.search]);
+  const destinations: Record<string, string> = {
+    '/': path === '/statistics' || path === '/' ? balanceLink(params, 'overview') : lastOverview,
+    '/statistics': path === '/statistics' ? balanceLink(params, params.get('section') || 'heroes')
+      : path === '/' ? balanceLink(params, 'heroes') : lastStats
+  };
 
   return (
     <div className="flex min-h-screen bg-surface">
       {/* Sidebar cố định trên desktop */}
       <aside className="hidden w-[248px] shrink-0 border-r border-navy-700 lg:block">
         <div className="sticky top-0 h-screen">
-          <Sidebar permissions={permissions} />
+          <Sidebar destinations={destinations} permissions={permissions} />
         </div>
       </aside>
 
@@ -26,19 +44,19 @@ export function AppLayout() {
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <button type="button" className="flex-1 cursor-default bg-black/45" aria-label="Đóng thanh điều hướng" onClick={() => setSidebarOpen(false)} />
           <div className="w-[248px] shrink-0 border-r border-navy-700">
-            <Sidebar permissions={permissions} onNavigate={() => setSidebarOpen(false)} />
+            <Sidebar destinations={destinations} permissions={permissions} onNavigate={() => setSidebarOpen(false)} />
           </div>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header title={titleFor(location.pathname)} onOpenSidebar={() => setSidebarOpen(true)} />
+        <Header title={(path === '/' || path === '/statistics') && params.has('hero') ? 'Lịch sử trận đấu' : titleFor(location.pathname)} onOpenSidebar={() => setSidebarOpen(true)} />
         <main className="flex-1 p-4 sm:p-6">
           {typeof location.state?.dashboard === 'string' && location.state.dashboard.startsWith('?') &&
             <Link to={'/' + location.state.dashboard} className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline">
               <ArrowLeft size={15} aria-hidden /> Về trang tổng quan
             </Link>}
-          <Outlet />
+          <Outlet context={positions} />
         </main>
       </div>
     </div>
