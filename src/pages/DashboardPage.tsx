@@ -1,4 +1,8 @@
-import { ArrowLeft, ArrowRight, BarChart3, ChevronDown, Download, LayoutGrid, Store, Clock, Coins, Crown, LogIn, MousePointer2, RefreshCw, ShieldX, ShoppingBag, Swords, Trophy, UserRoundX, Users } from 'lucide-react';
+import { useState } from 'react';
+import { PlayerDetailDrawer } from '../components/players/PlayerDetailDrawer';
+import { HeroDetailDrawer } from '../components/heroes/HeroDetailDrawer';
+import { Pager, StatisticsCard, StatisticsHeading } from '../components/analytics/StatisticsUI';
+import { ArrowRight, BarChart3, ChevronDown, Download, LayoutGrid, Store, Clock, Coins, Crown, LogIn, MousePointer2, RefreshCw, ShieldX, ShoppingBag, Swords, Trophy, Target, Users } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
@@ -10,9 +14,9 @@ import { periodQuery } from '../lib/analyticsPeriod';
 import { api, buildQuery } from '../lib/api';
 import { ActivityTrend, Change, Telemetry, changeLabel, type Day } from '../components/analytics/DashboardTelemetry';
 import { formatCoin, formatDecimal, formatNumber, formatPercent } from '../lib/format';
-import { hasPermission } from '../lib/permissions';
+import { hasPermission, PERMISSION_HERO, PERMISSION_PLAYER } from '../lib/permissions';
 import { useResource } from '../lib/useResource';
-import { useStatisticsSections } from './StatisticsLayout';
+import { StatisticsNav } from './StatisticsLayout';
 
 const metrics = [
   { key: 'bought', group: 'shop',
@@ -27,8 +31,8 @@ const metrics = [
     title: 'Tướng thắng nhiều nhất', icon: Crown, unit: 'trận thắng', note: 'Số lần tướng có mặt trong đội thắng của người chơi.' },
   { key: 'heroLosses', group: 'hero',
     title: 'Tướng thua nhiều nhất', icon: ShieldX, unit: 'trận thua', note: 'Số lần tướng có mặt trong đội thua của người chơi. Mỗi đội chỉ tính một lần mỗi trận.' },
-  { key: 'losses', group: 'player',
-    title: 'Người chơi thua nhiều nhất', icon: UserRoundX, unit: 'trận thua', note: 'Số trận thua ở tất cả chế độ, kể cả khi đấu với máy. Không tính trận hòa.' },
+  { key: 'winRate', group: 'player',
+    title: 'Người chơi có tỷ lệ thắng cao nhất', icon: Target, unit: '%', note: 'Số trận thắng chia cho tổng số trận hoàn tất trong kỳ, kể cả trận hòa và đấu với máy. Cần ít nhất 5 trận.' },
   { key: 'leastPicks', group: 'hero',
     title: 'Tướng ít được chọn nhất', icon: MousePointer2, unit: 'lượt chọn', note: 'Xếp từ ít đến nhiều lượt chọn trong các trận hoàn tất. Bao gồm tướng đang bật có 0 lượt chọn, loại trừ quân Tốt và tướng thử nghiệm.' },
   { key: 'played', group: 'player',
@@ -39,7 +43,7 @@ const metrics = [
     title: 'Người chơi đăng nhập nhiều nhất', icon: LogIn, unit: 'lượt', note: 'Số lần đăng nhập thành công kể từ khi hệ thống ghi nhận đăng nhập.' }
 ] as const;
 type Metric = typeof metrics[number];
-type Leader = { metric: string; label: string; uid?: string | null; previousScore?: string | null; score: string; rank: number; total: number; ratio?: number | null; tied: number };
+type Leader = { entityId?: string; wins?: number | null; played?: number | null; metric: string; label: string; uid?: string | null; previousScore?: string | null; score: string; rank: number; total: number; ratio?: number | null; tied: number };
 const cardsPerPage = 4;
 
 const groups = {
@@ -50,7 +54,7 @@ const groups = {
 type Group = keyof typeof groups;
 const groupKeys = Object.keys(groups) as Group[];
 const ratios: Record<string, string> = {
-  wins: 'Tỷ lệ thắng', heroWins: 'Tỷ lệ thắng', losses: 'Tỷ lệ thua', heroLosses: 'Tỷ lệ thua',
+  wins: 'Tỷ lệ thắng', heroWins: 'Tỷ lệ thắng', heroLosses: 'Tỷ lệ thua',
   picks: 'Tỷ lệ chọn', leastPicks: 'Tỷ lệ chọn', bought: 'Tỷ trọng lượt mua', revenue: 'Tỷ trọng xu',
   played: 'Tỷ trọng lượt tham gia', logins: 'Tỷ trọng đăng nhập'
 };
@@ -66,14 +70,23 @@ function highlights(rows: Leader[]) {
   return metrics.flatMap(item => {
     const row = rows.find(entry => entry.metric === item.key);
     if (!row) return [];
-    const previous = BigInt(row.previousScore ?? '0');
-    const change = previous > 0n ? Number(BigInt(row.score) - previous) / Number(previous) : null;
-    const isLoss = item.key === 'losses' || item.key === 'heroLosses';
+    const previous = Number(row.previousScore);
+    const change = previous > 0 ? (item.key === 'winRate'
+      ? Number(row.score) - previous
+      : Number(BigInt(row.score) - BigInt(row.previousScore!))) / previous : null;
+    const isLoss = item.key === 'heroLosses';
     return [{ item, row, change, isLoss }];
   }).sort((a, b) => Math.abs(b.change ?? 0) - Math.abs(a.change ?? 0));
 }
 
+function winRecord(row: Leader) {
+  return row.metric === 'winRate' && row.played != null && row.wins != null
+    ? formatNumber(row.wins) + ' trận thắng / ' + formatNumber(row.played) + ' trận'
+    : null;
+}
+
 function scoreLabel(metric: Metric, score: string) {
+  if (metric.key === 'winRate') return formatPercent(Number(score));
   if (metric.key !== 'online') return formatCoin(score) + ' ' + metric.unit;
   const seconds = Number(score);
   return [formatNumber(Math.floor(seconds / 3600)) + ' giờ', Math.floor(seconds / 60) % 60 + ' phút', seconds % 60 + ' giây']
@@ -82,18 +95,11 @@ function scoreLabel(metric: Metric, score: string) {
 
 export function DashboardPage() {
   const { permissions } = useAuth();
-  const sections = useStatisticsSections();
   const tasks = adminNavItems.filter(item => item.to !== '/' && item.to !== '/statistics' && hasPermission(permissions, item.domain));
   const { period, group, page } = useRankingParams();
   return <div className="mx-auto max-w-7xl space-y-5">
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#d1c5b3] bg-panel p-2">
-      <nav aria-label="Thống kê chi tiết" className="grid w-full grid-cols-2 gap-1 md:flex md:w-auto md:flex-1 md:flex-wrap">
-        {sections.map(({ path, label, icon: Icon }) => <Link key={path}
-          to={path === '/statistics/rankings' ? path + buildQuery({ period, group, fromPage: page }) : path}
-          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-2 hover:text-gold-500">
-          <Icon size={17} className="shrink-0 text-gold-500" aria-hidden />{label}
-        </Link>)}
-      </nav>
+      <StatisticsNav contextQuery={buildQuery({ period, group, fromPage: page })} />
       {tasks.length > 0 && <details className="relative ml-auto" onKeyDown={event => {
         if (event.key === 'Escape') {
           event.currentTarget.open = false;
@@ -106,7 +112,7 @@ export function DashboardPage() {
           <LayoutGrid size={16} aria-hidden /> Tác vụ quản trị <ChevronDown size={15} aria-hidden />
         </summary>
         <nav aria-label="Tác vụ quản trị" className="absolute right-0 z-20 mt-2 grid w-56 rounded-xl border border-border bg-panel p-2 shadow-lg">
-          {tasks.map(({ to, label, icon: Icon }) => <Link key={to} to={to}
+          {tasks.map(({ to, label, icon: Icon }) => <Link key={to} to={to} state={{ dashboard: buildQuery({ period, group, page }) }}
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-panel-2 hover:text-ink">
             <Icon size={16} aria-hidden />{label}
           </Link>)}
@@ -123,10 +129,10 @@ function exportCsv(cards: Highlight[], days: Day[], period: string) {
   const safeText = (value: string) => /^\s*[=+@-]/.test(value) ? "'" + value : value;
   const escape = (value: string) => '"' + value.replaceAll('"', '""') + '"';
   const lines = [
-    ['Nhóm', 'Chỉ số', 'Dẫn đầu', 'Mã người chơi', 'Kết quả', 'Kỳ trước', 'Biến động', 'Tỷ lệ'],
+    ['Nhóm', 'Chỉ số', 'Dẫn đầu', 'Mã người chơi', 'Kết quả', 'Kỳ trước', 'Biến động', 'Tỷ lệ', 'Thành tích'],
     ...cards.map(({ row, item, change }) => [groups[item.group].label, item.title, safeText(row.label), safeText(row.uid ?? ''),
       scoreLabel(item, row.score), row.previousScore ? scoreLabel(item, row.previousScore) : '',
-      change === null ? '' : changeLabel(change), formatPercent(row.ratio)]),
+      change === null ? '' : changeLabel(change), formatPercent(row.ratio), winRecord(row) ?? '']),
     [], ['Ngày', 'Tài khoản hoạt động', 'Trận hoàn tất', 'Số phiên', 'Số phút trung bình mỗi phiên', 'Tỷ lệ quay lại sau 7 ngày'],
     ...days.map(d => [d.day.split('-').reverse().join('/'), formatNumber(d.active), formatNumber(d.matches),
       formatNumber(d.sessions), d.sessions ? formatDecimal(d.seconds / d.sessions / 60) : '',
@@ -162,6 +168,7 @@ function Spotlight({ card, to }: { card: Highlight; to: string }) {
         <div className="min-w-0 text-2xl"><LeaderName row={row} /></div>
         {row.ratio != null && <span className={'text-sm font-semibold tabular-nums ' + group.color}>{ratios[item.key]} {formatPercent(row.ratio)}</span>}
       </div>
+      {winRecord(row) && <p className="text-sm text-ink-muted">{winRecord(row)} · Tối thiểu 5 trận</p>}
       {row.tied > 1 && <p className="text-sm text-ink-muted">{formatNumber(row.tied)} {row.uid ? 'người chơi' : 'tướng'} đồng hạng</p>}
       {row.ratio != null && <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-[#f6eddd]">
         <div className={'h-full rounded-full bg-current ' + group.color} style={{ width: row.ratio + '%' }} />
@@ -186,14 +193,6 @@ function useRankingParams() {
   return { params, setParams, period, group, page } as const;
 }
 
-function Pager({ page, pages, go }: { page: number; pages: number; go: (p: number) => void }) {
-  return pages > 1 ? <nav aria-label="Phân trang" className="flex items-center justify-center gap-3">
-    <Button disabled={page <= 1} onClick={() => go(page - 1)}>Trước</Button>
-    <span aria-live="polite" className="text-sm tabular-nums">Trang {formatNumber(page)} / {formatNumber(pages)}</span>
-    <Button disabled={page >= pages} onClick={() => go(page + 1)}>Sau</Button>
-  </nav> : null;
-}
-
 function Overview() {
   const { period, setParams, group, page: requested } = useRankingParams();
   const days = period === 'all' ? 90 : Number(period);
@@ -207,8 +206,8 @@ function Overview() {
   const page = Math.min(requested, pages || 1);
   const summary = visible.filter(c => c.change !== null).slice(0, 4);
   const count = (key: Group | 'all') => key === 'all' ? cards.length : cards.filter(c => c.item.group === key).length;
-  const activity = '/statistics/players' + buildQuery({ period, group, fromPage: page, view: 'daily' });
-  const route = (metric: string, fromPage = page) => '/statistics/rankings' + buildQuery({ period, group, metric, fromPage });
+  const activity = '/statistics/players/daily' + buildQuery({ period, group, fromPage: page });
+  const route = (metric: string) => '/statistics/rankings' + buildQuery({ period, group, metric, fromPage: page });
   return <div className="space-y-7">
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3">
@@ -220,14 +219,10 @@ function Overview() {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap rounded-lg bg-[#f6eddd] p-1" role="group" aria-label="Thời gian">
-          {(['30','7','90','all'] as const).map(p => <button key={p} aria-pressed={period === p}
-            className={'rounded-md px-3 py-2 text-sm font-semibold ' + (period === p ? 'bg-panel shadow-sm' : 'text-ink-muted hover:bg-white/50')}
-            onClick={() => setParams({ period: p, group })}>{p === 'all' ? 'Toàn bộ' : p + ' ngày'}</button>)}
-        </div>
+        <AnalyticsPeriodSelect value={period} onChange={value => setParams({ period: value, group })} />
         <Button aria-label="Làm mới" title="Làm mới" disabled={resource.loading || telemetry.loading}
           onClick={() => { resource.reload(); telemetry.reload(); }}><RefreshCw size={16} /></Button>
-        <Button variant="primary" icon={<Download size={16} />} disabled={resource.loading || telemetry.loading || (!visible.length && !daily.length)}
+        <Button variant="primary" icon={<Download size={16} />} disabled={resource.loading || telemetry.loading || !!resource.error || !!telemetry.error || (!visible.length && !daily.length)}
           onClick={() => exportCsv(visible, daily, period)}>Tải báo cáo (.csv)</Button>
       </div>
     </header>
@@ -271,13 +266,11 @@ function Overview() {
         <h2 className="mb-4 text-lg font-bold">Tóm tắt biến động theo nhóm</h2>
         <div className="table-scroll"><table className="data-table">
           <thead><tr><th>Đối tượng</th><th>Nhóm</th><th>Biến động</th></tr></thead>
-          <tbody>{summary.map(card => {
-            const { row, item, change, isLoss } = card;
-            return (
-            <tr key={item.key} className="group relative hover:bg-surface-2 focus-within:bg-surface-2"><td><Link className="font-semibold after:absolute after:inset-0 group-hover:text-gold-500 focus-visible:after:ring-2 focus-visible:after:ring-gold-500" to={route(item.key, Math.floor(visible.indexOf(card) / cardsPerPage) + 1)}>
+          <tbody>{summary.map(({ row, item, change, isLoss }) => (
+            <tr key={item.key} className="group relative hover:bg-surface-2 focus-within:bg-surface-2"><td><Link className="font-semibold after:absolute after:inset-0 group-hover:text-gold-500 focus-visible:after:ring-2 focus-visible:after:ring-gold-500" to={route(item.key)}>
               {row.label}<span className="block text-xs font-normal text-ink-muted">{item.title}</span></Link></td>
-              <td>{groups[item.group].label}</td><td><span className="flex items-center justify-between gap-2"><Change value={change} inverse={isLoss} /><ArrowRight size={15} aria-hidden className="text-gold-500 transition-transform group-hover:translate-x-0.5" /></span></td></tr>);
-          })}</tbody>
+              <td>{groups[item.group].label}</td><td><span className="flex items-center justify-between gap-2"><Change value={change} inverse={isLoss} /><ArrowRight size={15} aria-hidden className="text-gold-500 transition-transform group-hover:translate-x-0.5" /></span></td></tr>
+          ))}</tbody>
         </table></div>
       </section>}
     </div>
@@ -285,8 +278,13 @@ function Overview() {
 }
 
 export function RankingsPage() {
+  const { permissions } = useAuth();
+  const [detail, setDetail] = useState<{ id: string; player: boolean } | null>(null);
   const { params, setParams, period, group, page } = useRankingParams();
-  const metric = metrics.find(item => item.key === params.get('metric')) ?? metrics[0];
+  const metric = metrics.find(item => item.key === params.get('metric')) ??
+    metrics.find(item => item.group === group) ?? metrics[0];
+  const player = metric.group === 'player';
+  const canInspect = hasPermission(permissions, player ? PERMISSION_PLAYER : PERMISSION_HERO);
   const origin = params.get('fromPage') ?? '1';
   const query = { period, group, metric: metric.key, fromPage: origin };
   const resource = useResource<Leader[]>(signal => api.get('/admin/analytics/leaders' +
@@ -294,35 +292,49 @@ export function RankingsPage() {
   const rows = resource.data ?? [];
   const pages = Math.ceil((rows[0]?.total ?? 0) / 10);
   return <section className="space-y-4">
-    <Link className="inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline"
-      to={'/' + buildQuery({ period, group, page: origin })}>
-      <ArrowLeft size={15} /> Về trang tổng quan
-    </Link>
+    <StatisticsHeading icon={Trophy} title="Bảng xếp hạng" description="So sánh thành tích của tướng và người chơi trong kỳ.">
+      <AnalyticsPeriodSelect value={period} onChange={value => setParams({ ...query, period: value })} />
+    </StatisticsHeading>
+    <StatisticsCard>
     <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-2">
+      <span className={'grid size-10 shrink-0 place-items-center rounded-xl ' + groups[metric.group].badge}><metric.icon size={20} aria-hidden /></span>
       <select aria-label="Bảng xếp hạng" className="input max-w-full sm:w-auto" value={metric.key}
         onChange={event => setParams({ ...query, metric: event.target.value })}>
         {metrics.map(item => <option key={item.key} value={item.key}>{item.title}</option>)}
       </select>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
-        <AnalyticsPeriodSelect value={period} onChange={value => setParams({ ...query, period: value })} />
+
         <Button icon={<RefreshCw size={15} />} onClick={resource.reload} disabled={resource.loading}>Làm mới</Button>
       </div>
     </div>
-    <p className="text-sm text-ink-muted">{metric.note} Không tính tài khoản khách.</p>
+    <p className="my-4 text-sm text-ink-muted">{metric.note} Không tính tài khoản khách.</p>
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} />
       : resource.loading ? <Skeleton className="h-60 w-full" />
-      : rows.length ? <div className="table-scroll rounded-xl border border-border bg-panel">
+      : rows.length ? <div className="table-scroll mb-4">
         <table className="data-table">
-          <thead><tr><th>Hạng</th><th>{rows[0]?.uid ? 'Người chơi' : 'Tướng'}</th>
+          <thead><tr><th>Hạng</th><th>{player ? 'Người chơi' : 'Tướng'}</th>
             <th className="text-right">Kết quả</th></tr></thead>
-          <tbody>{rows.map((row, index) => <tr key={index}>
-            <td className="font-semibold text-gold-500">#{formatNumber(row.rank)}</td><td><LeaderName row={row} /></td>
-            <td className="text-right font-semibold tabular-nums">{scoreLabel(metric, row.score)}</td>
+          <tbody>{rows.map((row, index) => <tr key={row.entityId ?? index} className="relative focus-within:bg-surface-2">
+            <td className="w-20"><span className={'inline-flex min-w-9 justify-center rounded-lg px-2 py-1 font-bold tabular-nums ' +
+              (row.rank === 1 ? 'bg-gold-500 text-white' : row.rank <= 3 ? 'bg-[#ffefd3] text-[#765300]' : 'text-ink-muted')}>#{formatNumber(row.rank)}</span></td><td>{canInspect && row.entityId ?
+              <button type="button" onClick={() => setDetail({ id: row.entityId!, player })}
+                className="flex items-center gap-3 text-left after:absolute after:inset-0 hover:text-gold-500">
+                <span><LeaderName row={row} /></span><ArrowRight size={15} className="shrink-0 text-gold-500" aria-hidden />
+              </button> : <LeaderName row={row} />}</td>
+            <td className="text-right font-semibold tabular-nums">{scoreLabel(metric, row.score)}
+              {winRecord(row) && <span className="block text-xs font-normal text-ink-muted">{winRecord(row)}</span>}
+            </td>
           </tr>)}</tbody>
         </table>
       </div> : <div className="rounded-xl border border-border bg-panel p-6 text-center">
-        {page === 1 ? 'Chưa có dữ liệu trong kỳ' : <Button onClick={() => setParams(query)}>Về trang đầu</Button>}
+        {page === 1 ? (metric.key === 'winRate' ? 'Chưa có người chơi hoàn tất ít nhất 5 trận trong kỳ.' : 'Chưa có dữ liệu trong kỳ') : <Button onClick={() => setParams(query)}>Về trang đầu</Button>}
       </div>}
     {!resource.loading && !resource.error && <Pager page={page} pages={pages} go={p => setParams({ ...query, page: String(p) })} />}
+    </StatisticsCard>
+    {detail && (detail.player
+      ? <PlayerDetailDrawer playerId={detail.id} writable={false} onClose={() => setDetail(null)} onChanged={resource.reload} />
+      : <HeroDetailDrawer heroId={detail.id} writable={false} onClose={() => setDetail(null)} onChanged={resource.reload} />)}
   </section>;
 }

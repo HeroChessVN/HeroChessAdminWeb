@@ -4,7 +4,7 @@ import { formatNumber, formatPercent } from '../../lib/format';
 import { matchLabel } from '../../lib/matchLabels';
 import type { AdminHeroDto, AdminHeroWinRateDto, ChessClassDto } from '../../lib/types';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
+import { StatisticsCard as Card } from './StatisticsUI';
 import { Drawer } from '../ui/Drawer';
 import { EmptyState } from '../ui/EmptyState';
 import { OutcomeBars } from './OutcomeBars';

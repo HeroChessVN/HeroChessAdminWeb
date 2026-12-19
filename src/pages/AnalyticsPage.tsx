@@ -14,7 +14,7 @@ import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
 import { useResource } from '../lib/useResource';
 import type { AdminBalanceAnalyticsDto, AdminBotAnalyticsDto } from '../lib/types';
 import { formatNumber, formatPercent } from '../lib/format';
-import { Card } from '../components/ui/Card';
+import { StatisticsCard as Card, StatisticsHeading, Metric } from '../components/analytics/StatisticsUI';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/ErrorState';
@@ -41,18 +41,12 @@ export function AnalyticsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
-            <BarChart3 size={19} className="text-gold-500" />
-            Kết quả trận và cân bằng
-          </h2>
-          <p className="mt-0.5 text-sm text-ink-muted">
-            Dữ liệu từ các trận đã kết thúc, lọc theo ngày tạo trận.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2"><AnalyticsPeriodSelect value={period} onChange={setPeriod} />
-          <div className="flex rounded-lg border border-border bg-surface-2 p-0.5" role="tablist" aria-label="Chọn chế độ">
+      <StatisticsHeading icon={BarChart3} title="Kết quả trận và cân bằng"
+        description="Dữ liệu từ các trận đã kết thúc, lọc theo ngày tạo trận.">
+        <AnalyticsPeriodSelect value={period} onChange={setPeriod} />
+      </StatisticsHeading>
+      <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap rounded-lg bg-[#f6eddd] p-1" role="tablist" aria-label="Chọn chế độ">
             {(['ranked', 'bot'] as Mode[]).map(item => (
               <button
                 key={item}
@@ -60,13 +54,13 @@ export function AnalyticsPage() {
                 role="tab"
                 aria-selected={mode === item}
                 onClick={() => setMode(item)}
-                className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${mode === item ? 'bg-gold-500/15 text-gold-400' : 'text-ink-muted hover:text-ink'}`}
+                className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${mode === item ? 'bg-panel text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}
               >
                 {matchLabel('mode', item)}
               </button>
             ))}
           </div>
-          <div className="flex rounded-lg border border-border bg-surface-2 p-0.5" role="group" aria-label="Dạng hiển thị">
+          <div className="flex flex-wrap rounded-lg bg-[#f6eddd] p-1" role="group" aria-label="Dạng hiển thị">
             {(['chart', 'table'] as const).map(item => (
               <Button key={item} variant="ghost" aria-pressed={view === item} className={view === item ? "bg-panel text-ink" : ""} onClick={() => setView(item)}>
                 {item === 'chart' ? 'Biểu đồ' : 'Bảng số liệu'}
@@ -85,7 +79,6 @@ export function AnalyticsPage() {
           >
             Làm mới
           </Button>
-        </div>
       </div>
 
       {balance.error ? (
@@ -196,17 +189,6 @@ export function AnalyticsPage() {
         )}
       </Card>
 
-    </div>
-  );
-}
-
-// Metric: Ô số nhỏ.
-function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-surface-2 px-3 py-2.5">
-      <p className="text-[0.68rem] font-semibold uppercase tracking-wider text-ink-dim">{label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums text-ink">{value}</p>
-      {hint && <p className="text-[0.68rem] text-ink-dim">{hint}</p>}
     </div>
   );
 }

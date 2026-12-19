@@ -32,7 +32,7 @@ export const adminNavItems: NavItem[] = [
   { to: '/players', label: 'Người chơi', icon: Users, domain: PERMISSION_PLAYER },
   { to: '/gift-codes', label: 'Mã quà tặng', icon: Gift, domain: PERMISSION_GIFTCODE },
   { to: '/matches', label: 'Trận đấu', icon: Swords, domain: PERMISSION_ANALYTICS },
-  { to: '/statistics', label: 'Thống kê', icon: BarChart3, domain: PERMISSION_READ },
+  { to: '/statistics', label: 'Thống kê', icon: BarChart3, domain: PERMISSION_ANALYTICS },
   { to: '/admin', label: 'Tài khoản quản trị', icon: ShieldCheck, domain: PERMISSION_ADMIN },
   { to: '/game-releases', label: 'Phiên bản luật', icon: ScrollText, domain: PERMISSION_RULESET },
   { to: '/audit', label: 'Nhật ký thao tác', icon: ScrollText, domain: PERMISSION_AUDIT }

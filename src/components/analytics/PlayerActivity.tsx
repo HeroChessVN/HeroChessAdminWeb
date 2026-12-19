@@ -5,7 +5,7 @@ import { classLabel } from '../../lib/classLabel';
 import { formatCoin, formatDateTime, formatNumber } from '../../lib/format';
 import { useResource } from '../../lib/useResource';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
+import { StatisticsCard as Card } from './StatisticsUI';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
@@ -133,7 +133,7 @@ export function PlayerActivity() {
           <p className="text-xs text-ink-muted">{dayLabel(data.from)} – {dayLabel(data.to)} · Giờ Việt Nam</p>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="group" aria-label="Chỉ số hiển thị trên biểu đồ">
             {metrics.map(key => <button key={key} type="button" aria-pressed={metric === key} onClick={() => setMetric(key)}
-              className={`rounded-lg border p-3 text-left ${metric === key ? 'border-gold-500 bg-gold-500/10' : 'border-border bg-surface-2 hover:border-border-strong'}`}>
+              className={`rounded-xl border p-3 text-left ${metric === key ? 'border-gold-500 bg-gold-500/10' : 'border-[#d1c5b3] bg-panel hover:border-gold-500'}`}>
               <span className="block text-xs font-semibold text-ink-muted">{metricLabels[key]}</span>
               <span className="mt-1 block break-all text-lg font-semibold tabular-nums">
                 {displayValue(key === 'coinSpent' ? totals.coinSpent.toString() : totals[key], key)}

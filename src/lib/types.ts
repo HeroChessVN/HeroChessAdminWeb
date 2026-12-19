@@ -324,6 +324,11 @@ export interface AdminMetricSampleDto {
 }
 
 export interface AdminHeroWinRateDto {
+  classCode: string;
+  playerCount: number;
+  exclusiveMatches: number;
+  exclusiveWins: number;
+  exclusiveDraws: number;
   heroId: string;
   heroCode: string;
   heroName: string;

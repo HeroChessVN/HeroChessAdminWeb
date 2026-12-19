@@ -8,11 +8,7 @@ import { ToastProvider } from './components/ui/Toast';
 import { LoginPage } from './pages/LoginPage';
 import { ForbiddenPage } from './pages/ForbiddenPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { DashboardPage, RankingsPage } from './pages/DashboardPage';
-import { StatisticsLayout } from './pages/StatisticsLayout';
-import { PlayerAnalyticsPage } from './pages/PlayerAnalyticsPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
-import { CommerceStatisticsPage } from './pages/CommerceStatisticsPage';
+import { BalancePage } from './pages/BalancePage';
 import { SkillsPage } from './pages/SkillsPage';
 import { HeroesPage } from './pages/HeroesPage';
 import { ShopPage } from './pages/ShopPage';
@@ -36,7 +32,7 @@ import {
 
 function AnalyticsRedirect() {
   const { search } = useLocation();
-  return <Navigate to={{ pathname: '/statistics/matches', search }} replace />;
+  return <Navigate to={{ pathname: '/statistics', search }} replace />;
 }
 
 export function App() {
@@ -59,7 +55,7 @@ export function App() {
                 index
                 element={
                   <ProtectedRoute domain={PERMISSION_READ}>
-                    <DashboardPage />
+                    <BalancePage overview />
                   </ProtectedRoute>
                 }
               />
@@ -122,13 +118,9 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="player-analytics" element={<Navigate to="/statistics/players" replace />} />
-              <Route path="statistics" element={<StatisticsLayout />}>
-                <Route path="rankings" element={<RankingsPage />} />
-                <Route path="players" element={<PlayerAnalyticsPage />} />
-                <Route path="matches" element={<AnalyticsPage />} />
-                <Route path="commerce" element={<CommerceStatisticsPage />} />
-              </Route>
+              <Route path="player-analytics" element={<AnalyticsRedirect />} />
+              <Route path="statistics" element={<ProtectedRoute domain={PERMISSION_ANALYTICS}><BalancePage /></ProtectedRoute>} />
+              <Route path="statistics/*" element={<AnalyticsRedirect />} />
               <Route path="game-releases" element={<ProtectedRoute domain={PERMISSION_RULESET}><GameReleasesPage /></ProtectedRoute>} />
               <Route path="403" element={<ForbiddenPage />} />
             </Route>

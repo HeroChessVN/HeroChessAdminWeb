@@ -1,10 +1,11 @@
+import { DailyBreakdown } from './ActivePlayers';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, CalendarDays } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
 import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
-import { Button } from '../ui/Button';
+import { StatisticsCard, StatisticsHeading, Pager } from './StatisticsUI';
 import { BadgeCheck, Clock, Gamepad2, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { formatDecimal, formatNumber, formatPercent } from '../../lib/format';
 
@@ -114,12 +115,30 @@ export function ActivityTrend({ data, to }: { data: Day[]; to: string }) {
 
 export function DailyActivity() {
   const [params, setParams] = useSearchParams();
-  const period = params.get('period');
+  const period = params.get('range') ?? params.get('period');
   const days = period === '7' || period === '90' ? Number(period) : period === 'all' ? 90 : 30;
   const selected = indicators.find(item => item.key === params.get('indicator'));
   const resource = useResource<Day[]>(signal => api.get('/admin/analytics/telemetry?days=' + days, signal), [days]);
   const data = resource.data?.slice(days).reverse() ?? [];
   const columns = indicators.filter(item => item.key !== 'duration' || data.some(day => day.sessions > 0));
+  const selector = <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+    Chỉ số theo ngày
+    <select className="input max-w-full sm:w-auto" value={selected?.key ?? ''} onChange={event => {
+      const query = new URLSearchParams(params);
+      if (event.target.value) query.set('indicator', event.target.value);
+      else query.delete('indicator');
+      query.delete('listPage');
+      setParams(query);
+    }}>
+      <option value="">Bảng tổng hợp theo ngày</option>
+      {indicators.filter(item => columns.includes(item) || item === selected).map(item =>
+        <option key={item.key} value={item.key}>{item.label}</option>)}
+    </select>
+  </label>;
+  if (selected) {
+    return <>{selector}<DailyBreakdown indicator={selected.key} key={selected.key + days} data={data} days={days}
+      loading={resource.loading} error={resource.error} reload={resource.reload} /></>;
+  }
   const pages = Math.ceil(data.length / 10);
   const page = Math.min(pages || 1, Math.max(1, Math.floor(Number(params.get('page')) || 1)));
   const go = (next: number) => {
@@ -127,36 +146,40 @@ export function DailyActivity() {
     query.set('page', String(next));
     setParams(query);
   };
-  const back = new URLSearchParams({ period: period ?? '30', group: params.get('group') ?? 'all', page: params.get('fromPage') ?? '1' });
-  return <section className="space-y-4">
-    <Link to={'/?' + back} className="inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline">
-      <ArrowLeft size={15} aria-hidden /> Về trang tổng quan
-    </Link>
-    <div className="rounded-2xl border border-border bg-panel p-5">
-      <h2 className="text-xl font-bold">{selected?.label ?? 'Hoạt động người chơi'} theo ngày</h2>
-      <p className="my-2 text-sm text-ink-muted">{days} ngày gần nhất · Giờ Việt Nam · Dấu gạch ngang biểu thị ngày chưa đủ dữ liệu.</p>
+  return <section className="space-y-5">
+    {selector}
+    <StatisticsHeading icon={CalendarDays} title="Hoạt động người chơi theo ngày"
+      description={`${days} ngày gần nhất · Giờ Việt Nam · Chọn một chỉ số trong bảng để xem chi tiết của ngày đó.`} />
+    <StatisticsCard>
       {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
         resource.loading ? <Skeleton className="h-60 w-full" /> : !data.length ? <p>Chưa có dữ liệu trong kỳ</p> :
-        <div className="table-scroll"><table className="data-table">
+        <div className="table-scroll mb-4"><table className="data-table">
           <thead><tr><th>Ngày</th>{columns.map(({ key, label }) =>
-            <th key={key} className={key === selected?.key ? 'bg-surface-2 text-gold-500' : ''}>{label}</th>)}</tr></thead>
+            <th key={key} className="text-right">{label}</th>)}</tr></thead>
           <tbody>{data.slice((page - 1) * 10, page * 10).map(day => {
             const values = summarize([day]);
-            return <tr key={day.day}><th scope="row">{day.day.slice(0, 10).split('-').reverse().join('/')}</th>
+            const query = new URLSearchParams(params);
+            query.set('indicator', 'active');
+            query.set('date', day.day);
+            query.delete('listPage');
+            return <tr key={day.day} className="relative group"><th scope="row">
+              <Link to={'?' + query} className="text-gold-500 hover:underline">
+                {day.day.slice(0, 10).split('-').reverse().join('/')} <ArrowUpRight className="inline" size={14} aria-hidden />
+              </Link>
+            </th>
               {columns.map(({ key }) => {
                 const value = values[key];
-                return <td key={key} className={key === selected?.key ? 'bg-surface-2 font-semibold text-gold-500' : ''}>
-                  {value === null ? '—' : key === 'retention' ? formatPercent(value) :
-                    key === 'duration' ? formatDecimal(value) + ' phút' : formatNumber(value)}
+                query.set('indicator', key);
+                return <td key={key} className="text-right">
+                  {value === null ? '—' : <Link to={'?' + query} aria-label={day.day + ' · ' + indicators.find(i => i.key === key)?.label}
+                    className="inline-block rounded-md px-2 py-1 font-semibold text-gold-500 hover:bg-surface-2 hover:underline">
+                    {key === 'retention' ? formatPercent(value) : key === 'duration' ? formatDecimal(value) + ' phút' : formatNumber(value)}
+                  </Link>}
                 </td>;
               })}</tr>;
           })}</tbody>
         </table></div>}
-      {pages > 1 && <nav aria-label="Phân trang theo ngày" className="mt-4 flex items-center justify-center gap-3">
-        <Button disabled={page === 1} onClick={() => go(page - 1)}>Trước</Button>
-        <span>Trang {page} / {pages}</span>
-        <Button disabled={page === pages} onClick={() => go(page + 1)}>Sau</Button>
-      </nav>}
-    </div>
+      <Pager page={page} pages={pages} go={go} />
+    </StatisticsCard>
   </section>;
 }

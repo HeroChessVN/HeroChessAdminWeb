@@ -1,7 +1,8 @@
 // Vai trò file: Khung ứng dụng — sidebar cố định (desktop) / overlay (tablet), header và vùng nội dung.
 
 import { useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
@@ -33,6 +34,10 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <Header title={titleFor(location.pathname)} onOpenSidebar={() => setSidebarOpen(true)} />
         <main className="flex-1 p-4 sm:p-6">
+          {typeof location.state?.dashboard === 'string' && location.state.dashboard.startsWith('?') &&
+            <Link to={'/' + location.state.dashboard} className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline">
+              <ArrowLeft size={15} aria-hidden /> Về trang tổng quan
+            </Link>}
           <Outlet />
         </main>
       </div>
