@@ -31,8 +31,10 @@ import {
 } from './lib/permissions';
 
 function AnalyticsRedirect() {
-  const { search } = useLocation();
-  return <Navigate to={{ pathname: '/statistics', search }} replace />;
+  const { pathname, search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (pathname === '/player-analytics' || pathname.startsWith('/statistics/players')) params.set('section', 'players');
+  return <Navigate to={{ pathname: '/statistics', search: params.toString() }} replace />;
 }
 
 export function App() {

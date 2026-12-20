@@ -9,6 +9,20 @@ export function balanceParams(source: URLSearchParams, section: string, period =
     const value = source.get(key);
     if (value && (key !== 'page' || period === (source.get('period') || '30'))) query.set(key, value);
   }
+  if (section === 'players') {
+    for (const key of ['comparePlayers', 'mode', 'outcome', 'trendUnit']) {
+      const value = source.get(key);
+      if (value) query.set(key, value);
+    }
+  }
+  if (section === 'heroes' || section === 'teams') {
+    const keys = section === 'heroes' ? ['compare', 'trendUnit']
+      : ['compareFactions', 'compareSkills', 'compareGroup', 'compareUsage', 'trendUnit'];
+    for (const key of keys) {
+      const value = source.get(key);
+      if (value) query.set(key, value);
+    }
+  }
   if (section === 'overview' && source.get('points') === 'all') query.set('points', 'all');
   if (section === 'overview' && source.get('focusHero')) query.set('focusHero', source.get('focusHero')!);
   return query;

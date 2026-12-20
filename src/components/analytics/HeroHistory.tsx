@@ -1,4 +1,4 @@
-import { HeroTrendChart, type HeroTrendDay } from './HeroTrendChart';
+import { HeroTrendChart, type HeroTrendDay, type MatchTrendDay } from './HeroTrendChart';
 import { balanceParams, balanceLink, useBalanceScroll } from '../../lib/balanceNavigation';
 import { useAuth } from '../../auth/AuthContext';
 import { hasPermission, PERMISSION_READ } from '../../lib/permissions';
@@ -26,6 +26,9 @@ type Side = {
 };
 type History = {
   trend?: HeroTrendDay[];
+  playerTrend?: MatchTrendDay[];
+  rankedTrend?: MatchTrendDay[];
+  botTrend?: MatchTrendDay[];
   subjectName?: string; heroName: string | null; playerName: string | null; playerUid: string | null; total: number; wins: number; losses: number; draws: number; page: number; pageSize: number;
   items: { id: string; firstSide: string | null; mode: string; endedAt: string | null; result: string | null; sides: Side[] }[];
 };
@@ -167,7 +170,7 @@ function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; firs
   </div>;
 }
 
-export function HeroHistory({ subject, personal, ranked, period, overview, team }: { team?: 'skill' | 'faction'; ranked: boolean; subject: string; personal: boolean; period: AnalyticsPeriod; overview: boolean }) {
+export function HeroHistory({ bot, subject, personal, ranked, period, overview, team }: { bot: boolean; team?: 'skill' | 'faction'; ranked: boolean; subject: string; personal: boolean; period: AnalyticsPeriod; overview: boolean }) {
   const [params, setParams] = useSearchParams();
   const { permissions } = useAuth();
   const navigate = useNavigate();
@@ -198,24 +201,25 @@ export function HeroHistory({ subject, personal, ranked, period, overview, team 
   const outcome = ranked && !firstMove ? '' : params.get('outcome') ?? '';
   const player = personal || ranked ? '' : params.get('player') ?? '';
   const mode = personal ? params.get('mode') ?? '' : '';
-  const excludeMirrors = !ranked && !personal && params.get('excludeMirrors') === 'true';
+  const difficulty = bot ? params.get('difficulty') ?? '' : '';
+  const excludeMirrors = !bot && !ranked && !personal && params.get('excludeMirrors') === 'true';
   const equipped = team === 'skill' && params.get('usage') === 'equipped';
   const badge = team === 'faction' ? 'Có tướng thuộc phe' : equipped ? 'Đã trang bị' : 'Đã kích hoạt';
-  const path = team ? 'teams' : ranked ? 'ranked' : (personal ? 'players/' : 'heroes/') + encodeURIComponent(subject);
+  const path = bot ? 'bot' : team ? 'teams' : ranked ? 'ranked' : (personal ? 'players/' : 'heroes/') + encodeURIComponent(subject);
   const resource = useResource(async signal => {
     const range = periodQuery(period);
     const result = await api.get<History>('/admin/analytics/balance/' + path + '/matches' + buildQuery({
       faction: team === 'faction' ? subject : undefined, skillId: team === 'skill' ? subject : undefined,
       equipped: equipped || undefined, firstMove: firstMove || undefined,
-      page, outcome, player, mode, excludeMirrors: excludeMirrors || undefined, ...range
+      page, outcome, player, mode, difficulty, excludeMirrors: excludeMirrors || undefined, ...range
     }), signal);
     return { ...result, range };
-  }, [path, team, subject, equipped, firstMove, period, page, outcome, player, mode, excludeMirrors]);
+  }, [path, team, subject, equipped, firstMove, period, page, outcome, player, mode, difficulty, excludeMirrors]);
   const data = resource.data;
   useBalanceScroll(!resource.loading, previous?.visit);
-  const title = team === 'faction' ? 'Phe ' + matchLabel('faction', subject) :
+  const title = bot ? 'Lịch sử đấu với máy' : team === 'faction' ? 'Phe ' + matchLabel('faction', subject) :
     team === 'skill' ? data?.subjectName || 'Kỹ năng' : ranked ? (firstMove ? 'Kết quả của bên đi trước' : 'Trận xếp hạng') : personal ? data?.playerName || data?.playerUid || 'Người chơi' : data?.heroName || 'Tướng';
-  const filters = personal ? ['outcome', 'mode'] : ['outcome', 'player', 'excludeMirrors'];
+  const filters = bot ? ['outcome', 'player', 'difficulty'] : personal ? ['outcome', 'mode'] : ['outcome', 'player', 'excludeMirrors'];
 
   function apply(values?: FormData) {
     const query = new URLSearchParams(params);
@@ -241,6 +245,9 @@ export function HeroHistory({ subject, personal, ranked, period, overview, team 
       {previous && <Button icon={<ArrowLeft size={15} />} onClick={() => navigate(-previous.steps)}>
         Quay lại {previous.name}
       </Button>}
+      {bot && !previous && <Link className="inline-flex items-center gap-1 hover:underline" to={balanceLink(params, 'bot')}>
+        <ArrowLeft size={16} />Về độ khó của máy
+      </Link>}
       {team && !previous && <Link className="inline-flex items-center gap-1 hover:underline" to={balanceLink(params, 'teams')}>
         <ArrowLeft size={16} />Về Phe và kỹ năng
       </Link>}
@@ -251,8 +258,8 @@ export function HeroHistory({ subject, personal, ranked, period, overview, team 
       </Link>
       {data && <span aria-current="page" className="inline-flex items-center gap-2 text-ink-muted"><ArrowRight size={14} />{title}</span>}
     </nav>
-    <StatisticsHeading icon={Swords} title={team ? title : ranked ? title : data ? 'Trận đấu của ' + title : personal ? 'Lịch sử người chơi' : 'Trận đấu theo tướng'}
-      description={team ? 'Trận xếp hạng đã kết thúc. Mỗi trận chỉ tính một lần, kể cả khi hai bên cùng khớp.' : firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
+    <StatisticsHeading icon={Swords} title={team || ranked || bot ? title : data ? 'Trận đấu của ' + title : personal ? 'Lịch sử người chơi' : 'Trận đấu theo tướng'}
+      description={bot ? 'Các trận đấu với máy đã kết thúc, tính theo ngày tạo trận.' : team ? 'Trận xếp hạng đã kết thúc. Mỗi trận chỉ tính một lần, kể cả khi hai bên cùng khớp.' : firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
         ranked ? 'Tất cả trận xếp hạng đã kết thúc, lọc theo ngày tạo trận.' : personal ? (data?.playerUid ? 'Mã ' + data.playerUid + ' · ' : '') + 'Các trận đã kết thúc trong kỳ, tính theo ngày tạo trận.' :
         'Trận xếp hạng đã kết thúc, lọc theo ngày tạo trận. Trận cả hai bên cùng chọn được tính một lần.'}>
       <AnalyticsPeriodSelect value={period} onChange={value => change(1, value)} />
@@ -287,28 +294,41 @@ export function HeroHistory({ subject, personal, ranked, period, overview, team 
             {['ranked', 'bot', 'custom'].map(key => <option key={key} value={key}>{matchLabel('mode', key)}</option>)}
           </select>
         </label> : <>
-        <label className="grid min-w-0 flex-1 basis-56 gap-1.5 font-semibold">{team ? 'Người chơi' : 'Người dùng tướng'}
+        {bot && <label className="grid w-full gap-1.5 font-semibold sm:w-48">Độ khó
+          <select name="difficulty" defaultValue={difficulty} className="input font-normal">
+            <option value="">Tất cả độ khó</option>
+            {['easy', 'medium', 'hard'].map(key => <option key={key} value={key}>{matchLabel('difficulty', key)}</option>)}
+            <option value="unknown">Chưa xác định</option>
+          </select>
+        </label>}
+        <label className="grid min-w-0 flex-1 basis-56 gap-1.5 font-semibold">{bot || team ? 'Người chơi' : 'Người dùng tướng'}
           <input type="search" className="input min-w-0 font-normal" name="player" defaultValue={player}
             placeholder="Tên hoặc mã người chơi" maxLength={100} />
         </label>
-        <label className="flex cursor-pointer items-center gap-2 py-2">
+        {!bot && <label className="flex cursor-pointer items-center gap-2 py-2">
           <input type="checkbox" name="excludeMirrors" value="true" defaultChecked={excludeMirrors}
             className="size-4 shrink-0 accent-gold-500" />
           {team === 'faction' ? 'Bỏ trận cả hai bên cùng có phe này' : team === 'skill' ?
             (equipped ? 'Bỏ trận cả hai bên cùng trang bị' : 'Bỏ trận cả hai bên cùng kích hoạt') : 'Bỏ trận cả hai bên cùng chọn tướng này'}
-        </label>
+        </label>}
         </>}
         <div className="flex gap-2">
           <Button type="submit" variant="primary" icon={<Search size={15} />}>Lọc</Button>
           <Button variant="ghost" onClick={() => apply()}>Xóa bộ lọc</Button>
         </div>
       </form>
-      <p className="mt-3 text-xs text-ink-muted">{team ? 'Kết quả tính theo bên được đánh dấu trong từng trận.' : personal ? 'Kết quả được tính từ phía người chơi đang xem.' : 'Kết quả tính theo bên chọn tướng. Khi lọc theo người chơi, chỉ tính kết quả của người đó.'}</p>
+      <p className="mt-3 text-xs text-ink-muted">{bot ? 'Kết quả được tính từ phía người chơi.' : team ? 'Kết quả tính theo bên được đánh dấu trong từng trận.' : personal ? 'Kết quả được tính từ phía người chơi đang xem.' : 'Kết quả tính theo bên chọn tướng. Khi lọc theo người chơi, chỉ tính kết quả của người đó.'}</p>
     </StatisticsCard>}
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :
       <>
       {(!ranked || firstMove) && <HistorySummary data={data} onFilter={pushList} />}
+      {bot && data.botTrend &&
+        <HeroTrendChart key={JSON.stringify([period, difficulty, player, outcome])} rows={data.botTrend} period={period} range={data.range} usage="bot" />}
+      {ranked && data.rankedTrend &&
+        <HeroTrendChart key={subject + period + outcome} rows={data.rankedTrend} period={period} range={data.range} usage="ranked" />}
+      {personal && data.playerTrend &&
+        <HeroTrendChart key={subject + period + mode + outcome} rows={data.playerTrend} period={period} range={data.range} usage="player" />}
       {!personal && !ranked && data.trend &&
         <HeroTrendChart rows={data.trend} period={period} range={data.range}
           usage={team === 'skill' ? (equipped ? 'equipped' : 'activated') : team} />}
@@ -321,7 +341,7 @@ export function HeroHistory({ subject, personal, ranked, period, overview, team 
           description={(personal ? matchLabel('mode', game.mode) + ' · ' : '') + 'Kết thúc lúc ' + formatDateTime(game.endedAt)}
           actions={<Button icon={<ArrowRight size={15} />} onClick={() => openMatch(game.id)}>Chi tiết trận</Button>}>
           <div className="grid gap-3 md:grid-cols-2">
-            {game.sides.map(side => <Lineup key={side.side} side={side} first={firstMove && game.firstSide === side.side} badge={team && side.matchesSubject ? badge : undefined} hero={personal || ranked || team ? null : subject} sourceName={title} />)}
+            {game.sides.map(side => <Lineup key={side.side} side={side} first={ranked && game.firstSide === side.side} badge={team && side.matchesSubject ? badge : undefined} hero={personal || ranked || bot || team ? null : subject} sourceName={title} />)}
           </div>
         </StatisticsCard>)}
         <Pager page={data.page} pages={Math.ceil(data.total / data.pageSize)} go={change} />

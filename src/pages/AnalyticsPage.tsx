@@ -105,7 +105,7 @@ export function AnalyticsPage() {
               <Metric
                 label="Tỷ lệ thắng của bên đi trước"
                 value={formatPercent(balance.data.firstMoveAdvantage.value)}
-                hint={`cỡ mẫu ${formatNumber(balance.data.firstMoveAdvantage.sampleSize)}`}
+                hint={`${formatNumber(balance.data.firstMoveAdvantage.sampleSize)} trận xác định được bên đi trước`}
               />
               <Metric
                 label="Thời lượng trung bình"

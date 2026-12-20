@@ -7,6 +7,16 @@ import { StatisticsCard } from './StatisticsUI';
 
 export const minGames = 10;
 export const minPlayers = 3;
+export const comparisonRule = 'Trong kỳ đã chọn, tướng cần ít nhất ' + minGames +
+  ' trận chỉ một bên chọn tướng đó và ít nhất ' + minPlayers + ' người chơi khác nhau đã chọn tướng đó.';
+
+export function missingForComparison(h: AdminHeroWinRateDto) {
+  const missing = [];
+  if (h.exclusiveMatches < minGames) missing.push(num(minGames - h.exclusiveMatches) + ' trận');
+  if (h.playerCount < minPlayers) missing.push(num(minPlayers - h.playerCount) + ' người chọn');
+  return missing.length ? 'Còn thiếu ' + missing.join(' và ') : '';
+}
+
 export const qualifies = (h: AdminHeroWinRateDto) => h.exclusiveMatches >= minGames && h.playerCount >= minPlayers;
 export const ratio = (a: number, b: number) => b > 0 ? a * 100 / b : null;
 export const rate = (hero: AdminHeroWinRateDto) => ratio(hero.exclusiveWins, hero.exclusiveMatches);
@@ -40,10 +50,11 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
   url.set('excludeMirrors', 'true');
   return <StatisticsCard title="Tỷ lệ chọn và tỷ lệ thắng"
     description="Mỗi điểm là một tướng. Càng sang phải, tướng càng được chọn nhiều. Càng lên cao, tỷ lệ thắng càng lớn.">
+    <p className="mb-3 text-sm text-ink-muted"><strong>Điều kiện so sánh</strong> · {comparisonRule}</p>
     <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm">
       <div className="flex flex-wrap items-center gap-4 text-ink-muted">
-        <span className="inline-flex items-center gap-2"><i className={'size-3 rounded-full ' + blue} />Đủ mẫu</span>
-        <span className="inline-flex items-center gap-2"><i className="size-3 rotate-45 border-2 border-[#a87414]" />Mẫu nhỏ</span>
+        <span className="inline-flex items-center gap-2"><i className={'size-3 rounded-full ' + blue} />Đủ dữ liệu để so sánh</span>
+        <span className="inline-flex items-center gap-2"><i className="size-3 rotate-45 border-2 border-[#a87414]" />Chưa đủ dữ liệu</span>
         <span>{num(heroes.length)} tướng</span>
       </div>
       {!!enough.length && available.length > enough.length &&
@@ -53,7 +64,7 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
             if (event.target.checked) query.set('points', 'all');
             else query.delete('points');
             setParams(query, { replace: true });
-          }} />Hiện cả mẫu nhỏ
+          }} />Hiện cả tướng chưa đủ dữ liệu
         </label>}
     </div>
     <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]">
@@ -93,15 +104,14 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
         </dl>
         <div className="text-sm text-ink-muted">
           <div>{num(selected.picks)} lượt chọn · {num(selected.playerCount)} người</div>
-          <div>{num(selected.exclusiveWins)} thắng / {num(selected.exclusiveMatches)} trận so sánh</div>
-          {!qualifies(selected) && <strong className="text-gold-500">Mẫu nhỏ</strong>}
+          <div>{num(selected.exclusiveWins)} thắng / {num(selected.exclusiveMatches)} trận chỉ một bên chọn</div>
+          {!qualifies(selected) && <strong className="text-gold-500">{missingForComparison(selected)}</strong>}
         </div>
         <Link to={'?' + url} className="inline-flex items-center gap-2 text-sm font-bold text-gold-500 hover:underline">
-          Xem trận so sánh <ArrowRight size={15} aria-hidden />
+          Xem trận chỉ một bên chọn <ArrowRight size={15} aria-hidden />
         </Link>
       </div>
     </div>
-    <p className="mt-4 text-xs text-ink-muted">Chỉ vẽ tướng có trận so sánh. Mẫu đủ gồm ít nhất {minGames} trận không trùng tướng và {minPlayers} người chọn.</p>
   </StatisticsCard>;
 }
 
@@ -131,7 +141,7 @@ export function HeroBars({ rows, total }: { rows: AdminHeroWinRateDto[]; total: 
       return <Link key={h.heroId} to={'?' + query}
         className="grid items-center gap-2 border-t border-[#eee9df] py-3 hover:bg-surface-2 sm:grid-cols-[13rem_1fr]">
         <span><strong className="text-gold-500">{h.heroName}</strong>
-          <span className="block text-xs text-ink-muted">{num(h.exclusiveMatches)} trận so sánh{qualifies(h) ? '' : ' · Mẫu nhỏ'}</span>
+          <span className="block text-xs text-ink-muted">{num(h.exclusiveMatches)} trận chỉ một bên chọn{qualifies(h) ? '' : ' · ' + missingForComparison(h)}</span>
         </span>
         <span className="grid gap-1">
           <Magnitude value={picks} max={100} color="blue" label={pct(picks)} />

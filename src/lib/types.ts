@@ -359,7 +359,24 @@ export interface AdminSkillUsageDto {
   uses: number;
 }
 
+export interface AdminHeroTrendDay {
+  day: string;
+  lineups: number;
+  heroes: Record<string, { picks: number; exclusiveMatches: number; exclusiveWins: number }>;
+}
+
+type TeamDayCounts = Record<string, { uses: number; wins: number }>;
+export interface AdminTeamTrendDay {
+  day: string;
+  lineups: number;
+  factions: TeamDayCounts;
+  activated: TeamDayCounts;
+  equipped: TeamDayCounts;
+}
+
 export interface AdminBalanceAnalyticsDto {
+  teamTrend?: AdminTeamTrendDay[] | null;
+  heroTrend?: AdminHeroTrendDay[] | null;
   mode: string;
   matchCount: number;
   playerMatchCount: number;
@@ -395,6 +412,7 @@ export interface AdminBotAnalyticsDto {
   playerWins: number;
   draws: number;
   botWinRate: number | null;
+  difficultyTrend: { day: string; difficulty: string; matches: number; playerWins: number }[];
   byDifficulty: AdminBotDifficultyDto[];
   byRuleset: AdminBotRulesetDto[];
 }

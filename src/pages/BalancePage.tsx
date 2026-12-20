@@ -1,8 +1,10 @@
-import { HeroScatter, HeroBars, Magnitude, minGames, minPlayers, qualifies, rate, ratio } from '../components/analytics/BalanceCharts';
+import { HeroComparison, TeamComparison, PlayerComparison, type ComparisonPlayer } from '../components/analytics/HeroComparison';
+import { BotDifficultyTrend } from '../components/analytics/BotDifficultyTrend';
+import { HeroScatter, HeroBars, Magnitude, comparisonRule, missingForComparison, qualifies, rate, ratio } from '../components/analytics/BalanceCharts';
 import { balanceLink, balanceParams, useBalanceScroll } from '../lib/balanceNavigation';
 import { HeroHistory } from '../components/analytics/HeroHistory';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Bot, ChartColumn, RefreshCw, Scale, Swords, Users } from 'lucide-react';
+import { ArrowRight, Bot, ChartColumn, RefreshCw, Scale, Swords, Users, UserRound } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { hasPermission, PERMISSION_ANALYTICS, PERMISSION_READ } from '../lib/permissions';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
@@ -19,8 +21,16 @@ import { matchLabel } from '../lib/matchLabels';
 import type { AdminBalanceAnalyticsDto, AdminBotAnalyticsDto, AdminHeroWinRateDto } from '../lib/types';
 import { useResource } from '../lib/useResource';
 
+const pageInfo = {
+  overview: ['Cân bằng trò chơi', 'Xem lợi thế đi trước và tìm những tướng cần kiểm tra thêm trong các trận xếp hạng.'],
+  heroes: ['Thống kê tướng', 'So sánh tỷ lệ thắng và tỷ lệ chọn trong các trận xếp hạng. Bấm tên tướng trong bảng để xem lịch sử đấu.'],
+  teams: ['Thống kê phe và kỹ năng', 'So sánh các phe hoặc kỹ năng trong trận xếp hạng. Chọn một mục trong phần kết quả để xem các trận liên quan.'],
+  bot: ['Thống kê đấu với máy', 'So sánh tỷ lệ thắng của người chơi ở từng độ khó. Bấm vào một độ khó để xem lịch sử đấu.'],
+  players: ['Thống kê người chơi', 'So sánh tỷ lệ thắng và số trận của từng người chơi theo thời gian, chế độ và kết quả.']
+} as const;
+
 const tabs = [
-  ['heroes', 'Tướng', Swords], ['teams', 'Phe và kỹ năng', Users], ['bot', 'Độ khó của máy', Bot]
+  ['heroes', 'Tướng', Swords], ['teams', 'Phe và kỹ năng', Users], ['bot', 'Độ khó của máy', Bot], ['players', 'Người chơi', UserRound]
 ] as const;
 const link = 'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-gold-500 hover:bg-surface-2';
 
@@ -30,28 +40,52 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   const value = params.get('period');
   const period: AnalyticsPeriod = value === '7' || value === '90' || value === 'all' ? value : '30';
   const section = overview ? 'overview' : tabs.find(([key]) => key === params.get('section'))?.[0] ?? 'heroes';
+  const [pageTitle, pageDescription] = pageInfo[section];
   const vsBot = section === 'bot';
   const allowed = hasPermission(permissions, PERMISSION_ANALYTICS);
   const account = params.get('account');
   const report = params.get('report');
+  const bot = vsBot && report === 'bot' && !account && !params.has('hero');
   const ranked = report === 'ranked' || report === 'first';
   const team = !account && !params.get('hero') && !ranked && section === 'teams'
     ? params.get('faction') ? 'faction' : params.get('skill') ? 'skill' : undefined : undefined;
-  const subject = account || params.get('hero') || (ranked ? report : team ? params.get(team) : null);
-  const resource = useResource<AdminBalanceAnalyticsDto | AdminBotAnalyticsDto | null>(signal =>
-    !allowed || subject ? Promise.resolve(null) : api.get('/admin/analytics/' + (vsBot ? 'bot' : 'balance') +
-      buildQuery({ ...periodQuery(period), mode: vsBot ? undefined : 'ranked' }), signal), [period, vsBot, allowed, subject]);
+  const subject = account || params.get('hero') || (ranked || bot ? report : team ? params.get(team) : null);
+  const compareHeroes = section === 'heroes';
+  const compareTeams = section === 'teams';
+  const comparePlayers = section === 'players';
+  const mode = comparePlayers ? params.get('mode') ?? '' : '';
+  const outcome = comparePlayers ? params.get('outcome') ?? '' : '';
+  const resource = useResource<((AdminBalanceAnalyticsDto | AdminBotAnalyticsDto | { players: ComparisonPlayer[] }) & { range: ReturnType<typeof periodQuery> }) | null>(async signal => {
+    if (!allowed || subject) return null;
+    const range = periodQuery(period);
+    if (comparePlayers) {
+      const players = await api.get<ComparisonPlayer[]>('/admin/analytics/balance/players/comparison' +
+        buildQuery({ ...range, mode, outcome }), signal);
+      return { players, range };
+    }
+    if (vsBot) {
+      const report = await api.get<AdminBotAnalyticsDto>('/admin/analytics/bot' + buildQuery(range), signal);
+      return { ...report, range };
+    }
+    const report = await api.get<AdminBalanceAnalyticsDto>('/admin/analytics/balance' + buildQuery({
+      ...range, mode: 'ranked', includeHeroTrend: compareHeroes || undefined, includeTeamTrend: compareTeams || undefined
+    }), signal);
+    return { ...report, range };
+  }, [period, vsBot, compareHeroes, compareTeams, comparePlayers, mode, outcome, allowed, subject]);
   const data = resource.data;
   useBalanceScroll(!subject && !resource.loading && !!data);
   if (!allowed) return <Card title="Tổng quan">Cần quyền thống kê để xem dữ liệu cân bằng.</Card>;
-  if (subject) return <HeroHistory team={team} key={(team ?? (account ? 'player-' : 'hero-')) + subject} subject={subject} personal={!!account} ranked={ranked && !account && !params.has('hero')} period={period} overview={overview} />;
+  if (subject) return <HeroHistory bot={bot} team={team} key={(team ?? (account ? 'player-' : 'hero-')) + subject} subject={subject} personal={!!account} ranked={ranked && !account && !params.has('hero')} period={period} overview={overview} />;
+  const botHistory = balanceLink(params, 'bot') + '&report=bot';
   const botRows = data && 'botMatches' in data ? data.byDifficulty.map(row => ({
-    ...row, key: row.difficulty, label: matchLabel('difficulty', row.difficulty),
+    ...row, key: row.difficulty, historySource: 'Độ khó của máy',
+    href: botHistory + '&difficulty=' + encodeURIComponent(row.difficulty),
+    label: row.difficulty === 'unknown' ? 'Chưa xác định' : matchLabel('difficulty', row.difficulty),
     wins: row.losses, losses: row.wins, winRate: ratio(row.losses, row.matches)
   })) : [];
   return <div className="mx-auto max-w-7xl space-y-5">
-    <StatisticsHeading icon={Scale} title={overview ? 'Cân bằng trò chơi' : 'Phân tích cân bằng'}
-      description={vsBot ? 'Chỉ tính trận đấu với máy đã kết thúc.' : 'Chỉ tính trận xếp hạng đã kết thúc. Khoảng thời gian tính theo ngày tạo trận.'}>
+    <StatisticsHeading icon={tabs.find(([key]) => key === section)?.[2] ?? Scale} title={pageTitle}
+      description={pageDescription + ' Chỉ tính trận đã kết thúc, theo ngày tạo trận (giờ Việt Nam).'}>
       <AnalyticsPeriodSelect value={period} onChange={next => setParams(balanceParams(params, section, next))} />
       <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>
@@ -63,14 +97,22 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
     </nav>
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :
-      'botMatches' in data ? <Card title="Kết quả theo độ khó" description="Các cột kết quả tính từ phía người chơi.">
-        <OutcomeBars group="Độ khó" view="chart" rows={botRows} />
-        {!!botRows.length && <details className="mt-4">
-          <summary className="cursor-pointer text-sm font-semibold text-gold-500">Bảng số liệu</summary>
-          <OutcomeBars group="Độ khó" view="table" rows={botRows} />
-        </details>}
-      </Card> : !data.matchCount ? <Card title="Chưa có trận xếp hạng trong kỳ">Hãy chọn khoảng thời gian dài hơn.</Card> :
-      overview ? <Overview data={data} period={period} /> : section === 'teams' ? <Teams data={data} /> : <Heroes data={data} />}
+      'players' in data ? <PlayerComparison players={data.players} period={period} range={data.range} /> :
+      'botMatches' in data ? <>
+        <BotDifficultyTrend key={period} period={period} range={data.range} rows={data.difficultyTrend} />
+        <Card title="Kết quả theo độ khó" description="Các cột kết quả tính từ phía người chơi.">
+          <Link className={link + ' mb-4 border border-gold-500/40'} to={botHistory}
+            state={{ previousHistory: { name: 'Độ khó của máy', steps: 1, visit: botHistory } }}>
+            Lịch sử đấu với máy <ArrowRight size={16} />
+          </Link>
+          <OutcomeBars group="Độ khó" view="chart" rows={botRows} />
+          {!!botRows.length && <details className="mt-4">
+            <summary className="cursor-pointer text-sm font-semibold text-gold-500">Bảng số liệu</summary>
+            <OutcomeBars group="Độ khó" view="table" rows={botRows} />
+          </details>}
+        </Card>
+      </> : !data.matchCount ? <Card title="Chưa có trận xếp hạng trong kỳ">Hãy chọn khoảng thời gian dài hơn.</Card> :
+      overview ? <Overview data={data} period={period} /> : section === 'teams' ? <Teams data={data} period={period} /> : <Heroes data={data} period={period} />}
   </div>;
 }
 
@@ -87,7 +129,6 @@ function ordered(heroes: AdminHeroWinRateDto[], sort: Sort) {
       (sort === 'high' ? 1 : -1) * ((rate(b) ?? 0) - (rate(a) ?? 0)) || b.exclusiveMatches - a.exclusiveMatches;
   });
 }
-const note = 'Chỉ tính kết quả khi một bên chọn tướng đó. Dưới ' + minGames + ' trận như vậy hoặc dưới ' + minPlayers + ' người chọn trong kỳ là mẫu nhỏ.';
 function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: string }) {
   const [params] = useSearchParams();
   const eligible = data.heroes.filter(qualifies);
@@ -105,12 +146,12 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
         {arrow}
       </Link>
       <Link className={metricLink} to={'/statistics?section=heroes&sample=eligible&period=' + period}>
-        <Metric icon={Users} label="Tướng đủ mẫu để so sánh sơ bộ" value={num(eligible.length) + ' / ' + num(data.heroes.length)} hint="Trong số tướng đã được chọn" />
+        <Metric icon={Users} label="Tướng đủ dữ liệu để so sánh" value={num(eligible.length) + ' / ' + num(data.heroes.length)} hint="Trong số tướng đã được chọn" />
         {arrow}
       </Link>
     </div>
     <HeroScatter data={data} />
-    <Card title="Tướng cần xem xét" description={note + ' Đây là tín hiệu để kiểm tra thêm trước khi chỉnh sức mạnh.'}>
+    <Card title="Tướng cần xem xét" description={comparisonRule + ' Hãy xem lại các trận đấu trước khi điều chỉnh sức mạnh tướng.'}>
       <div className="grid gap-3 sm:grid-cols-2">
         {(Object.keys(sorts) as Sort[]).map(sort => {
           const byRate = sort === 'high' || sort === 'low';
@@ -137,7 +178,7 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
   </>;
 }
 
-function Heroes({ data }: { data: AdminBalanceAnalyticsDto }) {
+function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: ReturnType<typeof periodQuery> }; period: AnalyticsPeriod }) {
   const [params, setParams] = useSearchParams();
   const sort = (Object.keys(sorts) as Sort[]).find(key => key === params.get('sort')) ?? 'high';
   const group = params.get('class') ?? '';
@@ -154,20 +195,32 @@ function Heroes({ data }: { data: AdminBalanceAnalyticsDto }) {
     else next.delete(key);
     setParams(next);
   }
-  return <Card title="Hiệu quả từng tướng" description={note + ' Tỷ lệ chọn là phần trăm đội hình có tướng đó. Chỉ liệt kê tướng đã được chọn.'}>
-    <div className="mb-4 flex flex-wrap gap-2">
-      <select className="input sm:w-auto" aria-label="Cỡ mẫu" value={eligibleOnly ? 'eligible' : ''} onChange={e => update('sample', e.target.value)}>
-        <option value="">Tất cả cỡ mẫu</option>
-        <option value="eligible">Chỉ tướng đủ mẫu ({num(data.heroes.filter(qualifies).length)})</option>
-      </select>
-      <select className="input sm:w-auto" aria-label="Loại quân" value={group} onChange={e => update('class', e.target.value)}>
-        <option value="">Tất cả loại quân</option>
-        {classes.map(code => <option key={code} value={code}>{classLabel(code)}</option>)}
-      </select>
-      <select className="input sm:w-auto" aria-label="Sắp xếp" value={sort} onChange={e => update('sort', e.target.value)}>
-        {Object.entries(sorts).map(([key, label]) => <option key={key} value={key}>{label} nhất</option>)}
-      </select>
+  return <Card title="Hiệu quả từng tướng">
+    <dl className="mb-4 grid gap-3 rounded-xl bg-surface-2 p-4 text-sm sm:grid-cols-3">
+      <div><dt className="font-bold">Tỷ lệ thắng</dt><dd className="mt-1 text-ink-muted">Số trận thắng chia cho số trận chỉ một bên chọn tướng này.</dd></div>
+      <div><dt className="font-bold">Tỷ lệ chọn</dt><dd className="mt-1 text-ink-muted">Phần trăm đội hình có tướng này, kể cả khi cả hai bên cùng chọn.</dd></div>
+      <div><dt className="font-bold">Điều kiện so sánh</dt><dd className="mt-1 text-ink-muted">{comparisonRule}</dd></div>
+    </dl>
+    <div className="mb-4 flex flex-wrap gap-3">
+      <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Điều kiện so sánh
+        <select className="input font-normal" aria-label="Điều kiện so sánh" value={eligibleOnly ? 'eligible' : ''} onChange={e => update('sample', e.target.value)}>
+          <option value="">Tất cả tướng đã được chọn</option>
+          <option value="eligible">Chỉ tướng đủ dữ liệu ({num(data.heroes.filter(qualifies).length)})</option>
+        </select>
+      </label>
+      <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Loại quân
+        <select className="input font-normal" aria-label="Loại quân" value={group} onChange={e => update('class', e.target.value)}>
+          <option value="">Tất cả loại quân</option>
+          {classes.map(code => <option key={code} value={code}>{classLabel(code)}</option>)}
+        </select>
+      </label>
+      <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Sắp xếp
+        <select className="input font-normal" aria-label="Sắp xếp" value={sort} onChange={e => update('sort', e.target.value)}>
+          {Object.entries(sorts).map(([key, label]) => <option key={key} value={key}>{label} nhất</option>)}
+        </select>
+      </label>
     </div>
+    {!!rows.length && !!data.heroTrend?.length && <HeroComparison heroes={rows} days={data.heroTrend} period={period} range={data.range} />}
     <div className="mb-4 inline-flex rounded-lg bg-surface-2 p-1" role="group" aria-label="Hiển thị thống kê tướng">
       {['Bảng số liệu', 'Biểu đồ'].map((label, index) => <button key={label} type="button"
         aria-pressed={chart === (index === 1)} className="rounded-md px-3 py-2 text-sm font-semibold aria-pressed:bg-panel aria-pressed:text-gold-500 aria-pressed:shadow-sm"
@@ -180,7 +233,7 @@ function Heroes({ data }: { data: AdminBalanceAnalyticsDto }) {
     </div>
     {!rows.length ? <p>Chưa có lượt chọn phù hợp.</p> :
       chart ? <HeroBars rows={rows.slice((page - 1) * 10, page * 10)} total={data.playerMatchCount} /> : <div className="table-scroll mb-4"><table className="data-table">
-      <thead><tr><th>Tướng</th>{['Người chọn', 'Lượt chọn', 'Tỷ lệ chọn', 'Trận so sánh', 'Thắng', 'Hòa', 'Thua', 'Tỷ lệ thắng'].map(label =>
+      <thead><tr><th>Tướng</th>{['Người chọn', 'Lượt chọn', 'Tỷ lệ chọn', 'Trận chỉ một bên chọn', 'Thắng', 'Hòa', 'Thua', 'Tỷ lệ thắng'].map(label =>
         <th className="text-right" key={label}>{label}</th>)}</tr></thead>
       <tbody>{rows.slice((page - 1) * 10, page * 10).map(h => <tr key={h.heroId} className="relative hover:bg-surface-2 focus-within:bg-surface-2">
         <td className="whitespace-nowrap"><Link className="inline-flex items-center gap-1 font-bold text-gold-500 after:absolute after:inset-0"
@@ -189,14 +242,14 @@ function Heroes({ data }: { data: AdminBalanceAnalyticsDto }) {
         <td className="text-right">{pct(ratio(h.picks, data.playerMatchCount))}</td>
         {[h.exclusiveMatches, h.exclusiveWins, h.exclusiveDraws, h.exclusiveMatches - h.exclusiveWins - h.exclusiveDraws].map((n, i) =>
           <td key={i} className="text-right tabular-nums">{num(n)}</td>)}
-        <td className="text-right font-bold">{pct(rate(h))}{!qualifies(h) && <div className="whitespace-nowrap text-xs font-normal text-gold-500">Mẫu nhỏ</div>}</td>
+        <td className="text-right font-bold">{pct(rate(h))}{!qualifies(h) && <div className="whitespace-normal text-xs font-normal text-gold-500">{missingForComparison(h)}</div>}</td>
       </tr>)}</tbody>
     </table></div>}
     <Pager page={page} pages={pages} go={value => update('page', String(value))} />
   </Card>;
 }
 
-function Teams({ data }: { data: AdminBalanceAnalyticsDto }) {
+function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: ReturnType<typeof periodQuery> }; period: AnalyticsPeriod }) {
   const [params] = useSearchParams();
   const maximum = data.skills.reduce((max, s) => Math.max(max, s.uses, s.matches), 0);
   const history = (key: 'faction' | 'skill', id: string, equipped = false) => {
@@ -210,6 +263,10 @@ function Teams({ data }: { data: AdminBalanceAnalyticsDto }) {
     return { to, state: { previousHistory: { name: 'Phe và kỹ năng', steps: 1, visit: to } } };
   }
   return <>
+    {!!data.teamTrend?.length && <Card title="So sánh theo thời gian"
+      description="Mỗi đội hình chỉ tính một lần cho từng phe hoặc kỹ năng. Tỷ lệ thắng tính trên các đội hình sử dụng, tỷ lệ sử dụng tính trên tất cả đội hình trong kỳ.">
+      <TeamComparison data={data} days={data.teamTrend} period={period} range={data.range} />
+    </Card>}
     <Card title="Kết quả theo phe" description="Mỗi đội hình được tính một lần cho từng phe có mặt. Hai bên có thể cùng dùng một phe.">
       <OutcomeBars group="Phe" view="chart" rows={data.factions.map(f => ({ ...f, key: f.factionCode, href: history('faction', f.factionCode), label: matchLabel('faction', f.factionCode) }))} />
     </Card>
