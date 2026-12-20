@@ -151,7 +151,7 @@ export function PlayersPage() {
             Danh sách người chơi
           </span>
         }
-        description={`${formatNumber(players.total)} tài khoản · tìm theo mã, tên hiển thị hoặc thư điện tử.`}
+        description={`${formatNumber(players.total)} tài khoản · tìm theo mã, tên hiển thị hoặc email.`}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={players.reload}>
             Làm mới
@@ -174,7 +174,7 @@ export function PlayersPage() {
               <input
                 id="player-search"
                 className="input pl-8"
-                placeholder="Mã, tên hiển thị hoặc thư điện tử"
+                placeholder="Mã, tên hiển thị hoặc email"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />

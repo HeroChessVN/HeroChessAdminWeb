@@ -136,7 +136,7 @@ export function AdminAccountsPage() {
               <thead>
                 <tr>
                   <th>Tài khoản</th>
-                  <th>Thư điện tử</th>
+                  <th>Email</th>
                   <th>Quyền</th>
                   <th>Trạng thái</th>
                   <th className="text-right">Thao tác</th>
@@ -296,7 +296,7 @@ function CreateAccountForm({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!email.trim() || !email.includes('@')) {
-      notify('Thư điện tử không hợp lệ.', 'danger');
+      notify('Email không hợp lệ.', 'danger');
       return;
     }
     if (displayName.trim().length === 0) {
@@ -340,7 +340,7 @@ function CreateAccountForm({
     <Drawer
       open
       title={account ? 'Sửa tài khoản quản trị' : 'Tạo tài khoản quản trị'}
-      subtitle={account ? 'Đổi thư điện tử hoặc trạng thái sẽ yêu cầu tài khoản đăng nhập lại.' : 'Mật khẩu cần ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số.'}
+      subtitle={account ? 'Sau khi đổi email hoặc trạng thái tài khoản, quản trị viên cần đăng nhập lại.' : 'Mật khẩu cần ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số.'}
       onClose={onClose}
       footer={
         <div className="flex justify-end gap-2">
@@ -354,7 +354,7 @@ function CreateAccountForm({
       }
     >
       <form className="space-y-4" onSubmit={submit}>
-        <Field label="Thư điện tử" required>
+        <Field label="Email" required>
           {props => <input {...props} type="email" className="input" value={email} onChange={event => setEmail(event.target.value)} />}
         </Field>
         <Field label="Tên hiển thị" required>

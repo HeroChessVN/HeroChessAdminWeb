@@ -80,7 +80,7 @@ const fieldLabels: Readonly<Record<string, string>> = {
   updatedAt: 'Ngày cập nhật', version: 'Phiên bản', id: 'Mã định danh', implementationKey: 'Mã cơ chế',
   parameters: 'Thông số', minClientVersion: 'Phiên bản trò chơi tối thiểu', changelogTitle: 'Tiêu đề cập nhật',
   changelogBody: 'Nội dung cập nhật', releaseId: 'Mã phiên bản luật', schemaVersion: 'Phiên bản cấu trúc',
-  name: 'Tên', displayName: 'Tên hiển thị', code: 'Mã', email: 'Thư điện tử', description: 'Mô tả',
+  name: 'Tên', displayName: 'Tên hiển thị', code: 'Mã', email: 'Email', description: 'Mô tả',
   status: 'Trạng thái', isEnabled: 'Trạng thái sử dụng', isInShop: 'Niêm yết cửa hàng',
   isStarter: 'Cấp ban đầu', isActive: 'Trạng thái mã quà tặng', deleted: 'Đã xóa',
   amount: 'Mức điều chỉnh', coinPrice: 'Giá niêm yết', setupPoints: 'Điểm đội hình',

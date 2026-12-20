@@ -64,7 +64,7 @@ export function LoginPage() {
             <div className="space-y-4">
               <div>
                 <label className="field-label" htmlFor="email">
-                  Thư điện tử
+                  Email
                 </label>
                 <input
                   id="email"
@@ -110,7 +110,7 @@ export function LoginPage() {
           </form>
 
           <p className="mt-4 text-center text-xs text-ink-muted">
-            Phiên đăng nhập chỉ tồn tại trong thẻ trình duyệt này. Mọi thao tác quản trị đều được ghi nhật ký.
+            Phiên đăng nhập chỉ có hiệu lực trong thẻ này. Hệ thống ghi lại mọi thao tác quản trị.
           </p>
         </div>
       </div>

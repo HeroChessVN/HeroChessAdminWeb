@@ -43,14 +43,18 @@ function buckets(rows: HeroTrendDay[], unit: Unit, from?: string, to?: string) {
   return result;
 }
 
-const series = [
-  { key: 'win', label: 'Tỷ lệ thắng', color: '#97630b' },
-  { key: 'pick', label: 'Tỷ lệ chọn', color: '#27688c' }
-] as const;
-
-export function HeroTrendChart({ rows, period, range }: {
+export function HeroTrendChart({ rows, period, range, usage }: {
+  usage?: 'faction' | 'equipped' | 'activated';
   rows: HeroTrendDay[]; period: AnalyticsPeriod; range: { from?: string; to?: string };
 }) {
+  const usageLabel = usage ? 'Tỷ lệ sử dụng' : 'Tỷ lệ chọn';
+  const description = usage === 'faction' ? 'Đội hình có ít nhất một tướng thuộc phe' :
+    usage === 'activated' ? 'Đội hình đã kích hoạt kỹ năng ít nhất một lần' :
+    usage === 'equipped' ? 'Đội hình đã trang bị kỹ năng, kể cả khi chưa kích hoạt' : 'Đội hình có chọn tướng';
+  const series = [
+    { key: 'win', label: 'Tỷ lệ thắng', color: '#97630b' },
+    { key: 'pick', label: usageLabel, color: '#27688c' }
+  ] as const;
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const value = params.get('trendUnit');
@@ -70,7 +74,7 @@ export function HeroTrendChart({ rows, period, range }: {
   const ticks = Array.from(new Set([0, Math.round(last / 3), Math.round(last * 2 / 3), last]));
   const label = (day: string) => unit === 'month' ? dateLabel(day).slice(3) : dateLabel(day).slice(0, 5);
 
-  return <StatisticsCard title="Tỷ lệ thắng và tỷ lệ chọn theo thời gian"
+  return <StatisticsCard title={'Tỷ lệ thắng và ' + usageLabel.toLowerCase() + ' theo thời gian'}
     description="Trận xếp hạng theo ngày tạo trận, giờ Việt Nam. Số liệu tính trên tất cả các trang khớp bộ lọc.">
     {!current ? <p className="text-sm text-ink-muted">Chưa có đội hình phù hợp để tính tỷ lệ.</p> : <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -85,7 +89,7 @@ export function HeroTrendChart({ rows, period, range }: {
             onClick={() => { setUnit(key); setHover(null); }}>{units[key]}</button>)}
         </div>
       </div>
-      <figure className="mt-6" aria-label="Biểu đồ đường tỷ lệ thắng và tỷ lệ chọn">
+      <figure className="mt-6" aria-label={'Biểu đồ đường tỷ lệ thắng và ' + usageLabel.toLowerCase()}>
         <div className="relative ml-11 mr-4 h-52 focus-within:outline-2 focus-within:outline-gold-500 text-xs tabular-nums text-ink-muted sm:h-60">
           {[0, 25, 50, 75, 100].map(tick => <div key={tick} className="absolute inset-x-0 border-t border-[#e4ded3]" style={{ bottom: tick + '%' }}>
             <span className="absolute right-full mr-2 -translate-y-1/2">{tick}%</span>
@@ -118,7 +122,7 @@ export function HeroTrendChart({ rows, period, range }: {
             })}
           </svg>
           <input type="range" min={0} max={last} value={active} aria-label="Xem số liệu theo thời gian"
-            aria-valuetext={dateLabel(current.day) + ', thắng ' + formatPercent(current.win) + ', chọn ' + formatPercent(current.pick)}
+            aria-valuetext={dateLabel(current.day) + ', thắng ' + formatPercent(current.win) + ', ' + usageLabel.toLowerCase() + ' ' + formatPercent(current.pick)}
             className="absolute inset-0 size-full cursor-crosshair opacity-0"
             onPointerMove={event => {
               const box = event.currentTarget.getBoundingClientRect();
@@ -132,11 +136,11 @@ export function HeroTrendChart({ rows, period, range }: {
             <strong>{s.label} {formatPercent(current[s.key])}</strong>
             <span className="block text-xs text-ink-muted">{s.key === 'win'
               ? formatNumber(current.wins) + ' thắng / ' + formatNumber(current.decided) + ' trận xác định kết quả'
-              : formatNumber(current.picks) + ' lượt chọn / ' + formatNumber(current.lineups) + ' đội hình'}</span>
+              : formatNumber(current.picks) + (usage ? ' / ' : ' lượt chọn / ') + formatNumber(current.lineups) + ' đội hình'}</span>
           </span>)}
         </figcaption>
       </figure>
-      <p className="mt-3 text-xs text-ink-muted">Di chuột, chạm hoặc dùng phím mũi tên để xem từng mốc. Đường ngắt khi không đủ dữ liệu. Tỷ lệ chọn tính trên mọi đội hình khớp bộ lọc, kể cả đội hình không chọn tướng.</p>
+      <p className="mt-3 text-xs text-ink-muted">Di chuột, chạm hoặc dùng phím mũi tên để xem từng mốc. Đường ngắt khi không đủ dữ liệu. {usageLabel} = {description.toLowerCase()} / tổng số đội hình khớp bộ lọc.</p>
     </>}
   </StatisticsCard>;
 }

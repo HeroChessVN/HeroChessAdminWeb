@@ -309,8 +309,9 @@ export function HeroHistory({ subject, personal, ranked, period, overview, team 
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :
       <>
       {(!ranked || firstMove) && <HistorySummary data={data} onFilter={pushList} />}
-      {!personal && !ranked && !team && data.trend &&
-        <HeroTrendChart rows={data.trend} period={period} range={data.range} />}
+      {!personal && !ranked && data.trend &&
+        <HeroTrendChart rows={data.trend} period={period} range={data.range}
+          usage={team === 'skill' ? (equipped ? 'equipped' : 'activated') : team} />}
       {!data.total ? <StatisticsCard title="Chưa có trận phù hợp">Hãy thử đổi bộ lọc hoặc chọn khoảng thời gian dài hơn.</StatisticsCard> : <>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <strong>{ranked && !firstMove && formatNumber(data.total) + ' trận · '}Trận mới nhất trước</strong>
