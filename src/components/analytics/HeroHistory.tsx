@@ -16,13 +16,13 @@ import { MatchDetailDrawer } from '../matches/MatchDetailDrawer';
 import { Metric, Pager, StatisticsCard, StatisticsHeading } from './StatisticsUI';
 
 type Side = {
-  side: string; displayName: string | null; uid: string | null;
+  side: string; playerId: string | null; displayName: string | null; uid: string | null;
   pieces: { id: string; name: string; count: number; canViewHistory: boolean }[];
   skills: string[];
 };
 type History = {
-  heroName: string; total: number; wins: number; losses: number; draws: number; page: number; pageSize: number;
-  items: { id: string; endedAt: string | null; result: string | null; sides: Side[] }[];
+  heroName: string | null; playerName: string | null; playerUid: string | null; total: number; wins: number; losses: number; draws: number; page: number; pageSize: number;
+  items: { id: string; firstSide: string | null; mode: string; endedAt: string | null; result: string | null; sides: Side[] }[];
 };
 
 function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: URLSearchParams) => void }) {
@@ -66,20 +66,28 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
   </section>;
 }
 
-function Lineup({ side, hero, heroName }: { side: Side; hero: string; heroName: string }) {
+function Lineup({ side, hero, sourceName, first }: { first: boolean; side: Side; hero: string | null; sourceName: string }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const base = balanceParams(params, location.pathname === '/' ? 'overview' : 'heroes');
+  const origin = { previousHistory: { name: sourceName, steps: 1, visit: location.key } };
+  const selected = !!side.playerId && side.playerId === params.get('account');
+  const playerTarget = new URLSearchParams(base);
+  if (side.playerId) playerTarget.set('account', side.playerId);
   const red = side.side === 'red';
   const picked = side.pieces.some(p => p.id === hero);
   return <div className="min-w-0 rounded-xl border border-[#e4dccc] p-3">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
         <span className={'text-xs font-bold uppercase tracking-wide ' + (red ? 'text-red-700' : 'text-ink-muted')}>{red ? 'Phe Đỏ' : 'Phe Đen'}</span>
-        <p className="break-words text-base font-bold">{side.displayName || 'Chưa rõ người chơi'}</p>
+        {side.playerId && !selected ? <Link to={'?' + playerTarget} state={origin}
+          className="block break-words text-base font-bold text-gold-500 hover:underline focus-visible:outline-gold-500"
+          aria-label={'Xem lịch sử trận của ' + (side.displayName || side.uid)}>
+          {side.displayName || side.uid || 'Người chơi'} <ArrowUpRight size={15} className="inline" aria-hidden />
+        </Link> : <p className="break-words text-base font-bold">{side.displayName || 'Chưa rõ người chơi'}</p>}
         {side.uid && <p className="break-all font-mono text-xs text-ink-muted">Mã {side.uid}</p>}
       </div>
-      {picked && <span className="rounded-md bg-surface-2 px-2 py-1 text-xs font-bold text-gold-500">Có chọn tướng</span>}
+      {(picked || selected || first) && <span className="rounded-md bg-surface-2 px-2 py-1 text-xs font-bold text-gold-500">{first ? 'Đi trước' : selected ? 'Đang xem' : 'Có chọn tướng'}</span>}
     </div>
     <ul className="mt-3 flex flex-wrap gap-1.5 text-sm" aria-label="Đội hình">
       {side.pieces.map(piece => {
@@ -91,7 +99,7 @@ function Lineup({ side, hero, heroName }: { side: Side; hero: string; heroName: 
         const target = new URLSearchParams(base);
         target.set('hero', piece.id);
         return <li key={piece.id}>
-          <Link to={'?' + target} state={{ previousHero: { name: heroName, steps: 1, visit: location.key } }}
+          <Link to={'?' + target} state={origin}
             className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 font-semibold text-gold-500 hover:underline focus-visible:outline-gold-500"
             aria-label={'Xem lịch sử ' + piece.name + (red ? ' bên Đỏ' : ' bên Đen')}>
             {label}<ArrowUpRight size={13} aria-hidden />
@@ -104,21 +112,21 @@ function Lineup({ side, hero, heroName }: { side: Side; hero: string; heroName: 
   </div>;
 }
 
-export function HeroHistory({ hero, period, overview }: { hero: string; period: AnalyticsPeriod; overview: boolean }) {
+export function HeroHistory({ subject, personal, ranked, period, overview }: { ranked: boolean; subject: string; personal: boolean; period: AnalyticsPeriod; overview: boolean }) {
   const [params, setParams] = useSearchParams();
   const { permissions } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const previous = location.state?.previousHero as { name: string; steps: number; visit: string } | undefined;
-  // Keep the original history entry reachable even after filtering or paging on the new hero.
+  const previous = location.state?.previousHistory as { name: string; steps: number; visit: string } | undefined;
+  // Keep the original history entry reachable even after filtering or paging in the new history.
   function pushList(query: URLSearchParams) {
-    setParams(query, { state: previous ? { previousHero: { ...previous, steps: previous.steps + 1 } } : null });
+    setParams(query, { state: previous ? { previousHistory: { ...previous, steps: previous.steps + 1 } } : null });
   }
   const match = params.get('match');
   function openMatch(id: string) {
     const next = new URLSearchParams(params);
     next.set('match', id);
-    setParams(next, { state: { fromHeroList: true, previousHero: previous } });
+    setParams(next, { state: { fromHeroList: true, previousHistory: previous } });
   }
   function closeMatch() {
     if (location.state?.fromHeroList) {
@@ -131,16 +139,20 @@ export function HeroHistory({ hero, period, overview }: { hero: string; period: 
   }
   const requested = Number(params.get('matchPage'));
   const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
-  const outcome = params.get('outcome') ?? '';
-  const player = params.get('player') ?? '';
-  const excludeMirrors = params.get('excludeMirrors') === 'true';
-  const resource = useResource<History>(signal => api.get('/admin/analytics/balance/heroes/' +
-    encodeURIComponent(hero) + '/matches' + buildQuery({
-      page, outcome, player, excludeMirrors: excludeMirrors || undefined, ...periodQuery(period)
-    }), signal), [hero, period, page, outcome, player, excludeMirrors]);
+  const firstMove = ranked && subject === 'first';
+  const outcome = ranked && !firstMove ? '' : params.get('outcome') ?? '';
+  const player = personal || ranked ? '' : params.get('player') ?? '';
+  const mode = personal ? params.get('mode') ?? '' : '';
+  const excludeMirrors = !ranked && !personal && params.get('excludeMirrors') === 'true';
+  const path = ranked ? 'ranked' : (personal ? 'players/' : 'heroes/') + encodeURIComponent(subject);
+  const resource = useResource<History>(signal => api.get('/admin/analytics/balance/' + path + '/matches' + buildQuery({
+      firstMove: firstMove || undefined,
+      page, outcome, player, mode, excludeMirrors: excludeMirrors || undefined, ...periodQuery(period)
+    }), signal), [path, firstMove, period, page, outcome, player, mode, excludeMirrors]);
   const data = resource.data;
   useBalanceScroll(!resource.loading, previous?.visit);
-  const filters = ['outcome', 'player', 'excludeMirrors'];
+  const title = ranked ? (firstMove ? 'Kết quả của bên đi trước' : 'Trận xếp hạng') : personal ? data?.playerName || data?.playerUid || 'Người chơi' : data?.heroName || 'Tướng';
+  const filters = personal ? ['outcome', 'mode'] : ['outcome', 'player', 'excludeMirrors'];
 
   function apply(values?: FormData) {
     const query = new URLSearchParams(params);
@@ -171,14 +183,16 @@ export function HeroHistory({ hero, period, overview }: { hero: string; period: 
       <Link className="inline-flex items-center gap-1 hover:underline" to={balanceLink(params, 'heroes')}>
         {!overview && <ArrowLeft size={16} />}Về bảng tướng
       </Link>
-      {data && <span aria-current="page" className="inline-flex items-center gap-2 text-ink-muted"><ArrowRight size={14} />{data.heroName}</span>}
+      {data && <span aria-current="page" className="inline-flex items-center gap-2 text-ink-muted"><ArrowRight size={14} />{title}</span>}
     </nav>
-    <StatisticsHeading icon={Swords} title={data ? 'Trận đấu của ' + data.heroName : 'Trận đấu theo tướng'}
-      description="Trận xếp hạng đã kết thúc, lọc theo ngày tạo trận. Trận cả hai bên cùng chọn được tính một lần.">
+    <StatisticsHeading icon={Swords} title={ranked ? title : data ? 'Trận đấu của ' + title : personal ? 'Lịch sử người chơi' : 'Trận đấu theo tướng'}
+      description={firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
+        ranked ? 'Tất cả trận xếp hạng đã kết thúc, lọc theo ngày tạo trận.' : personal ? (data?.playerUid ? 'Mã ' + data.playerUid + ' · ' : '') + 'Các trận đã kết thúc trong kỳ, tính theo ngày tạo trận.' :
+        'Trận xếp hạng đã kết thúc, lọc theo ngày tạo trận. Trận cả hai bên cùng chọn được tính một lần.'}>
       <AnalyticsPeriodSelect value={period} onChange={value => change(1, value)} />
       <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>
-    <StatisticsCard>
+    {!ranked && <StatisticsCard>
       <form key={params.toString()} className="flex flex-wrap items-end gap-3 text-sm"
         onSubmit={event => { event.preventDefault(); apply(new FormData(event.currentTarget)); }}>
         <label className="grid w-full gap-1.5 font-semibold sm:w-44">Kết quả
@@ -189,6 +203,12 @@ export function HeroHistory({ hero, period, overview }: { hero: string; period: 
             <option value="draw">Hòa</option>
           </select>
         </label>
+        {personal ? <label className="grid w-full gap-1.5 font-semibold sm:w-56">Chế độ
+          <select name="mode" defaultValue={mode} className="input font-normal">
+            <option value="">Tất cả chế độ</option>
+            {['ranked', 'bot', 'custom'].map(key => <option key={key} value={key}>{matchLabel('mode', key)}</option>)}
+          </select>
+        </label> : <>
         <label className="grid min-w-0 flex-1 basis-56 gap-1.5 font-semibold">Người dùng tướng
           <input type="search" className="input min-w-0 font-normal" name="player" defaultValue={player}
             placeholder="Tên hoặc mã người chơi" maxLength={100} />
@@ -198,27 +218,28 @@ export function HeroHistory({ hero, period, overview }: { hero: string; period: 
             className="size-4 shrink-0 accent-gold-500" />
           Bỏ trận cả hai bên cùng chọn tướng này
         </label>
+        </>}
         <div className="flex gap-2">
           <Button type="submit" variant="primary" icon={<Search size={15} />}>Lọc</Button>
           <Button variant="ghost" onClick={() => apply()}>Xóa bộ lọc</Button>
         </div>
       </form>
-      <p className="mt-3 text-xs text-ink-muted">Kết quả tính theo bên chọn tướng. Khi lọc theo người chơi, chỉ tính kết quả của người đó.</p>
-    </StatisticsCard>
+      <p className="mt-3 text-xs text-ink-muted">{personal ? 'Kết quả được tính từ phía người chơi đang xem.' : 'Kết quả tính theo bên chọn tướng. Khi lọc theo người chơi, chỉ tính kết quả của người đó.'}</p>
+    </StatisticsCard>}
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :
       <>
-      <HistorySummary data={data} onFilter={pushList} />
+      {(!ranked || firstMove) && <HistorySummary data={data} onFilter={pushList} />}
       {!data.total ? <StatisticsCard title="Chưa có trận phù hợp">Hãy thử đổi bộ lọc hoặc chọn khoảng thời gian dài hơn.</StatisticsCard> : <>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <strong>Trận mới nhất trước</strong>
+          <strong>{ranked && !firstMove && formatNumber(data.total) + ' trận · '}Trận mới nhất trước</strong>
           <Pager page={data.page} pages={Math.ceil(data.total / data.pageSize)} go={change} />
         </div>
         {data.items.map(game => <StatisticsCard key={game.id} title={matchLabel('result', game.result)}
-          description={'Kết thúc lúc ' + formatDateTime(game.endedAt)}
+          description={(personal ? matchLabel('mode', game.mode) + ' · ' : '') + 'Kết thúc lúc ' + formatDateTime(game.endedAt)}
           actions={<Button icon={<ArrowRight size={15} />} onClick={() => openMatch(game.id)}>Chi tiết trận</Button>}>
           <div className="grid gap-3 md:grid-cols-2">
-            {game.sides.map(side => <Lineup key={side.side} side={side} hero={hero} heroName={data.heroName} />)}
+            {game.sides.map(side => <Lineup key={side.side} side={side} first={firstMove && game.firstSide === side.side} hero={personal || ranked ? null : subject} sourceName={title} />)}
           </div>
         </StatisticsCard>)}
         <Pager page={data.page} pages={Math.ceil(data.total / data.pageSize)} go={change} />

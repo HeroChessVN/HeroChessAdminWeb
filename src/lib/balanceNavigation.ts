@@ -5,7 +5,7 @@ import { useLocation, useOutletContext } from 'react-router-dom';
 export function balanceParams(source: URLSearchParams, section: string, period = source.get('period') || '30') {
   const query = new URLSearchParams({ period });
   if (section !== 'overview') query.set('section', section);
-  for (const key of ['class', 'sort', 'page']) {
+  for (const key of ['class', 'sort', 'page', 'sample']) {
     const value = source.get(key);
     if (value && (key !== 'page' || period === (source.get('period') || '30'))) query.set(key, value);
   }
@@ -24,6 +24,9 @@ export function useBalanceScroll(ready: boolean, visit = '') {
   params.delete('match');
   if (!params.has('period')) params.set('period', '30');
   if (pathname === '/statistics' && !params.has('section')) params.set('section', 'heroes');
+  if (pathname === '/' && !params.has('hero') && !params.has('account') && !params.has('report')) {
+    for (const key of ['class', 'sort', 'page', 'sample']) params.delete(key);
+  }
   params.sort();
   const key = visit + ':' + pathname + '?' + params;
   useLayoutEffect(() => {

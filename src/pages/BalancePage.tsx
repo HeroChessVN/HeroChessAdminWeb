@@ -33,14 +33,17 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   const section = overview ? 'overview' : tabs.find(([key]) => key === params.get('section'))?.[0] ?? 'heroes';
   const vsBot = section === 'bot';
   const allowed = hasPermission(permissions, PERMISSION_ANALYTICS);
-  const hero = params.get('hero');
+  const account = params.get('account');
+  const report = params.get('report');
+  const ranked = report === 'ranked' || report === 'first';
+  const subject = account || params.get('hero') || (ranked ? report : null);
   const resource = useResource<AdminBalanceAnalyticsDto | AdminBotAnalyticsDto | null>(signal =>
-    !allowed || hero ? Promise.resolve(null) : api.get('/admin/analytics/' + (vsBot ? 'bot' : 'balance') +
-      buildQuery({ ...periodQuery(period), mode: vsBot ? undefined : 'ranked' }), signal), [period, vsBot, allowed, hero]);
+    !allowed || subject ? Promise.resolve(null) : api.get('/admin/analytics/' + (vsBot ? 'bot' : 'balance') +
+      buildQuery({ ...periodQuery(period), mode: vsBot ? undefined : 'ranked' }), signal), [period, vsBot, allowed, subject]);
   const data = resource.data;
-  useBalanceScroll(!hero && !resource.loading && !!data);
+  useBalanceScroll(!subject && !resource.loading && !!data);
   if (!allowed) return <Card title="Tổng quan">Cần quyền thống kê để xem dữ liệu cân bằng.</Card>;
-  if (hero) return <HeroHistory key={hero} hero={hero} period={period} overview={overview} />;
+  if (subject) return <HeroHistory key={(account ? 'player-' : 'hero-') + subject} subject={subject} personal={!!account} ranked={ranked && !account && !params.has('hero')} period={period} overview={overview} />;
   return <div className="mx-auto max-w-7xl space-y-5">
     <StatisticsHeading icon={Scale} title={overview ? 'Cân bằng trò chơi' : 'Phân tích cân bằng'}
       description={vsBot ? 'Chỉ tính trận đấu với máy đã kết thúc.' : 'Chỉ tính trận xếp hạng đã kết thúc. Khoảng thời gian tính theo ngày tạo trận.'}>
@@ -86,11 +89,22 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
   const [params] = useSearchParams();
   const eligible = data.heroes.filter(qualifies);
   const first = data.firstMoveAdvantage;
+  const metricLink = 'group relative rounded-2xl transition-shadow hover:ring-2 hover:ring-gold-500 focus-visible:outline-gold-500 [&>div]:h-full [&>div]:pr-9';
+  const arrow = <ArrowRight size={17} aria-hidden className="absolute right-3 top-5 text-gold-500 transition-transform group-hover:translate-x-0.5" />;
   return <>
     <div className="grid gap-3 sm:grid-cols-3">
-      <Metric icon={Swords} label="Trận xếp hạng" value={num(data.matchCount)} hint={num(data.playerMatchCount) + ' lượt thi đấu'} />
-      <Metric icon={Scale} label="Bên đi trước thắng" value={pct(first.value)} hint={num(first.sampleSize) + ' trận xác định được bên đi trước'} />
-      <Metric icon={Users} label="Tướng đủ mẫu để so sánh sơ bộ" value={num(eligible.length) + ' / ' + num(data.heroes.length)} hint="Trong số tướng đã được chọn" />
+      <Link className={metricLink} to={balanceLink(params, 'overview') + '&report=ranked'}>
+        <Metric icon={Swords} label="Trận xếp hạng" value={num(data.matchCount)} hint={num(data.playerMatchCount) + ' lượt thi đấu'} />
+        {arrow}
+      </Link>
+      <Link className={metricLink} to={balanceLink(params, 'overview') + '&report=first'}>
+        <Metric icon={Scale} label="Bên đi trước thắng" value={pct(first.value)} hint={num(first.sampleSize) + ' trận xác định được bên đi trước'} />
+        {arrow}
+      </Link>
+      <Link className={metricLink} to={'/statistics?section=heroes&sample=eligible&period=' + period}>
+        <Metric icon={Users} label="Tướng đủ mẫu để so sánh sơ bộ" value={num(eligible.length) + ' / ' + num(data.heroes.length)} hint="Trong số tướng đã được chọn" />
+        {arrow}
+      </Link>
     </div>
     <Card title="Tướng cần xem xét" description={note + ' Đây là tín hiệu để kiểm tra thêm trước khi chỉnh sức mạnh.'}>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -124,17 +138,23 @@ function Heroes({ data }: { data: AdminBalanceAnalyticsDto }) {
   const sort = (Object.keys(sorts) as Sort[]).find(key => key === params.get('sort')) ?? 'high';
   const group = params.get('class') ?? '';
   const classes = Array.from(new Set(data.heroes.map(h => h.classCode))).filter(Boolean);
-  const rows = ordered(data.heroes.filter(h => !group || h.classCode === group), sort);
+  const eligibleOnly = params.get('sample') === 'eligible';
+  const rows = ordered(data.heroes.filter(h => (!group || h.classCode === group) && (!eligibleOnly || qualifies(h))), sort);
   const pages = Math.ceil(rows.length / 10);
   const page = Math.min(pages || 1, Math.max(1, Math.floor(Number(params.get('page')) || 1)));
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     next.delete('page');
-    next.set(key, value);
+    if (value) next.set(key, value);
+    else next.delete(key);
     setParams(next);
   }
   return <Card title="Hiệu quả từng tướng" description={note + ' Tỷ lệ chọn là phần trăm đội hình có tướng đó. Chỉ liệt kê tướng đã được chọn.'}>
     <div className="mb-4 flex flex-wrap gap-2">
+      <select className="input sm:w-auto" aria-label="Cỡ mẫu" value={eligibleOnly ? 'eligible' : ''} onChange={e => update('sample', e.target.value)}>
+        <option value="">Tất cả cỡ mẫu</option>
+        <option value="eligible">Chỉ tướng đủ mẫu ({num(data.heroes.filter(qualifies).length)})</option>
+      </select>
       <select className="input sm:w-auto" aria-label="Loại quân" value={group} onChange={e => update('class', e.target.value)}>
         <option value="">Tất cả loại quân</option>
         {classes.map(code => <option key={code} value={code}>{classLabel(code)}</option>)}

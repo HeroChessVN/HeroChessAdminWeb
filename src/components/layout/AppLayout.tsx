@@ -50,7 +50,7 @@ export function AppLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header title={(path === '/' || path === '/statistics') && params.has('hero') ? 'Lịch sử trận đấu' : titleFor(location.pathname)} onOpenSidebar={() => setSidebarOpen(true)} />
+        <Header title={(path === '/' || path === '/statistics') && (params.has('hero') || params.has('account') || params.has('report')) ? 'Lịch sử trận đấu' : titleFor(location.pathname)} onOpenSidebar={() => setSidebarOpen(true)} />
         <main className="flex-1 p-4 sm:p-6">
           {typeof location.state?.dashboard === 'string' && location.state.dashboard.startsWith('?') &&
             <Link to={'/' + location.state.dashboard} className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline">
