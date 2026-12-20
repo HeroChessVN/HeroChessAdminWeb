@@ -17,7 +17,7 @@ export function balanceLink(source: URLSearchParams, section: string) {
 }
 
 // Restore only after the rows have rendered. The drawer shares its list's scroll position.
-export function useBalanceScroll(ready: boolean) {
+export function useBalanceScroll(ready: boolean, visit = '') {
   const positions = useOutletContext<Map<string, number>>();
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
@@ -25,7 +25,7 @@ export function useBalanceScroll(ready: boolean) {
   if (!params.has('period')) params.set('period', '30');
   if (pathname === '/statistics' && !params.has('section')) params.set('section', 'heroes');
   params.sort();
-  const key = pathname + '?' + params;
+  const key = visit + ':' + pathname + '?' + params;
   useLayoutEffect(() => {
     if (!ready) return;
     window.scrollTo(0, positions.get(key) ?? 0);
