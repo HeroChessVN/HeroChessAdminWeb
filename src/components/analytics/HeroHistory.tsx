@@ -1,3 +1,4 @@
+import { HeroTrendChart, type HeroTrendDay } from './HeroTrendChart';
 import { balanceParams, balanceLink, useBalanceScroll } from '../../lib/balanceNavigation';
 import { useAuth } from '../../auth/AuthContext';
 import { hasPermission, PERMISSION_READ } from '../../lib/permissions';
@@ -24,6 +25,7 @@ type Side = {
   matchesSubject: boolean;
 };
 type History = {
+  trend?: HeroTrendDay[];
   subjectName?: string; heroName: string | null; playerName: string | null; playerUid: string | null; total: number; wins: number; losses: number; draws: number; page: number; pageSize: number;
   items: { id: string; firstSide: string | null; mode: string; endedAt: string | null; result: string | null; sides: Side[] }[];
 };
@@ -200,11 +202,15 @@ export function HeroHistory({ subject, personal, ranked, period, overview, team 
   const equipped = team === 'skill' && params.get('usage') === 'equipped';
   const badge = team === 'faction' ? 'Có tướng thuộc phe' : equipped ? 'Đã trang bị' : 'Đã kích hoạt';
   const path = team ? 'teams' : ranked ? 'ranked' : (personal ? 'players/' : 'heroes/') + encodeURIComponent(subject);
-  const resource = useResource<History>(signal => api.get('/admin/analytics/balance/' + path + '/matches' + buildQuery({
+  const resource = useResource(async signal => {
+    const range = periodQuery(period);
+    const result = await api.get<History>('/admin/analytics/balance/' + path + '/matches' + buildQuery({
       faction: team === 'faction' ? subject : undefined, skillId: team === 'skill' ? subject : undefined,
       equipped: equipped || undefined, firstMove: firstMove || undefined,
-      page, outcome, player, mode, excludeMirrors: excludeMirrors || undefined, ...periodQuery(period)
-    }), signal), [path, team, subject, equipped, firstMove, period, page, outcome, player, mode, excludeMirrors]);
+      page, outcome, player, mode, excludeMirrors: excludeMirrors || undefined, ...range
+    }), signal);
+    return { ...result, range };
+  }, [path, team, subject, equipped, firstMove, period, page, outcome, player, mode, excludeMirrors]);
   const data = resource.data;
   useBalanceScroll(!resource.loading, previous?.visit);
   const title = team === 'faction' ? 'Phe ' + matchLabel('faction', subject) :
@@ -303,6 +309,8 @@ export function HeroHistory({ subject, personal, ranked, period, overview, team 
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :
       <>
       {(!ranked || firstMove) && <HistorySummary data={data} onFilter={pushList} />}
+      {!personal && !ranked && !team && data.trend &&
+        <HeroTrendChart rows={data.trend} period={period} range={data.range} />}
       {!data.total ? <StatisticsCard title="Chưa có trận phù hợp">Hãy thử đổi bộ lọc hoặc chọn khoảng thời gian dài hơn.</StatisticsCard> : <>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <strong>{ranked && !firstMove && formatNumber(data.total) + ' trận · '}Trận mới nhất trước</strong>

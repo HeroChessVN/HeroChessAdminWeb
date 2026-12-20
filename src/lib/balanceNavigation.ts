@@ -24,6 +24,7 @@ export function useBalanceScroll(ready: boolean, visit = '') {
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
   params.delete('match');
+  params.delete('trendUnit');
   params.delete('focusHero');
   if (!params.has('period')) params.set('period', '30');
   if (pathname === '/statistics' && !params.has('section')) params.set('section', 'heroes');
