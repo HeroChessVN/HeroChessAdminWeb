@@ -18,10 +18,13 @@ import { Metric, Pager, StatisticsCard, StatisticsHeading } from './StatisticsUI
 type Side = {
   side: string; playerId: string | null; displayName: string | null; uid: string | null;
   pieces: { id: string; name: string; count: number; canViewHistory: boolean }[];
+  factions?: { code: string; name: string }[];
   skills: string[];
+  skillDetails?: { id: string; name: string; canViewHistory: boolean }[];
+  matchesSubject: boolean;
 };
 type History = {
-  heroName: string | null; playerName: string | null; playerUid: string | null; total: number; wins: number; losses: number; draws: number; page: number; pageSize: number;
+  subjectName?: string; heroName: string | null; playerName: string | null; playerUid: string | null; total: number; wins: number; losses: number; draws: number; page: number; pageSize: number;
   items: { id: string; firstSide: string | null; mode: string; endedAt: string | null; result: string | null; sides: Side[] }[];
 };
 
@@ -60,16 +63,17 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
       </div>
     </div>
     {total > decided && <p className="text-sm text-ink-muted">
-      Có {formatNumber(total - decided)} trận cả hai bên cùng chọn tướng và chưa xác định bên để tính thắng thua.
+      Có {formatNumber(total - decided)} trận có cả hai bên cùng khớp bộ lọc nên chưa xác định được bên để tính thắng thua.
       {' '}Tỷ lệ thắng tính trên {formatNumber(decided)} trận còn lại, kể cả trận hòa.
     </p>}
   </section>;
 }
 
-function Lineup({ side, hero, sourceName, first }: { first: boolean; side: Side; hero: string | null; sourceName: string }) {
+function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; first: boolean; side: Side; hero: string | null; sourceName: string }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const base = balanceParams(params, location.pathname === '/' ? 'overview' : 'heroes');
+  const skills = side.skillDetails ?? side.skills.map(name => ({ id: '', name, canViewHistory: false }));
   const origin = { previousHistory: { name: sourceName, steps: 1, visit: location.key } };
   const selected = !!side.playerId && side.playerId === params.get('account');
   const playerTarget = new URLSearchParams(base);
@@ -87,7 +91,24 @@ function Lineup({ side, hero, sourceName, first }: { first: boolean; side: Side;
         </Link> : <p className="break-words text-base font-bold">{side.displayName || 'Chưa rõ người chơi'}</p>}
         {side.uid && <p className="break-all font-mono text-xs text-ink-muted">Mã {side.uid}</p>}
       </div>
-      {(picked || selected || first) && <span className="rounded-md bg-surface-2 px-2 py-1 text-xs font-bold text-gold-500">{first ? 'Đi trước' : selected ? 'Đang xem' : 'Có chọn tướng'}</span>}
+      {(picked || selected || first || badge) && <span className="rounded-md bg-surface-2 px-2 py-1 text-xs font-bold text-gold-500">{badge ? badge : first ? 'Đi trước' : selected ? 'Đang xem' : 'Có chọn tướng'}</span>}
+    </div>
+    <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm">
+      <strong className="text-ink-muted">Phe trong đội hình</strong>
+      {!side.factions?.length && <span className="text-ink-muted">Chưa xác định</span>}
+      {side.factions?.map(faction => {
+        const label = faction.name || matchLabel('faction', faction.code);
+        if (params.get('faction') === faction.code) {
+          return <span key={faction.code} aria-current="page" className="rounded-md bg-gold-500 px-2 py-1 font-bold text-white">{label}</span>;
+        }
+        const target = balanceParams(params, 'teams');
+        target.set('faction', faction.code);
+        return <Link key={faction.code} to={'/statistics?' + target} state={origin}
+          className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 font-semibold text-gold-500 hover:underline focus-visible:outline-gold-500"
+          aria-label={'Xem lịch sử phe ' + label + (red ? ' bên Đỏ' : ' bên Đen')}>
+          {label}<ArrowUpRight size={13} aria-hidden />
+        </Link>;
+      })}
     </div>
     <ul className="mt-3 flex flex-wrap gap-1.5 text-sm" aria-label="Đội hình">
       {side.pieces.map(piece => {
@@ -108,11 +129,27 @@ function Lineup({ side, hero, sourceName, first }: { first: boolean; side: Side;
       })}
     </ul>
     {!side.pieces.length && <p className="text-sm text-ink-muted">Chưa có dữ liệu đội hình</p>}
-    {!!side.skills.length && <p className="mt-3 text-sm text-ink-muted"><strong>Kỹ năng</strong> · {side.skills.join(' · ')}</p>}
+    {!!skills.length && <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm">
+      <strong className="text-ink-muted">Kỹ năng</strong>
+      {skills.map((skill, index) => {
+        const current = skill.id && skill.id === params.get('skill');
+        if (!skill.canViewHistory || current) {
+          return <span key={skill.id || index} className={'rounded-md px-2 py-1 ' +
+            (current ? 'bg-gold-500 font-bold text-white' : 'bg-surface-2 text-ink-muted')}>{skill.name}</span>;
+        }
+        const target = balanceParams(params, 'teams');
+        target.set('skill', skill.id);
+        return <Link key={skill.id} to={'/statistics?' + target} state={origin}
+          className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 font-semibold text-gold-500 hover:underline focus-visible:outline-gold-500"
+          aria-label={'Xem lịch sử kỹ năng ' + skill.name + (red ? ' bên Đỏ' : ' bên Đen')}>
+          {skill.name}<ArrowUpRight size={13} aria-hidden />
+        </Link>;
+      })}
+    </div>}
   </div>;
 }
 
-export function HeroHistory({ subject, personal, ranked, period, overview }: { ranked: boolean; subject: string; personal: boolean; period: AnalyticsPeriod; overview: boolean }) {
+export function HeroHistory({ subject, personal, ranked, period, overview, team }: { team?: 'skill' | 'faction'; ranked: boolean; subject: string; personal: boolean; period: AnalyticsPeriod; overview: boolean }) {
   const [params, setParams] = useSearchParams();
   const { permissions } = useAuth();
   const navigate = useNavigate();
@@ -144,14 +181,18 @@ export function HeroHistory({ subject, personal, ranked, period, overview }: { r
   const player = personal || ranked ? '' : params.get('player') ?? '';
   const mode = personal ? params.get('mode') ?? '' : '';
   const excludeMirrors = !ranked && !personal && params.get('excludeMirrors') === 'true';
-  const path = ranked ? 'ranked' : (personal ? 'players/' : 'heroes/') + encodeURIComponent(subject);
+  const equipped = team === 'skill' && params.get('usage') === 'equipped';
+  const badge = team === 'faction' ? 'Có tướng thuộc phe' : equipped ? 'Đã trang bị' : 'Đã kích hoạt';
+  const path = team ? 'teams' : ranked ? 'ranked' : (personal ? 'players/' : 'heroes/') + encodeURIComponent(subject);
   const resource = useResource<History>(signal => api.get('/admin/analytics/balance/' + path + '/matches' + buildQuery({
-      firstMove: firstMove || undefined,
+      faction: team === 'faction' ? subject : undefined, skillId: team === 'skill' ? subject : undefined,
+      equipped: equipped || undefined, firstMove: firstMove || undefined,
       page, outcome, player, mode, excludeMirrors: excludeMirrors || undefined, ...periodQuery(period)
-    }), signal), [path, firstMove, period, page, outcome, player, mode, excludeMirrors]);
+    }), signal), [path, team, subject, equipped, firstMove, period, page, outcome, player, mode, excludeMirrors]);
   const data = resource.data;
   useBalanceScroll(!resource.loading, previous?.visit);
-  const title = ranked ? (firstMove ? 'Kết quả của bên đi trước' : 'Trận xếp hạng') : personal ? data?.playerName || data?.playerUid || 'Người chơi' : data?.heroName || 'Tướng';
+  const title = team === 'faction' ? 'Phe ' + matchLabel('faction', subject) :
+    team === 'skill' ? data?.subjectName || 'Kỹ năng' : ranked ? (firstMove ? 'Kết quả của bên đi trước' : 'Trận xếp hạng') : personal ? data?.playerName || data?.playerUid || 'Người chơi' : data?.heroName || 'Tướng';
   const filters = personal ? ['outcome', 'mode'] : ['outcome', 'player', 'excludeMirrors'];
 
   function apply(values?: FormData) {
@@ -178,6 +219,9 @@ export function HeroHistory({ subject, personal, ranked, period, overview }: { r
       {previous && <Button icon={<ArrowLeft size={15} />} onClick={() => navigate(-previous.steps)}>
         Quay lại {previous.name}
       </Button>}
+      {team && !previous && <Link className="inline-flex items-center gap-1 hover:underline" to={balanceLink(params, 'teams')}>
+        <ArrowLeft size={16} />Về Phe và kỹ năng
+      </Link>}
       {hasPermission(permissions, PERMISSION_READ) && <Link className="inline-flex items-center gap-1 hover:underline"
         to={balanceLink(params, 'overview')}>{overview && <ArrowLeft size={16} />}Về tổng quan</Link>}
       <Link className="inline-flex items-center gap-1 hover:underline" to={balanceLink(params, 'heroes')}>
@@ -185,14 +229,26 @@ export function HeroHistory({ subject, personal, ranked, period, overview }: { r
       </Link>
       {data && <span aria-current="page" className="inline-flex items-center gap-2 text-ink-muted"><ArrowRight size={14} />{title}</span>}
     </nav>
-    <StatisticsHeading icon={Swords} title={ranked ? title : data ? 'Trận đấu của ' + title : personal ? 'Lịch sử người chơi' : 'Trận đấu theo tướng'}
-      description={firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
+    <StatisticsHeading icon={Swords} title={team ? title : ranked ? title : data ? 'Trận đấu của ' + title : personal ? 'Lịch sử người chơi' : 'Trận đấu theo tướng'}
+      description={team ? 'Trận xếp hạng đã kết thúc. Mỗi trận chỉ tính một lần, kể cả khi hai bên cùng khớp.' : firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
         ranked ? 'Tất cả trận xếp hạng đã kết thúc, lọc theo ngày tạo trận.' : personal ? (data?.playerUid ? 'Mã ' + data.playerUid + ' · ' : '') + 'Các trận đã kết thúc trong kỳ, tính theo ngày tạo trận.' :
         'Trận xếp hạng đã kết thúc, lọc theo ngày tạo trận. Trận cả hai bên cùng chọn được tính một lần.'}>
       <AnalyticsPeriodSelect value={period} onChange={value => change(1, value)} />
       <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>
     {!ranked && <StatisticsCard>
+      {team === 'skill' && <div role="group" aria-label="Cách sử dụng kỹ năng" className="mb-4 flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1 sm:w-fit">
+        {['Đã kích hoạt', 'Đã trang bị'].map((label, i) => <button type="button" key={label}
+          className="rounded-md px-3 py-2 text-sm font-semibold aria-pressed:bg-panel aria-pressed:text-gold-500 aria-pressed:shadow-sm"
+          aria-pressed={equipped === (i === 1)} onClick={() => {
+            if (equipped === (i === 1)) return;
+            const next = new URLSearchParams(params);
+            if (i === 1) next.set('usage', 'equipped');
+            else next.delete('usage');
+            next.delete('matchPage');
+            pushList(next);
+          }}>{label}</button>)}
+      </div>}
       <form key={params.toString()} className="flex flex-wrap items-end gap-3 text-sm"
         onSubmit={event => { event.preventDefault(); apply(new FormData(event.currentTarget)); }}>
         <label className="grid w-full gap-1.5 font-semibold sm:w-44">Kết quả
@@ -209,14 +265,15 @@ export function HeroHistory({ subject, personal, ranked, period, overview }: { r
             {['ranked', 'bot', 'custom'].map(key => <option key={key} value={key}>{matchLabel('mode', key)}</option>)}
           </select>
         </label> : <>
-        <label className="grid min-w-0 flex-1 basis-56 gap-1.5 font-semibold">Người dùng tướng
+        <label className="grid min-w-0 flex-1 basis-56 gap-1.5 font-semibold">{team ? 'Người chơi' : 'Người dùng tướng'}
           <input type="search" className="input min-w-0 font-normal" name="player" defaultValue={player}
             placeholder="Tên hoặc mã người chơi" maxLength={100} />
         </label>
         <label className="flex cursor-pointer items-center gap-2 py-2">
           <input type="checkbox" name="excludeMirrors" value="true" defaultChecked={excludeMirrors}
             className="size-4 shrink-0 accent-gold-500" />
-          Bỏ trận cả hai bên cùng chọn tướng này
+          {team === 'faction' ? 'Bỏ trận cả hai bên cùng có phe này' : team === 'skill' ?
+            (equipped ? 'Bỏ trận cả hai bên cùng trang bị' : 'Bỏ trận cả hai bên cùng kích hoạt') : 'Bỏ trận cả hai bên cùng chọn tướng này'}
         </label>
         </>}
         <div className="flex gap-2">
@@ -224,7 +281,7 @@ export function HeroHistory({ subject, personal, ranked, period, overview }: { r
           <Button variant="ghost" onClick={() => apply()}>Xóa bộ lọc</Button>
         </div>
       </form>
-      <p className="mt-3 text-xs text-ink-muted">{personal ? 'Kết quả được tính từ phía người chơi đang xem.' : 'Kết quả tính theo bên chọn tướng. Khi lọc theo người chơi, chỉ tính kết quả của người đó.'}</p>
+      <p className="mt-3 text-xs text-ink-muted">{team ? 'Kết quả tính theo bên được đánh dấu trong từng trận.' : personal ? 'Kết quả được tính từ phía người chơi đang xem.' : 'Kết quả tính theo bên chọn tướng. Khi lọc theo người chơi, chỉ tính kết quả của người đó.'}</p>
     </StatisticsCard>}
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :
@@ -239,7 +296,7 @@ export function HeroHistory({ subject, personal, ranked, period, overview }: { r
           description={(personal ? matchLabel('mode', game.mode) + ' · ' : '') + 'Kết thúc lúc ' + formatDateTime(game.endedAt)}
           actions={<Button icon={<ArrowRight size={15} />} onClick={() => openMatch(game.id)}>Chi tiết trận</Button>}>
           <div className="grid gap-3 md:grid-cols-2">
-            {game.sides.map(side => <Lineup key={side.side} side={side} first={firstMove && game.firstSide === side.side} hero={personal || ranked ? null : subject} sourceName={title} />)}
+            {game.sides.map(side => <Lineup key={side.side} side={side} first={firstMove && game.firstSide === side.side} badge={team && side.matchesSubject ? badge : undefined} hero={personal || ranked || team ? null : subject} sourceName={title} />)}
           </div>
         </StatisticsCard>)}
         <Pager page={data.page} pages={Math.ceil(data.total / data.pageSize)} go={change} />

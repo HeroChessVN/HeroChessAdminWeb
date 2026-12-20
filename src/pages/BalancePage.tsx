@@ -36,14 +36,16 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   const account = params.get('account');
   const report = params.get('report');
   const ranked = report === 'ranked' || report === 'first';
-  const subject = account || params.get('hero') || (ranked ? report : null);
+  const team = !account && !params.get('hero') && !ranked && section === 'teams'
+    ? params.get('faction') ? 'faction' : params.get('skill') ? 'skill' : undefined : undefined;
+  const subject = account || params.get('hero') || (ranked ? report : team ? params.get(team) : null);
   const resource = useResource<AdminBalanceAnalyticsDto | AdminBotAnalyticsDto | null>(signal =>
     !allowed || subject ? Promise.resolve(null) : api.get('/admin/analytics/' + (vsBot ? 'bot' : 'balance') +
       buildQuery({ ...periodQuery(period), mode: vsBot ? undefined : 'ranked' }), signal), [period, vsBot, allowed, subject]);
   const data = resource.data;
   useBalanceScroll(!subject && !resource.loading && !!data);
   if (!allowed) return <Card title="Tổng quan">Cần quyền thống kê để xem dữ liệu cân bằng.</Card>;
-  if (subject) return <HeroHistory key={(account ? 'player-' : 'hero-') + subject} subject={subject} personal={!!account} ranked={ranked && !account && !params.has('hero')} period={period} overview={overview} />;
+  if (subject) return <HeroHistory team={team} key={(team ?? (account ? 'player-' : 'hero-')) + subject} subject={subject} personal={!!account} ranked={ranked && !account && !params.has('hero')} period={period} overview={overview} />;
   return <div className="mx-auto max-w-7xl space-y-5">
     <StatisticsHeading icon={Scale} title={overview ? 'Cân bằng trò chơi' : 'Phân tích cân bằng'}
       description={vsBot ? 'Chỉ tính trận đấu với máy đã kết thúc.' : 'Chỉ tính trận xếp hạng đã kết thúc. Khoảng thời gian tính theo ngày tạo trận.'}>
@@ -181,14 +183,33 @@ function Heroes({ data }: { data: AdminBalanceAnalyticsDto }) {
 }
 
 function Teams({ data }: { data: AdminBalanceAnalyticsDto }) {
+  const [params] = useSearchParams();
+  const history = (key: 'faction' | 'skill', id: string, equipped = false) => {
+    const next = balanceParams(params, 'teams');
+    next.set(key, id);
+    if (equipped) next.set('usage', 'equipped');
+    return '?' + next;
+  };
+  function skillLink(id: string, equipped = false) {
+    const to = history('skill', id, equipped);
+    return { to, state: { previousHistory: { name: 'Phe và kỹ năng', steps: 1, visit: to } } };
+  }
   return <>
     <Card title="Kết quả theo phe" description="Mỗi đội hình được tính một lần cho từng phe có mặt. Hai bên có thể cùng dùng một phe.">
-      <OutcomeBars group="Phe" view="chart" rows={data.factions.map(f => ({ ...f, key: f.factionCode, label: matchLabel('faction', f.factionCode) }))} />
+      <OutcomeBars group="Phe" view="chart" rows={data.factions.map(f => ({ ...f, key: f.factionCode, href: history('faction', f.factionCode), label: matchLabel('faction', f.factionCode) }))} />
     </Card>
-    <Card title="Kỹ năng đội hình" description="So sánh số lượt trang bị với số lần người chơi thực sự kích hoạt.">
+    <Card title="Kỹ năng đội hình" description="Chọn tên kỹ năng để xem các trận đã kích hoạt. Chọn lượt trang bị để xem cả trận chưa dùng kỹ năng.">
       {!data.skills.length ? <p>Chưa ghi nhận kỹ năng.</p> : <div className="table-scroll"><table className="data-table">
         <thead><tr><th>Kỹ năng</th><th className="text-right">Lượt trang bị</th><th className="text-right">Lần kích hoạt</th></tr></thead>
-        <tbody>{data.skills.map(s => <tr key={s.skillId}><td>{s.skillName}</td><td className="text-right">{num(s.matches)}</td><td className="text-right">{num(s.uses)}</td></tr>)}</tbody>
+        <tbody>{data.skills.map(s => <tr key={s.skillId}>
+            <td><Link {...skillLink(s.skillId)} className="inline-flex items-center gap-2 font-bold text-gold-500 hover:underline">
+              {s.skillName}<ArrowRight size={15} aria-hidden />
+            </Link></td>
+            <td className="text-right"><Link {...skillLink(s.skillId, true)} aria-label={'Trận trang bị ' + s.skillName}
+              className="p-2 font-semibold text-gold-500 hover:underline">{num(s.matches)}</Link></td>
+            <td className="text-right"><Link {...skillLink(s.skillId)} aria-label={'Trận kích hoạt ' + s.skillName}
+              className="p-2 font-semibold text-gold-500 hover:underline">{num(s.uses)}</Link></td>
+          </tr>)}</tbody>
       </table></div>}
     </Card>
   </>;

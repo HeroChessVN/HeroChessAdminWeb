@@ -1,8 +1,11 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { formatNumber, formatPercent } from '../../lib/format';
 import { EmptyState } from '../ui/EmptyState';
 
 export interface OutcomeRow {
   key: string;
+  href?: string;
   label: string;
   wins: number;
   draws: number;
@@ -46,10 +49,13 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
       <ul className="space-y-3">{rows.map(row => {
         const counts = [row.wins, row.draws, row.losses];
         const total = counts.reduce((sum, count) => sum + count, 0);
-        return <li key={row.key}>
+        return <li key={row.key} className="relative">
           <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="font-medium">{row.label}</span>
-            <span className="text-xs tabular-nums text-ink-muted">{formatNumber(row.matches)} trận</span>
+            {row.href ? <Link to={row.href} state={{ previousHistory: { name: 'Phe và kỹ năng', steps: 1, visit: row.href } }}
+              className="inline-flex items-center gap-2 font-bold text-gold-500 after:absolute after:inset-0 hover:underline">
+              {row.label}<ArrowRight size={15} aria-hidden />
+            </Link> : <span className="font-medium">{row.label}</span>}
+            <span className="text-xs tabular-nums text-ink-muted">{formatNumber(row.matches)} {row.href ? 'đội hình' : 'trận'}</span>
           </div>
           <div className="flex h-3 overflow-hidden rounded-sm bg-panel-2" aria-hidden>
             {counts.map((count, index) => count > 0 && (
