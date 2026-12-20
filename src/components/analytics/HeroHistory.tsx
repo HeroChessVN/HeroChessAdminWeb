@@ -46,6 +46,11 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
     { key: 'draw', label: 'Hòa', icon: Equal, count: draws }
   ];
   const decided = wins + losses + draws;
+  const segments = [
+    { count: wins, label: 'Thắng', color: 'bg-[#168064]' },
+    { count: draws, label: 'Hòa', color: 'bg-[#aea79c]' },
+    { count: losses, label: 'Thua', color: 'bg-[#cd5943]' }
+  ];
   return <section aria-label="Thống kê theo bộ lọc" aria-live="polite" className="space-y-2">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       {cards.map(({ key, label, icon, count }) => (
@@ -62,6 +67,17 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
         <Metric icon={Percent} label="Tỷ lệ thắng" value={formatPercent(decided ? wins * 100 / decided : null)} />
       </div>
     </div>
+    {decided > 0 && <figure aria-label="Phân bố kết quả" className="rounded-xl border border-[#d1c5b3] bg-panel p-4">
+      <div className="flex h-4 overflow-hidden rounded-md bg-surface-2" aria-hidden>
+        {segments.map(({ count, label, color }) => <span key={label} className={color}
+          title={label + ' · ' + formatNumber(count) + ' trận'} style={{ width: count * 100 / decided + '%' }} />)}
+      </div>
+      <figcaption className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs tabular-nums text-ink-muted">
+        {segments.map(({ count, label, color }) => <span key={label} className="inline-flex items-center gap-1.5">
+          <i className={'size-2.5 rounded-sm ' + color} aria-hidden />{label} {formatPercent(count * 100 / decided)}
+        </span>)}
+      </figcaption>
+    </figure>}
     {total > decided && <p className="text-sm text-ink-muted">
       Có {formatNumber(total - decided)} trận có cả hai bên cùng khớp bộ lọc nên chưa xác định được bên để tính thắng thua.
       {' '}Tỷ lệ thắng tính trên {formatNumber(decided)} trận còn lại, kể cả trận hòa.

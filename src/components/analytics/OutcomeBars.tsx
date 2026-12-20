@@ -38,7 +38,7 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
     </div>
   );
 
-  const colors = ['bg-ok', 'bg-border-strong', 'bg-danger'];
+  const colors = ['bg-[#168064]', 'bg-[#aea79c]', 'bg-[#cd5943]'];
   return (
     <div className="space-y-4">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
@@ -55,9 +55,9 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
               className="inline-flex items-center gap-2 font-bold text-gold-500 after:absolute after:inset-0 hover:underline">
               {row.label}<ArrowRight size={15} aria-hidden />
             </Link> : <span className="font-medium">{row.label}</span>}
-            <span className="text-xs tabular-nums text-ink-muted">{formatNumber(row.matches)} {row.href ? 'đội hình' : 'trận'}</span>
+            <span className="text-xs tabular-nums text-ink-muted"><strong className="text-ink">{formatPercent(row.winRate)} thắng</strong> · {formatNumber(row.matches)} {row.href ? 'đội hình' : 'trận'}</span>
           </div>
-          <div className="flex h-3 overflow-hidden rounded-sm bg-panel-2" aria-hidden>
+          <div className="flex h-4 overflow-hidden rounded-md bg-surface-2" aria-hidden>
             {counts.map((count, index) => count > 0 && (
               <span key={labels[index]} className={colors[index]} style={{ width: `${count / total * 100}%` }} />
             ))}

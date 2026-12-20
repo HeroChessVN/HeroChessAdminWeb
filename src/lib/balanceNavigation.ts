@@ -5,10 +5,12 @@ import { useLocation, useOutletContext } from 'react-router-dom';
 export function balanceParams(source: URLSearchParams, section: string, period = source.get('period') || '30') {
   const query = new URLSearchParams({ period });
   if (section !== 'overview') query.set('section', section);
-  for (const key of ['class', 'sort', 'page', 'sample']) {
+  for (const key of ['class', 'sort', 'page', 'sample', 'view']) {
     const value = source.get(key);
     if (value && (key !== 'page' || period === (source.get('period') || '30'))) query.set(key, value);
   }
+  if (section === 'overview' && source.get('points') === 'all') query.set('points', 'all');
+  if (section === 'overview' && source.get('focusHero')) query.set('focusHero', source.get('focusHero')!);
   return query;
 }
 
@@ -22,10 +24,11 @@ export function useBalanceScroll(ready: boolean, visit = '') {
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
   params.delete('match');
+  params.delete('focusHero');
   if (!params.has('period')) params.set('period', '30');
   if (pathname === '/statistics' && !params.has('section')) params.set('section', 'heroes');
   if (pathname === '/' && !params.has('hero') && !params.has('account') && !params.has('report')) {
-    for (const key of ['class', 'sort', 'page', 'sample']) params.delete(key);
+    for (const key of ['class', 'sort', 'page', 'sample', 'view']) params.delete(key);
   }
   params.sort();
   const key = visit + ':' + pathname + '?' + params;
