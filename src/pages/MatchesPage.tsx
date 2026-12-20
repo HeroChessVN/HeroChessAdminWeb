@@ -56,7 +56,7 @@ export function MatchesPage() {
             Danh sách trận đấu
           </span>
         }
-        description={`${formatNumber(matches.total)} trận đấu`}
+        description={`${formatNumber(matches.total)} trận. Chọn “Chi tiết” để xem đội hình và từng nước đi. Nhãn “Cần kiểm tra” giúp bạn tìm các trận ngắn lặp lại giữa cùng hai người chơi.`}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={matches.reload}>
             Làm mới
@@ -137,9 +137,9 @@ export function MatchesPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Thời điểm</th>
+                    <th>Thời gian tạo trận</th>
                     <th>Chế độ</th>
-                    <th>Phe</th>
+                    <th>Hai bên thi đấu</th>
                     <th>Trạng thái</th>
                     <th className="text-right">Hành động</th>
                     <th className="text-right">Thao tác</th>
@@ -167,8 +167,8 @@ export function MatchesPage() {
                         {match.fairPlay && (
                           <div className="mt-2 space-y-1 text-xs">
                             <Badge tone="warn">Cần kiểm tra</Badge>
-                            <p>{match.fairPlay.winnerId ? 'Cùng người thắng' : 'Cùng cặp hòa'} 3 trận trong 24 giờ.</p>
-                            <p>Mỗi trận tối đa 6 hành động. Trận này có {formatNumber(match.fairPlay.countedActions)}.</p>
+                            <p>{match.fairPlay.winnerId ? 'Cùng một người thắng cả' : 'Hai người chơi hòa cả'} 3 trận trong 24 giờ.</p>
+                            <p>Mỗi trận có tối đa 6 hành động. Trận đang xem có {formatNumber(match.fairPlay.countedActions)}.</p>
                             <div className="flex gap-3">
                               {match.fairPlay.previousMatchIds.map((id, index) => (
                                 <button key={id} type="button" className="underline text-gold-500"

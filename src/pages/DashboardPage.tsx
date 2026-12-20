@@ -22,9 +22,9 @@ const metrics = [
   { key: 'bought', group: 'shop',
     title: 'Tướng được mua nhiều nhất', icon: ShoppingBag, unit: 'lượt mua', note: 'Số giao dịch mua tướng thành công.' },
   { key: 'picks', group: 'hero',
-    title: 'Tướng được dùng nhiều nhất', icon: Swords, unit: 'lượt chọn', note: 'Mỗi đội người chơi chỉ tính một lượt cho mỗi tướng trong một trận hoàn tất.' },
+    title: 'Tướng được dùng nhiều nhất', icon: Swords, unit: 'lượt chọn', note: 'Trong mỗi trận đã kết thúc, mỗi đội hình chỉ tính một lượt cho từng tướng có mặt.' },
   { key: 'online', group: 'player',
-    title: 'Phiên trực tuyến dài nhất', icon: Clock, unit: '', note: 'Phiên kết nối liên tục dài nhất của mỗi người chơi, tính theo lúc ngắt kết nối. Chỉ có dữ liệu từ khi bắt đầu ghi phiên.' },
+    title: 'Phiên trực tuyến dài nhất', icon: Clock, unit: '', note: 'Thời gian chơi liên tục dài nhất tính từ lúc kết nối đến lúc ngắt kết nối. Chỉ tính những lần kết nối kết thúc trong kỳ.' },
   { key: 'wins', group: 'player',
     title: 'Người chơi thắng nhiều nhất', icon: Trophy, unit: 'trận thắng', note: 'Số trận thắng ở tất cả chế độ, kể cả khi đấu với máy.' },
   { key: 'heroWins', group: 'hero',
@@ -55,8 +55,8 @@ type Group = keyof typeof groups;
 const groupKeys = Object.keys(groups) as Group[];
 const ratios: Record<string, string> = {
   wins: 'Tỷ lệ thắng', heroWins: 'Tỷ lệ thắng', heroLosses: 'Tỷ lệ thua',
-  picks: 'Tỷ lệ chọn', leastPicks: 'Tỷ lệ chọn', bought: 'Tỷ trọng lượt mua', revenue: 'Tỷ trọng xu',
-  played: 'Tỷ trọng lượt tham gia', logins: 'Tỷ trọng đăng nhập'
+  picks: 'Tỷ lệ chọn', leastPicks: 'Tỷ lệ chọn', bought: 'Tỷ lệ trên tổng lượt mua', revenue: 'Tỷ trọng xu',
+  played: 'Tỷ lệ trên tổng lượt tham gia', logins: 'Tỷ lệ trên tổng lượt đăng nhập'
 };
 
 function LeaderName({ row }: { row: Leader }) {
@@ -229,8 +229,8 @@ function Overview() {
     {telemetry.error ? <ErrorState error={telemetry.error} onRetry={telemetry.reload} /> :
       telemetry.loading ? <Skeleton className="h-36 w-full" /> : data.length > 0 && <Telemetry data={data} to={activity} />}
     <section className="space-y-4">
-      <h2 className="text-xl font-bold">Phân loại mục nổi bật</h2>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Phân loại mục nổi bật">
+      <h2 className="text-xl font-bold">Xem thống kê theo nhóm</h2>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Xem thống kê theo nhóm">
         {(['all', ...groupKeys] as const).map(key => {
           const { icon: Icon, label } = key === 'all' ? { icon: LayoutGrid, label: 'Tất cả' } : groups[key];
           return <button key={key} aria-pressed={group === key} onClick={() => setParams({ period, group: key })}
@@ -263,7 +263,7 @@ function Overview() {
     <div className={daily.length && summary.length ? "grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "grid"}>
       {daily.length > 0 && <ActivityTrend data={daily} to={activity} />}
       {summary.length > 0 && <section className="min-w-0 rounded-2xl border border-[#d1c5b3] bg-panel p-5">
-        <h2 className="mb-4 text-lg font-bold">Tóm tắt biến động theo nhóm</h2>
+        <h2 className="mb-4 text-lg font-bold">Thay đổi của từng nhóm so với kỳ trước</h2>
         <div className="table-scroll"><table className="data-table">
           <thead><tr><th>Đối tượng</th><th>Nhóm</th><th>Biến động</th></tr></thead>
           <tbody>{summary.map(({ row, item, change, isLoss }) => (

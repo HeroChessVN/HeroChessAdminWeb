@@ -47,7 +47,7 @@ export function CommerceStatisticsPage() {
               : !gifts.error && (gifts.data?.items.length ? <ul className="divide-y divide-border">
                 {gifts.data.items.map(row => <li key={row.id} className="flex min-h-16 flex-wrap items-center justify-between gap-3 py-3 text-sm">
                   <span className="break-all font-mono">{row.code}</span>
-                  <span className="rounded-lg bg-surface-2 px-2 py-1 font-semibold tabular-nums text-gold-500">{formatNumber(row.redemptionCount)} lượt quy đổi</span>
+                  <span className="rounded-lg bg-surface-2 px-2 py-1 font-semibold tabular-nums text-gold-500">{formatNumber(row.redemptionCount)} lượt nhận quà</span>
                 </li>)}
               </ul> : <p className="text-sm text-ink-muted">Chưa có mã quà tặng.</p>)}
         </StatisticsCard>}

@@ -67,10 +67,10 @@ export function AppLayout() {
 function titleFor(pathname: string): string {
   if (pathname.startsWith('/heroes')) return 'Quản lý tướng';
   if (pathname.startsWith('/skills')) return 'Thông số kỹ năng';
-  if (pathname.startsWith('/shop')) return 'Quản lý Cửa hàng';
-  if (pathname.startsWith('/players')) return 'Quản lý Người chơi';
+  if (pathname.startsWith('/shop')) return 'Quản lý cửa hàng';
+  if (pathname.startsWith('/players')) return 'Quản lý người chơi';
   if (pathname.startsWith('/gift-codes')) return 'Quản lý mã quà tặng';
-  if (pathname.startsWith('/matches')) return 'Trình xem Trận đấu';
+  if (pathname.startsWith('/matches')) return 'Lịch sử trận đấu';
   if (pathname.startsWith('/statistics')) return 'Thống kê';
   if (pathname.startsWith('/admin')) return 'Tài khoản quản trị';
   if (pathname.startsWith('/game-releases')) return 'Phiên bản luật';

@@ -66,7 +66,7 @@ export function AuditPage() {
             Nhật ký thao tác quản trị
           </span>
         }
-        description="Tra cứu người thực hiện, đối tượng và nội dung thay đổi."
+        description="Chọn nhóm thao tác hoặc khoảng ngày rồi bấm “Áp dụng bộ lọc”. Mở “Xem chi tiết” để biết ai đã sửa, lý do và nội dung trước và sau khi sửa."
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={audit.reload}>
             Làm mới
@@ -115,12 +115,12 @@ export function AuditPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="audit-entity-type">
-              Loại đối tượng
+              Loại mục đã thay đổi
             </label>
             <input
               id="audit-entity-type"
               className="input font-mono text-xs"
-              placeholder="Chọn hoặc nhập mã đối tượng"
+              placeholder="Chọn loại mục hoặc nhập mã loại"
               list="audit-entities"
               value={filters.entityType}
               onChange={event => setFilters(current => ({ ...current, entityType: event.target.value }))}
@@ -131,24 +131,24 @@ export function AuditPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="audit-entity-id">
-              Mã đối tượng
+              Mã mục đã thay đổi
             </label>
             <input
               id="audit-entity-id"
               className="input font-mono text-xs"
-              placeholder="uuid"
+              placeholder="Dán mã đầy đủ, không dùng mã rút gọn"
               value={filters.entityId}
               onChange={event => setFilters(current => ({ ...current, entityId: event.target.value }))}
             />
           </div>
           <div>
             <label className="field-label" htmlFor="audit-actor">
-              Mã người thực hiện
+              Mã tài khoản quản trị đã thao tác
             </label>
             <input
               id="audit-actor"
               className="input font-mono text-xs"
-              placeholder="uuid"
+              placeholder="Dán mã đầy đủ, không dùng mã rút gọn"
               value={filters.actorUserId}
               onChange={event => setFilters(current => ({ ...current, actorUserId: event.target.value }))}
             />
@@ -209,7 +209,7 @@ export function AuditPage() {
                     <th scope="col">Thời điểm</th>
                     <th scope="col">Người thực hiện</th>
                     <th scope="col">Thao tác</th>
-                    <th scope="col">Đối tượng</th>
+                    <th scope="col">Mục đã thay đổi</th>
                     <th scope="col">Nội dung thay đổi</th>
                     <th scope="col" className="text-right">Chi tiết</th>
                   </tr>
@@ -306,13 +306,13 @@ export function AuditPage() {
                     </tbody>
                   </table>
                 </div>
-              ) : <p className="text-sm text-ink-muted">Không có giá trị trước và sau để đối chiếu.</p>}
+              ) : <p className="text-sm text-ink-muted">Thao tác này không ghi lại giá trị trước và sau khi thay đổi.</p>}
             </section>
             <details className="rounded-lg border border-border p-3">
-              <summary className="cursor-pointer font-medium">Dữ liệu kỹ thuật</summary>
+              <summary className="cursor-pointer font-medium">Dữ liệu gốc để kiểm tra lỗi</summary>
               <dl className="my-3 grid gap-2 text-xs">
                 <div><dt className="field-label">Mã thao tác</dt><dd className="break-all font-mono">{selected.action}</dd></div>
-                <div><dt className="field-label">Mã loại đối tượng</dt><dd className="break-all font-mono">{selected.entityType}</dd></div>
+                <div><dt className="field-label">Mã loại mục</dt><dd className="break-all font-mono">{selected.entityType}</dd></div>
               </dl>
               <div className="grid gap-2">
                 <JsonViewer value={selected.beforeData} label="Dữ liệu trước thay đổi" defaultOpen={false} />

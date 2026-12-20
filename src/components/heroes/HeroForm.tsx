@@ -95,7 +95,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
   const validate = (): boolean => {
     const next: Partial<Record<keyof FormState, string>> = {};
     const name = form.name.trim();
-    if (!name) next.name = 'Bắt buộc có tên hiển thị.';
+    if (!name) next.name = 'Nhập tên hiển thị của tướng.';
     else if (name.length > 120) next.name = 'Tối đa 120 ký tự.';
 
     const code = form.code.trim();
@@ -107,7 +107,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
       next.setupPoints = 'Chỉ quân Tướng được phép có 0 điểm đội hình. Các loại quân khác cần ít nhất 1 điểm.';
     if (form.classCode !== 'SOLDIER' && !form.characterId) next.characterId = 'Hãy chọn nhân vật lịch sử.';
     if (maximumSp === undefined) next.setupPoints = 'Chưa tải được giới hạn điểm đội hình. Hãy tải lại dữ liệu biểu mẫu.';
-    else if (Number(points) > maximumSp) next.setupPoints = `Tối đa ${formatNumber(maximumSp)} điểm đội hình theo cấu hình hiện hành.`;
+    else if (Number(points) > maximumSp) next.setupPoints = `Tối đa ${formatNumber(maximumSp)} điểm đội hình theo luật đang áp dụng.`;
     if (form.reason.trim().length === 0) next.reason = 'Bắt buộc có lý do.';
     if (form.reason.trim().length > 500) next.reason = 'Tối đa 500 ký tự.';
 
@@ -193,20 +193,20 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
         </Field>
 
         {!!options.error && <ErrorState error={options.error} onRetry={options.reload} />}
-        <Field label="Nhân vật lịch sử" required={form.classCode !== 'SOLDIER'} error={errors.characterId} hint="Các biến thể của cùng một nhân vật phải dùng chung nhân vật lịch sử; không được xếp cùng đội hình.">
+        <Field label="Nhân vật lịch sử" required={form.classCode !== 'SOLDIER'} error={errors.characterId} hint="Nếu tạo nhiều phiên bản của cùng một nhân vật, hãy chọn cùng tên nhân vật lịch sử. Người chơi không thể xếp các phiên bản đó vào cùng đội hình.">
           {props => <select {...props} className="input" value={form.characterId} disabled={options.loading || !!hero?.characterId} onChange={e => set('characterId', e.target.value)}>
             <option value="">{options.loading ? 'Đang tải…' : 'Chọn nhân vật (Tốt có thể để trống)'}</option>
             {options.data?.characters.map(c => <option key={c.id} value={c.id}>{c.name} · {c.code}</option>)}
           </select>}
         </Field>
-        <Field label="Loại quân" required error={errors.classCode} hint={hero ? 'Loại quân cố định sau khi tạo.' : 'Chọn đúng vai trò của biến thể tướng.'}>
+        <Field label="Loại quân" required error={errors.classCode} hint={hero ? 'Sau khi tạo tướng, bạn không thể đổi loại quân.' : 'Chọn đúng vai trò của biến thể tướng.'}>
           {props => <select {...props} className="input" value={form.classCode} disabled={!!hero} onChange={e => {
             const classCode = e.target.value;
             setForm(current => ({ ...current, classCode, traitId: '', setupPoints: null, characterId: classCode === 'SOLDIER' ? '' : current.characterId }));
           }}>{classes.map(c => <option key={c.code} value={c.code}>{c.nameVi}</option>)}</select>}
         </Field>
         {!!catalog.error && <ErrorState error={catalog.error} onRetry={catalog.reload} />}
-        <Field label="Nội tại tướng" hint="Chỉ hiện nội tại cùng hệ chưa được gán và nội tại đang dùng. Chọn Không có để gỡ.">
+        <Field label="Nội tại tướng" hint="Danh sách gồm nội tại đang dùng và các nội tại còn trống của cùng loại quân. Chọn “Không có” để gỡ nội tại.">
           {props => <select {...props} className="input" disabled={!catalog.data} value={form.traitId} onChange={e => setForm({ ...form, traitId: e.target.value, setupPoints: null })}>
             <option value="">Không có</option>
             {traits?.map(t => <option key={t.id} value={t.id}>{t.name} · {t.code}</option>)}
@@ -216,15 +216,15 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           <span>Theo công thức · {formatNumber(automatic)} điểm đội hình</span>
           {Number(points) !== automatic && <Button type="button" variant="secondary" onClick={() => set('setupPoints', null)}>Dùng mức tự động</Button>}
         </div>}
-        <Field label="Điểm đội hình" required error={errors.setupPoints} hint={`Tối đa ${formatNumber(maximumSp)} điểm đội hình. Đổi hệ hoặc nội tại sẽ tính lại điểm đội hình. Có thể nhập mức khác và ghi lý do. Nhập danh mục vào bản nháp và phát hành để áp dụng cho trận mới.`}>
+        <Field label="Điểm đội hình" required error={errors.setupPoints} hint={`Tối đa ${formatNumber(maximumSp)} điểm đội hình. Đổi loại quân hoặc nội tại sẽ tính lại điểm đội hình. Có thể nhập mức khác và ghi lý do. Sao chép danh mục vào bản nháp ở trang Phiên bản luật rồi phát hành để áp dụng cho trận mới.`}>
           {props => <input {...props} type="number" min={form.classCode === 'GENERAL' ? 0 : 1} max={maximumSp} step="1" className="input tabular-nums" value={points} onChange={e => set('setupPoints', e.target.value)} />}
         </Field>
         {hero && Number(points) !== hero.setupPoints && <p role="status" className="rounded border border-gold-600/40 p-3 text-sm text-gold-400">Điểm đội hình: {formatNumber(hero.setupPoints)} → {formatCoin(points)}. Người chơi có thể cần sắp xếp lại đội hình.</p>}
-        <Field label="Giá xu" required error={errors.coinPrice} hint="Số nguyên. Giá được sửa ở màn Cửa hàng sau khi tạo.">
+        <Field label="Giá bán (xu)" required error={errors.coinPrice} hint="Nhập số xu nguyên. Sau khi tạo tướng, bạn có thể đổi giá ở trang Cửa hàng.">
           {props => <IntegerInput {...props} className="input tabular-nums" value={form.coinPrice} readOnly={Boolean(hero)} disabled={Boolean(hero)} onValueChange={nextValue => set('coinPrice', nextValue)} />}
         </Field>
 
-        <p className="text-xs text-ink-muted">Chưa có mô hình? Tắt tướng để lưu bản nháp chỉ hiện trên trang quản trị. Khi đã có mô hình, bật tướng, nhập danh mục vào bản nháp luật và phát hành để người chơi sử dụng.</p>
+        <p className="text-xs text-ink-muted">Nếu chưa có mô hình, hãy tắt tướng trước khi lưu. Khi có mô hình, bật tướng, sao chép danh mục vào bản nháp luật rồi phát hành để người chơi sử dụng.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={form.isEnabled} onChange={event => set('isEnabled', event.target.checked)} />
@@ -232,7 +232,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           </label>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={form.isInShop} onChange={event => set('isInShop', event.target.checked)} />
-            Niêm yết trong cửa hàng
+            Hiển thị trong cửa hàng
           </label>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={form.isStarter} onChange={event => set('isStarter', event.target.checked)} />
@@ -240,7 +240,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           </label>
         </div>
 
-        <Field label="Mã tài nguyên / mô hình" hint="Chọn mô hình đã đóng gói trong Unity. Tướng mới mặc định chưa khả dụng. Mô hình phải có trong bản Unity và danh sách mô hình của hệ thống trước khi kích hoạt.">
+        <Field label="Mã mô hình tướng" hint="Chọn mô hình đã có trong bản trò chơi và danh sách mô hình của hệ thống. Nếu chưa có mô hình, bỏ chọn “Cho phép sử dụng trong đội hình” để lưu.">
           {props => <input {...props} list="hero-model-keys" className="input font-mono" value={form.assetKey} onChange={event => set('assetKey', event.target.value)} />}
         </Field>
 

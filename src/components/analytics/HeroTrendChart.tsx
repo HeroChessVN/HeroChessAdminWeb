@@ -30,12 +30,12 @@ export function HeroTrendChart({ rows, period, range, usage }: {
   const active = hover !== null && hover <= last ? hover : points.reduce((index, p, i) => p.lineups || p.matches ? i : index, -1);
   const current = points[active];
   return <StatisticsCard title={winLabel + ' và ' + usageLabel.toLowerCase() + ' theo thời gian'}
-    description={showMatches ? 'Tính theo ngày tạo trận (giờ Việt Nam) trên tất cả các trang khớp bộ lọc.' :
-      'Trận xếp hạng theo ngày tạo trận, giờ Việt Nam. Số liệu tính trên tất cả các trang khớp bộ lọc.'}>
+    description={showMatches ? 'Biểu đồ tính tất cả trận phù hợp với bộ lọc, kể cả các trang khác. Ngày tính theo giờ tạo trận tại Việt Nam.' :
+      'Biểu đồ tính tất cả trận xếp hạng phù hợp với bộ lọc, kể cả các trang khác. Ngày tính theo giờ tạo trận tại Việt Nam.'}>
     {!current ? <p className="text-sm text-ink-muted">{showMatches ? 'Chưa có trận đấu khớp bộ lọc.' : 'Chưa có đội hình phù hợp để tính tỷ lệ.'}</p> : <>
       <p className="mb-3 text-sm text-ink-muted">Di chuột, chạm hoặc dùng phím mũi tên để xem từng mốc.{' '}
-        {ranked ? 'Trục trái tính tỷ lệ thắng trên các trận có hai người chơi, biết bên đi trước và có kết quả, kể cả trận hòa. Trục phải tính tất cả trận khớp bộ lọc.' :
-          showMatches ? 'Trục trái là tỷ lệ thắng, trục phải là số trận. Khi không có trận xác định kết quả, tỷ lệ thắng để trống.' :
+        {ranked ? 'Trục trái cho biết tỷ lệ thắng của bên đi trước. Chỉ tính trận giữa hai người xác định được bên đi trước và kết quả, kể cả trận hòa. Trục phải cho biết tổng số trận theo bộ lọc.' :
+          showMatches ? 'Trục trái là tỷ lệ thắng, trục phải là số trận. Khi không có trận đã có kết quả, tỷ lệ thắng để trống.' :
           'Đường ngắt khi không đủ dữ liệu. ' + usageLabel + ' = ' + description.toLowerCase() + ' / tổng số đội hình khớp bộ lọc.'}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-4 text-sm font-semibold">
@@ -54,7 +54,7 @@ export function HeroTrendChart({ rows, period, range, usage }: {
           {series.map(s => <span key={s.key} style={{ color: s.color }}>
             <strong>{s.label} {s.key === 'matches' ? formatNumber(current.matches) : formatPercent(current[s.key])}</strong>
             <span className="block text-xs text-ink-muted">{s.key === 'win'
-              ? formatNumber(current.wins) + ' thắng / ' + formatNumber(current.decided) + (ranked ? ' trận đủ dữ liệu' : ' trận xác định kết quả')
+              ? formatNumber(current.wins) + ' thắng / ' + formatNumber(current.decided) + (ranked ? ' trận đủ dữ liệu' : ' trận đã có kết quả')
               : s.key === 'matches' ? 'trận đã kết thúc' : formatNumber(current.picks) + (usage ? ' / ' : ' lượt chọn / ') + formatNumber(current.lineups) + ' đội hình'}</span>
           </span>)}
         </figcaption>

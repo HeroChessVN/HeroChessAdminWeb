@@ -37,7 +37,7 @@ const charts = {
   duration: { icon: Clock, title: 'Thời lượng chơi', unit: 'phút mỗi phiên', value: (d: Day) => d.sessions ? d.seconds / d.sessions / 60 : null,
     description: 'Thời lượng trung bình của các phiên kết thúc trong ngày. Dấu gạch ngang nghĩa là chưa ghi nhận phiên.' },
   retention: { icon: BadgeCheck, title: 'Tỷ lệ quay lại sau 7 ngày', unit: '', value: (d: Day) => d.eligible ? d.returned * 100 / d.eligible : null,
-    description: 'Trong số tài khoản đăng ký đúng 7 ngày trước, tỷ lệ có hoạt động trong ngày đã chọn. Dấu gạch ngang nghĩa là không có tài khoản đủ điều kiện.' }
+    description: 'Trong số tài khoản đăng ký đúng 7 ngày trước, tỷ lệ có hoạt động trong ngày đã chọn. Dấu gạch ngang nghĩa là không có tài khoản đăng ký đúng 7 ngày trước.' }
 } as const;
 type Indicator = keyof typeof charts;
 type RosterKind = Exclude<Indicator, 'matches'>;
@@ -112,7 +112,7 @@ export function DailyBreakdown({ indicator, data, days, loading, error, reload }
         </StatisticsCard>
         {indicator === 'matches' ? (hasPermission(permissions, PERMISSION_ANALYTICS)
           ? <CompletedGames key={selected.day} day={selected} />
-          : <p className="text-sm text-ink-muted">Bạn cần quyền thống kê trận đấu để xem từng trận.</p>)
+          : <p className="text-sm text-ink-muted">Bạn cần quyền Thống kê để xem từng trận đấu.</p>)
           : hasPermission(permissions, PERMISSION_PLAYER)
           ? <Roster key={indicator + selected.day} day={selected} indicator={indicator} />
           : <p className="text-sm text-ink-muted">Bạn cần quyền xem người chơi để mở danh sách tài khoản.</p>}
@@ -179,7 +179,7 @@ function Roster({ day, indicator }: { day: Day; indicator: RosterKind }) {
             <td><span className="flex items-center justify-end gap-3">{formatDateTime(row.lastActivity).split(' ')[0]}<ArrowRight size={16} className="text-gold-500" /></span></td>
           </tr>)}</tbody>
         </table></div>
-        <p className="my-3 text-xs text-ink-muted">Thời lượng là tổng thời gian của các phiên kết thúc trong ngày. Dấu gạch ngang nghĩa là chưa ghi nhận phiên.</p>
+        <p className="my-3 text-xs text-ink-muted">Thời lượng là tổng thời gian chơi của những lần kết nối kết thúc trong ngày. Dấu gạch ngang nghĩa là chưa ghi nhận phiên.</p>
         <Pager page={page} pages={Math.ceil(total / 10)} go={setPage} />
       </>}
     {profile && <PlayerDetailDrawer playerId={profile} writable={false} onClose={() => setProfile(null)} onChanged={result.reload} />}

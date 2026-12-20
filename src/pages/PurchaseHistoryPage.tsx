@@ -42,10 +42,10 @@ export function PurchaseHistoryPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Thời điểm</th>
+                    <th>Thời gian mua</th>
                     <th>Người chơi</th>
                     <th>Tướng</th>
-                    <th className="text-right">Số tiền</th>
+                    <th className="text-right">Số xu đã trả</th>
                   </tr>
                 </thead>
                 <tbody>

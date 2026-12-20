@@ -118,7 +118,7 @@ export function GiftCodesPage() {
             Danh sách mã quà tặng
           </span>
         }
-        description={`${formatNumber(codes.total)} mã · để trống mã khi tạo để hệ thống tự sinh mã 12 ký tự.`}
+        description={`${formatNumber(codes.total)} mã. Bấm “Lịch sử” để xem ai đã nhận quà. Khi tạo mã mới, để trống ô mã để hệ thống tạo mã gồm 12 ký tự.`}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={codes.reload}>
@@ -181,7 +181,7 @@ export function GiftCodesPage() {
                 setApplied(emptyFilters);
               }}
             >
-              Xoá
+              Xóa bộ lọc
             </Button>
           </div>
         </form>
@@ -210,7 +210,7 @@ export function GiftCodesPage() {
                   <tr>
                     <th>Mã</th>
                     <th>Phần thưởng</th>
-                    <th className="text-right">Lượt quy đổi</th>
+                    <th className="text-right">Lượt nhận quà</th>
                     <th>Người nhận / Cách dùng</th>
                     <th>Hạn dùng</th>
                     <th>Trạng thái</th>
@@ -227,7 +227,7 @@ export function GiftCodesPage() {
                       <td className="text-right tabular-nums text-ink">
                         {formatNumber(code.redemptionCount)}/{code.maxRedemptions === null ? '∞' : formatNumber(code.maxRedemptions)}
                       </td>
-                      <td className="text-sm text-ink-muted"><p>{code.audience === 'selected' ? `${code.recipients?.length ?? 0} tài khoản chỉ định` : 'Tất cả người chơi'}</p><small>{code.usageMode === 'single_use' ? 'Một lần toàn máy chủ' : 'Một lần/tài khoản'}</small></td>
+                      <td className="text-sm text-ink-muted"><p>{code.audience === 'selected' ? `${code.recipients?.length ?? 0} tài khoản được chọn` : 'Tất cả người chơi'}</p><small>{code.usageMode === 'single_use' ? 'Chỉ một tài khoản được nhận' : 'Mỗi tài khoản một lần'}</small></td>
                       <td className="whitespace-nowrap text-ink-muted">
                         {code.expiresAt ? formatDateTime(code.expiresAt) : 'Không hết hạn'}
                       </td>
@@ -287,7 +287,7 @@ export function GiftCodesPage() {
       <ConfirmDialog
         open={toggling !== null}
         title={toggling?.isActive ? `Ngừng sử dụng mã quà tặng ${toggling?.code ?? ''}` : `Kích hoạt mã quà tặng ${toggling?.code ?? ''}`}
-        description={toggling?.isActive ? "Người chơi không thể quy đổi mã sau khi ngừng sử dụng." : "Người chơi có thể quy đổi mã khi đã đến ngày hiệu lực, mã chưa hết hạn và còn lượt."}
+        description={toggling?.isActive ? "Sau khi bạn tắt mã, người chơi không thể dùng mã này để nhận quà." : "Người chơi có thể nhận quà nếu mã đã đến ngày bắt đầu, chưa hết hạn và còn lượt nhận."}
         confirmLabel={toggling?.isActive ? 'Ngừng sử dụng mã quà tặng' : 'Kích hoạt mã quà tặng'}
         tone={toggling?.isActive ? 'danger' : 'primary'}
         loading={busy}
@@ -302,14 +302,14 @@ export function GiftCodesPage() {
           className="input min-h-20"
           value={reason}
           onChange={event => setReason(event.target.value)}
-          placeholder="Ví dụ: dừng phát do lỗi cấu hình phần thưởng"
+          placeholder="Ví dụ: tạm dừng vì nhập sai số xu thưởng"
         />
       </ConfirmDialog>
 
       <ConfirmDialog
         open={editingLimits !== null}
         title={`Hạn dùng — ${editingLimits?.code ?? ''}`}
-        description="Có thể sửa hạn dùng và giới hạn tổng. Quà và đối tượng nhận giữ nguyên để bảo toàn lịch sử."
+        description="Bạn có thể sửa hạn dùng và tổng số lượt nhận. Phần thưởng và danh sách người được nhận sẽ giữ nguyên."
         confirmLabel="Lưu"
         tone="primary"
         loading={busy}
@@ -317,8 +317,8 @@ export function GiftCodesPage() {
         onConfirm={saveLimits}
       >
         <div className="space-y-3">
-          <p className="text-sm text-ink-muted">{editingLimits?.usageMode === 'single_use' ? 'Một lượt thành công duy nhất toàn máy chủ.' : 'Mỗi tài khoản nhận tối đa một lần.'}</p>
-          {editingLimits?.usageMode !== 'single_use' && <Field label="Tổng lượt nhận tối đa" hint="Để trống = không giới hạn.">
+          <p className="text-sm text-ink-muted">{editingLimits?.usageMode === 'single_use' ? 'Mã hết lượt ngay khi một tài khoản nhận quà thành công.' : 'Mỗi tài khoản nhận tối đa một lần.'}</p>
+          {editingLimits?.usageMode !== 'single_use' && <Field label="Tổng lượt nhận tối đa" hint="Để trống nếu không giới hạn số lượt nhận.">
             {p => <IntegerInput {...p} className="input" value={maxRedemptions} onValueChange={nextValue => setMaxRedemptions(nextValue)} />}</Field>}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editNoExpiry} onChange={e => setEditNoExpiry(e.target.checked)} />Không hết hạn</label>
           {!editNoExpiry && <Field label="Hết hạn" required>{p => <input {...p} type="datetime-local" className="input" value={editExpiresAt} onChange={e => setEditExpiresAt(e.target.value)} />}</Field>}
@@ -358,7 +358,7 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       const rewardHeroIds = includeHeroes ? heroIds : [];
       if (!coinAmount && !rewardHeroIds.length) throw new Error('Hãy chọn xu hoặc ít nhất một tướng.');
       const maxRedemptions = usageMode === 'single_use' ? 1 : optionalLimit(limit);
-      if (code.trim() && !/^[A-Z0-9_-]{3,64}$/i.test(code.trim())) throw new Error('Mã cần 3–64 chữ, số, dấu - hoặc _.');
+      if (code.trim() && !/^[A-Z0-9_-]{3,64}$/i.test(code.trim())) throw new Error('Nhập từ 3 đến 64 ký tự. Chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.');
 
       if (audience === 'selected' && recipients.length === 0) throw new Error('Hãy chọn ít nhất một người nhận.');
       const start = startsAt ? new Date(startsAt).toISOString() : null;
@@ -379,7 +379,7 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     finally { setSaving(false); }
   };
   const close = () => { if (!saving) onClose(); };
-  return <Drawer open title="Tạo mã quà tặng" subtitle="Chọn quà và đối tượng nhận. Mã chỉ bị tiêu khi trao quà thành công." onClose={close}
+  return <Drawer open title="Tạo mã quà tặng" subtitle="Chọn quà và người nhận, sau đó đặt giới hạn và thời gian sử dụng. Mã chỉ mất một lượt khi người chơi nhận được quà." onClose={close}
     footer={<div className="flex justify-end gap-2"><Button variant="ghost" disabled={saving} onClick={close}>Hủy</Button>
       <Button variant="primary" loading={saving} onClick={() => submit()}>Tạo mã</Button></div>}>
     <form className="space-y-6" onSubmit={submit}>
@@ -396,7 +396,7 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
               <input type="checkbox" checked={heroIds.includes(h.id)} disabled={!heroIds.includes(h.id) && heroIds.length >= 50} onChange={() => setHeroIds(ids => ids.includes(h.id) ? ids.filter(id => id !== h.id) : [...ids, h.id])} />
               <span>{h.name}<small className="block text-ink-muted">{classLabel(h.classCode)} · {h.code}</small></span></label>)}{!visibleHeroes.length && <p className="text-sm text-ink-muted">Không tìm thấy tướng.</p>}</div>}
         </div>}
-        <p className="text-xs text-ink-muted">Nếu không còn quà nào nhận được, mã không bị tiêu. Có thể kết hợp xu và nhiều tướng trong cùng mã.</p>
+        <p className="text-xs text-ink-muted">Có thể tặng xu và nhiều tướng trong cùng một mã. Nếu người chơi đã có tất cả tướng được tặng và mã không tặng xu, họ không mất lượt nhận.</p>
       </section>
       <section className="space-y-3"><h3 className="font-semibold text-ink">2. Ai được nhận?</h3>
         <div className="grid gap-2 sm:grid-cols-2">{(['all', 'selected'] as const).map(v =>
@@ -408,22 +408,22 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       <section className="space-y-3"><h3 className="font-semibold text-ink">3. Giới hạn sử dụng</h3>
         {(['per_player', 'single_use'] as const).map(v => <label key={v} className="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-3 text-sm">
           <input type="radio" name="usage-mode" value={v} checked={usageMode === v} onChange={() => setUsageMode(v)} />
-          <span>{v === 'per_player' ? 'Mỗi tài khoản nhận một lần' : 'Cả máy chủ nhận một lần duy nhất'}
-            <small className="mt-1 block text-ink-muted">{v === 'per_player' ? 'Mỗi người hợp lệ đều có thể nhận quà một lần.' : 'Người hợp lệ nhận thành công đầu tiên sẽ dùng hết mã.'}</small></span></label>)}
-        {usageMode === 'per_player' && <Field label="Tổng lượt nhận tối đa" hint="Không bắt buộc. Để trống là không giới hạn tổng lượt.">
+          <span>{v === 'per_player' ? 'Mỗi tài khoản nhận một lần' : 'Chỉ một tài khoản được nhận'}
+            <small className="mt-1 block text-ink-muted">{v === 'per_player' ? 'Mỗi tài khoản đủ điều kiện có thể nhận quà một lần khi mã còn lượt.' : 'Ngay khi một tài khoản nhận quà thành công, mọi tài khoản khác đều không thể dùng mã này.'}</small></span></label>)}
+        {usageMode === 'per_player' && <Field label="Tổng lượt nhận tối đa" hint="Tổng số lượt nhận của tất cả tài khoản cộng lại. Để trống nếu không giới hạn.">
           {p => <IntegerInput {...p} placeholder="Không giới hạn" className="input" value={limit} onValueChange={nextValue => setLimit(nextValue)} />}</Field>}
       </section>
       <section className="space-y-3"><h3 className="font-semibold text-ink">4. Mã và thời gian</h3>
-        <Field label="Mã quà tặng" hint="Để trống để tự sinh mã. Không phân biệt hoa thường.">{p => <input {...p} className="input font-mono" maxLength={64} placeholder="VD: HEROCHESSWELCOME" value={code} onChange={e => setCode(e.target.value.toUpperCase())} />}</Field>
-        <Field label="Bắt đầu" hint="Để trống để dùng ngay. Thời gian theo máy của bạn.">{p => <input {...p} type="datetime-local" className="input" value={startsAt} onChange={e => setStartsAt(e.target.value)} />}</Field>
+        <Field label="Mã quà tặng" hint="Để trống để hệ thống tự tạo mã. Chữ hoa và chữ thường được xem là giống nhau.">{p => <input {...p} className="input font-mono" maxLength={64} placeholder="VD: HEROCHESSWELCOME" value={code} onChange={e => setCode(e.target.value.toUpperCase())} />}</Field>
+        <Field label="Bắt đầu" hint="Để trống để dùng ngay. Nhập thời gian theo múi giờ trên thiết bị của bạn.">{p => <input {...p} type="datetime-local" className="input" value={startsAt} onChange={e => setStartsAt(e.target.value)} />}</Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={timed} onChange={e => setTimed(e.target.checked)} />Có thời hạn sử dụng</label>
-        {timed ? <Field label="Hết hạn" required>{p => <input {...p} type="datetime-local" className="input" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} />}</Field> : <p className="text-sm text-ink-muted">Mã không có ngày hết hạn. Quy đổi vẫn áp dụng giới hạn lượt và trạng thái kích hoạt.</p>}
+        {timed ? <Field label="Hết hạn" required>{p => <input {...p} type="datetime-local" className="input" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} />}</Field> : <p className="text-sm text-ink-muted">Mã không hết hạn theo thời gian. Người chơi vẫn cần chờ đến ngày bắt đầu và chỉ có thể nhận quà khi mã đang bật và còn lượt.</p>}
       </section>
       <div className="rounded-lg border border-gold-600/40 bg-gold-700/10 p-4 text-sm" aria-live="polite">
         <p className="font-semibold text-ink">Kiểm tra trước khi tạo</p>
         <p className="mt-2">Quà: {[includeCoin ? `${formatCoin(quantity || '0')} xu` : '', includeHeroes ? selectedHeroes.map(h => h.name).join(', ') : ''].filter(Boolean).join(' + ') || 'Chưa chọn quà'}</p>
         <p>Người nhận: {audience === 'all' ? 'Tất cả người chơi' : `${recipients.length} tài khoản đã chọn`}</p>
-        <p>{usageMode === 'single_use' ? 'Một lượt thành công duy nhất toàn máy chủ' : `Một lần/tài khoản · tổng ${limit ? formatCoin(limit) : 'không giới hạn'}`}</p>
+        <p>{usageMode === 'single_use' ? 'Mã hết lượt ngay khi một tài khoản nhận quà thành công' : `Mỗi tài khoản một lần · tổng ${limit ? formatCoin(limit) : 'không giới hạn'}`}</p>
         <p>{timed ? `Hết hạn: ${expiresAt ? formatDateTime(expiresAt) : 'Chưa chọn'}` : 'Không hết hạn'}</p>
       </div>
       <Field label="Lý do tạo mã" required hint="Ghi trong nhật ký quản trị.">{p => <textarea {...p} maxLength={500} className="input min-h-20" value={reason} onChange={e => setReason(e.target.value)} placeholder="VD: quà sự kiện, đền bù cho người chơi…" />}</Field>
@@ -472,13 +472,13 @@ function RedemptionsDrawer({ code, onClose }: { code: AdminGiftCodeDto; onClose:
   return <Drawer open title={`Lịch sử — ${code.code}`} subtitle={`${formatNumber(page.total)} lượt nhận quà`} onClose={onClose} width="max-w-3xl">
     <div className="space-y-4">
       <div className="flex items-center gap-2"><code className="flex-1 rounded border border-border p-3">{code.code}</code><Button variant="secondary" icon={<Copy size={15} />} onClick={copy}>Sao chép</Button></div>
-      <div className="rounded-lg border border-border p-3 text-sm"><p>{code.usageMode === 'single_use' ? 'Một lần toàn máy chủ' : 'Một lần mỗi tài khoản'} · {code.audience === 'selected' ? 'Người nhận chỉ định' : 'Tất cả người chơi'}</p>
+      <div className="rounded-lg border border-border p-3 text-sm"><p>{code.usageMode === 'single_use' ? 'Chỉ một tài khoản được nhận' : 'Một lần mỗi tài khoản'} · {code.audience === 'selected' ? 'Chỉ tài khoản được chọn' : 'Tất cả người chơi'}</p>
         <p className="mt-1 text-ink-muted">{code.expiresAt ? `Hết hạn ${formatDateTime(code.expiresAt)}` : 'Không hết hạn'}</p>
         {!!code.recipients?.length && <div className="mt-2 max-h-44 overflow-y-auto">{code.recipients.map(p => <p key={p.playerId} className="py-1">{p.displayName} · <code>{p.uid}</code></p>)}</div>}
       </div>
       {page.error ? <ErrorState error={page.error} onRetry={page.reload} /> : page.loading ? <TableSkeleton rows={4} columns={4} /> :
         !page.items.length ? <EmptyState title="Chưa có lượt nhận quà" icon={<Ticket size={20} />} /> : <>
-          <div className="table-scroll"><table className="data-table"><thead><tr><th>Thời điểm</th><th>Người chơi</th><th>Phần thưởng</th><th>Số dư sau</th></tr></thead>
+          <div className="table-scroll"><table className="data-table"><thead><tr><th>Thời điểm</th><th>Người chơi</th><th>Phần thưởng</th><th>Số dư xu sau khi nhận</th></tr></thead>
             <tbody>{page.items.map(row => <tr key={row.id}><td>{formatDateTime(row.redeemedAt)}</td><td>{row.playerDisplayName || '—'}</td>
               <td>{rewardSummary(row)}{!!row.rewards?.skippedHeroIds?.length && <small className="block text-ink-muted">Bỏ qua {row.rewards.skippedHeroIds.length} tướng đã sở hữu</small>}</td><td>{row.coinBalanceAfter === null ? '—' : formatNumber(row.coinBalanceAfter)}</td></tr>)}</tbody></table></div>
           {page.nextCursor && <Button variant="secondary" loading={page.loadingMore} onClick={page.loadMore}>Tải thêm</Button>}

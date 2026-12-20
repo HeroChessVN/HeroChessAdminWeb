@@ -23,21 +23,21 @@ export const auditActions: Readonly<Record<string, string>> = {
   'hero.sp.trait': 'Tính lại điểm đội hình khi sửa nội tại',
   'release.create': 'Tạo bản nháp luật',
   'release.update': 'Cập nhật bản nháp luật',
-  'release.import_catalog': 'Nhập danh mục vào bản nháp',
+  'release.import_catalog': 'Sao chép danh mục vào bản nháp',
   'release.publish': 'Phát hành phiên bản luật',
   'release.sync_sp': 'Đồng bộ điểm đội hình khi phát hành',
   'release.hero_sp': 'Chỉnh điểm đội hình tướng trong bản nháp',
   'hero.create': 'Thêm tướng',
   'hero.update': 'Cập nhật tướng',
   'hero.faction.set': 'Cập nhật phe của tướng',
-  'hero.price.update': 'Cập nhật giá niêm yết',
-  'hero.shop.set': 'Cập nhật niêm yết',
+  'hero.price.update': 'Đổi giá bán',
+  'hero.shop.set': 'Đổi trạng thái hiển thị trong cửa hàng',
   'player.ban': 'Khóa tài khoản người chơi',
   'player.unban': 'Mở khóa tài khoản người chơi',
   'player.coins.adjust': 'Điều chỉnh số dư xu',
   'player.hero.grant': 'Cấp tướng',
   'player.hero.revoke': 'Thu hồi tướng',
-  'price.update': 'Cập nhật giá niêm yết',
+  'price.update': 'Đổi giá bán',
   'skill.update': 'Cập nhật kỹ năng',
   'skill.timing.update': 'Cập nhật thời lượng kỹ năng'
 };
@@ -75,27 +75,27 @@ export function auditActionOptions(group: AuditGroup | '') {
 const fieldLabels: Readonly<Record<string, string>> = {
   release: 'Phiên bản luật', heroes: 'Danh sách tướng', characters: 'Nhân vật lịch sử',
   traits: 'Nội tại tướng', heroTraits: 'Nội tại tướng', teamSkills: 'Kỹ năng đội', skills: 'Kỹ năng',
-  parameterPolicy: 'Giới hạn thông số', configuration: 'Cấu hình luật', balance: 'Số dư',
+  parameterPolicy: 'Giới hạn thông số', configuration: 'Thông số luật chơi', balance: 'Số dư',
   balanceSnapshot: 'Danh mục đã chốt', publishedAt: 'Ngày phát hành', createdAt: 'Ngày tạo',
-  updatedAt: 'Ngày cập nhật', version: 'Phiên bản', id: 'Mã định danh', implementationKey: 'Mã cơ chế',
+  updatedAt: 'Ngày cập nhật', version: 'Phiên bản', id: 'Mã nhận diện', implementationKey: 'Mã cơ chế',
   parameters: 'Thông số', minClientVersion: 'Phiên bản trò chơi tối thiểu', changelogTitle: 'Tiêu đề cập nhật',
   changelogBody: 'Nội dung cập nhật', releaseId: 'Mã phiên bản luật', schemaVersion: 'Phiên bản cấu trúc',
   name: 'Tên', displayName: 'Tên hiển thị', code: 'Mã', email: 'Email', description: 'Mô tả',
-  status: 'Trạng thái', isEnabled: 'Trạng thái sử dụng', isInShop: 'Niêm yết cửa hàng',
+  status: 'Trạng thái', isEnabled: 'Trạng thái sử dụng', isInShop: 'Hiển thị trong cửa hàng',
   isStarter: 'Cấp ban đầu', isActive: 'Trạng thái mã quà tặng', deleted: 'Đã xóa',
-  amount: 'Mức điều chỉnh', coinPrice: 'Giá niêm yết', setupPoints: 'Điểm đội hình',
+  amount: 'Mức điều chỉnh', coinPrice: 'Giá bán (xu)', setupPoints: 'Điểm đội hình',
   maxUses: 'Số lần sử dụng tối đa', cooldownTurns: 'Hồi chiêu', expiresAt: 'Hạn sử dụng',
-  maxRedemptions: 'Giới hạn lượt đổi', maxPerPlayer: 'Giới hạn mỗi người chơi',
+  maxRedemptions: 'Tổng số lượt nhận tối đa', maxPerPlayer: 'Giới hạn mỗi người chơi',
   rewardKind: 'Loại phần thưởng', rewardQuantity: 'Số lượng phần thưởng', rewardHeroId: 'Mã tướng thưởng',
   heroCode: 'Mã tướng', heroId: 'Mã tướng', classCode: 'Loại quân', assetKey: 'Mã tài nguyên',
   traitId: 'Mã nội tại', characterId: 'Mã nhân vật', factions: 'Phe', permissions: 'Quyền truy cập',
-  rewardCoins: 'Xu thưởng', rewardHeroIds: 'Tướng thưởng', audience: 'Đối tượng nhận',
+  rewardCoins: 'Xu thưởng', rewardHeroIds: 'Tướng thưởng', audience: 'Người được nhận quà',
   usageMode: 'Hình thức sử dụng', playerIds: 'Người chơi nhận mã', data: 'Thông tin đã ghi nhận'
 };
 
 const options: Readonly<Record<string, readonly [string, string]>> = {
-  isEnabled: ['Đã vô hiệu hóa', 'Khả dụng'],
-  isInShop: ['Chưa niêm yết', 'Đã niêm yết'],
+  isEnabled: ['Đã tắt', 'Đã bật'],
+  isInShop: ['Đang ẩn', 'Đang hiện'],
   isStarter: ['Không cấp', 'Cấp khi đăng ký'],
   isActive: ['Đã ngừng sử dụng', 'Đang có hiệu lực']
 };
@@ -131,7 +131,7 @@ function display(key: string, value: unknown): string | null {
     : 'Không có';
   if (typeof value === 'boolean') return (Object.hasOwn(options, key) ? options[key]?.[Number(value)] : undefined) ?? (value ? 'Có' : 'Không');
   if (key === 'release' && typeof object(value).version === 'string') return String(object(value).version);
-  if (typeof value !== 'string' && typeof value !== 'number') return 'Xem dữ liệu kỹ thuật';
+  if (typeof value !== 'string' && typeof value !== 'number') return 'Xem dữ liệu gốc để kiểm tra lỗi';
   if (typeof value === 'string') {
     if (key === 'permissions') return permissionLabel(value)[0];
     if (key === 'classCode') return classLabel(value);
@@ -185,10 +185,10 @@ export function auditPresentation(row: AdminAuditDto) {
   }
 
   const knownAction = Object.hasOwn(auditActions, row.action) ? auditActions[row.action] : undefined;
-  const entity = Object.hasOwn(auditEntities, row.entityType) ? auditEntities[row.entityType] : 'Đối tượng khác';
+  const entity = Object.hasOwn(auditEntities, row.entityType) ? auditEntities[row.entityType] : 'Mục khác';
   const target = object(after.release).version ?? object(before.release).version ?? after.displayName ?? before.displayName ?? after.name ?? before.name ?? after.code ?? before.code;
   const action = row.action === 'hero.shop.set' && typeof after.isInShop === 'boolean'
-    ? after.isInShop ? 'Niêm yết tướng' : 'Gỡ niêm yết tướng'
+    ? after.isInShop ? 'Hiện tướng trong cửa hàng' : 'Ẩn tướng khỏi cửa hàng'
     : knownAction ?? 'Thao tác quản trị';
   return { action, entity, target: typeof target === 'string' ? target : null, changes };
 }

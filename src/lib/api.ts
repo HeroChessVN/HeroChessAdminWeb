@@ -65,13 +65,13 @@ const errorLabels: Record<string, string> = {
   HERO_NOT_FOUND: 'Không tìm thấy tướng.',
   HERO_CODE_EXISTS: 'Mã tướng đã tồn tại.',
   HERO_MODEL_REQUIRED: 'Cần chọn mô hình trước khi kích hoạt tướng.',
-  TRAIT_IN_USE: 'Nội tại này đang được sử dụng.',
+  TRAIT_IN_USE: 'Nội tại này đã được gán cho một tướng. Hãy kiểm tra tướng đang dùng nội tại này.',
   CONTENT_IN_USE: 'Nội dung này đang được sử dụng.',
   CHARACTER_EXISTS: 'Nhân vật này đã tồn tại.',
   CHARACTER_REQUIRED: 'Hãy chọn nhân vật.',
   INVALID_SETUP_POINTS: 'Điểm đội hình không hợp lệ.',
-  INVALID_SKILL_TIMING: 'Thời gian của kỹ năng không hợp lệ.',
-  INVALID_COIN_PRICE: 'Giá bán phải là số xu hợp lệ.',
+  INVALID_SKILL_TIMING: 'Kiểm tra lại thời gian hồi chiêu và số lượt kỹ năng có hiệu lực.',
+  INVALID_COIN_PRICE: 'Nhập giá bán bằng số xu nguyên, từ 0 trở lên.',
   COIN_BALANCE_OVERFLOW: 'Số dư vượt quá giới hạn của ví.',
   DEFAULT_BOARD_FREE: 'Bàn cờ mặc định phải miễn phí.',
   DEFAULT_PIECE_FREE: 'Bộ quân mặc định phải miễn phí.',
@@ -97,10 +97,10 @@ export function errorLabel(code?: string | null, message?: string | null, status
   if (message && /[àáâãèéêìíòóôõùúýăđĩũơưạ-ỹ]/iu.test(message)) return message;
   switch (status) {
     case 400: case 422: return 'Dữ liệu không hợp lệ. Hãy kiểm tra lại thông tin đã nhập.';
-    case 401: return 'Không thể xác thực. Vui lòng đăng nhập lại.';
+    case 401: return 'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.';
     case 403: return 'Bạn không có quyền thực hiện thao tác này.';
     case 404: return 'Không tìm thấy dữ liệu yêu cầu.';
-    case 409: return 'Dữ liệu bị trùng hoặc đã thay đổi. Hãy kiểm tra và tải lại.';
+    case 409: return 'Thông tin đã tồn tại hoặc vừa được thay đổi. Hãy tải lại trang và kiểm tra trước khi lưu.';
     case 429: return 'Có quá nhiều yêu cầu. Vui lòng thử lại sau.';
     default: return 'Không thể xử lý yêu cầu. Vui lòng thử lại sau.';
   }

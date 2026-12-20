@@ -44,7 +44,7 @@ export function AdminAccountsPage() {
   const setPassword = async () => {
     if (!passwordTarget) return;
     if (!newPassword || newPassword !== confirmPassword || !reason.trim()) {
-      notify('Nhập mật khẩu mới, xác nhận trùng khớp và lý do.', 'danger'); return;
+      notify('Nhập lý do đổi mật khẩu và nhập mật khẩu mới giống nhau ở cả hai ô.', 'danger'); return;
     }
     setBusy(true);
     try {
@@ -83,7 +83,7 @@ export function AdminAccountsPage() {
       return;
     }
     if (!wildcard && selected.length === 0) {
-      notify('Chọn ít nhất một quyền, hoặc bật "toàn quyền".', 'danger');
+      notify('Chọn ít nhất một quyền hoặc chọn “Toàn quyền”.', 'danger');
       return;
     }
     setBusy(true);
@@ -110,7 +110,7 @@ export function AdminAccountsPage() {
             Tài khoản quản trị
           </span>
         }
-        description="Tạo, cập nhật, phân quyền và đổi mật khẩu tài khoản quản trị. Không thể xóa tài khoản đang đăng nhập."
+        description="Tạo, cập nhật, phân quyền và đổi mật khẩu tài khoản quản trị. Bạn không thể xóa tài khoản mình đang dùng."
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={accounts.reload}>
@@ -175,7 +175,7 @@ export function AdminAccountsPage() {
                             setReason(''); setNewPassword(''); setConfirmPassword(''); setPasswordTarget(account);
                           }}>Đổi mật khẩu</Button>
                           <Button variant="danger" icon={<Trash2 size={14} />} disabled={account.id === user?.userId}
-                            title={account.id === user?.userId ? 'Không thể xóa tài khoản đang đăng nhập' : 'Xóa tài khoản'}
+                            title={account.id === user?.userId ? 'Bạn không thể xóa tài khoản mình đang dùng' : 'Xóa tài khoản'}
                             onClick={() => { setReason(''); setDeleteTarget(account); }}>Xóa</Button>
                         </div>
                       )}
@@ -218,7 +218,7 @@ export function AdminAccountsPage() {
         </div>
       </ConfirmDialog>
       <ConfirmDialog open={deleteTarget !== null} title={`Xóa tài khoản — ${deleteTarget?.displayName ?? ''}`}
-        description="Tài khoản sẽ không thể đăng nhập và bị loại khỏi danh sách. Lịch sử thao tác vẫn được giữ lại. Không có thao tác khôi phục trên giao diện."
+        description="Tài khoản sẽ biến mất khỏi danh sách và không thể đăng nhập. Nhật ký thao tác vẫn được giữ lại. Bạn không thể khôi phục tài khoản từ trang này."
         confirmLabel="Xóa tài khoản" loading={busy} onConfirm={deleteAccount} onCancel={() => { if (!busy) setDeleteTarget(null); }}>
         <Field label="Lý do xóa" required>
           {props => <input {...props} className="input" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />}
@@ -228,7 +228,7 @@ export function AdminAccountsPage() {
       <ConfirmDialog
         open={editing !== null}
         title={`Phân quyền — ${editing?.displayName ?? ''}`}
-        description="Danh sách quyền bị thay toàn bộ. Tài khoản mất quyền sẽ không truy cập được các miền tương ứng ngay."
+        description="Đánh dấu tất cả quyền cần giữ hoặc cấp thêm. Khi lưu, tài khoản sẽ mất ngay các quyền không được chọn."
         confirmLabel="Lưu quyền"
         tone="danger"
         loading={busy}
@@ -300,15 +300,15 @@ function CreateAccountForm({
       return;
     }
     if (displayName.trim().length === 0) {
-      notify('Bắt buộc có tên hiển thị.', 'danger');
+      notify('Nhập tên hiển thị.', 'danger');
       return;
     }
     if (!account && password.length === 0) {
-      notify('Bắt buộc có mật khẩu.', 'danger');
+      notify('Nhập mật khẩu.', 'danger');
       return;
     }
     if (!account && !wildcard && selected.length === 0) {
-      notify('Chọn ít nhất một quyền, hoặc bật "toàn quyền".', 'danger');
+      notify('Chọn ít nhất một quyền hoặc chọn “Toàn quyền”.', 'danger');
       return;
     }
     setSaving(true);

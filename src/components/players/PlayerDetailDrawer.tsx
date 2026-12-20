@@ -99,7 +99,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
   const revokeHero = async () => {
     if (!revoking) return;
     if (revokeReason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi thu tướng.', 'danger');
+      notify('Bắt buộc có lý do khi thu hồi tướng.', 'danger');
       return;
     }
     setBusy(true);
@@ -107,13 +107,13 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
       await api.delete(
         `/admin/players/${playerId}/heroes/${revoking.heroId}?reason=${encodeURIComponent(revokeReason.trim())}`
       );
-      notify(`Đã thu tướng ${revoking.heroName}.`);
+      notify(`Đã thu hồi tướng ${revoking.heroName}.`);
       setRevoking(null);
       setRevokeReason('');
       await load();
       onChanged();
     } catch (cause) {
-      notify(cause instanceof Error ? cause.message : 'Không thu được tướng.', 'danger');
+      notify(cause instanceof Error ? cause.message : 'Không thể thu hồi tướng.', 'danger');
     } finally {
       setBusy(false);
     }
@@ -139,7 +139,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
       ) : (
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-4">
-            <Tile label="Elo" value={formatNumber(detail.player.elo)} />
+            <Tile label="Điểm xếp hạng (Elo)" value={formatNumber(detail.player.elo)} />
             <Tile label="Trạng thái" value={detail.player.status === 'active' ? 'Hoạt động' : 'Bị khóa'} />
             <Tile label="Thắng / Hòa / Thua" value={`${formatNumber(detail.player.wins)}/${formatNumber(detail.player.draws)}/${formatNumber(detail.player.losses)}`} />
             <Tile label="Số dư xu" value={formatCoin(detail.player.coinBalance)} />
@@ -156,7 +156,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
               </p>
               {heroesDenied ? (
                 <p className="text-sm text-ink-muted">
-                  Cần quyền quản lý tướng để xem danh mục tướng. Liên hệ quản trị viên cấp quyền nếu cần cấp tướng.
+                  Bạn cần quyền quản lý tướng để mở danh sách và chọn tướng cấp cho người chơi.
                 </p>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -219,7 +219,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                           setRevokeReason('');
                         }}
                       >
-                        Thu
+                        Thu hồi
                       </Button>
                     )}
                   </li>
@@ -240,7 +240,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                   <li key={lineup.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm">
                     <span className="font-medium text-ink">{lineup.name}</span>
                     <span className="text-ink-muted">{formatNumber(lineup.entryCount)} quân</span>
-                    <span className="text-xs text-ink-dim">Bản sửa đổi {formatNumber(lineup.revision)}</span>
+                    <span className="text-xs text-ink-dim">Lần cập nhật {formatNumber(lineup.revision)}</span>
                     <span className="ml-auto text-xs text-ink-dim">{formatDateTime(lineup.updatedAt)}</span>
                   </li>
                 ))}
@@ -284,7 +284,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Coins size={13} /> Biến động ví
+              <Coins size={13} /> Lịch sử giao dịch xu
             </p>
             {transactions.length === 0 ? (
               <EmptyState title="Chưa có giao dịch ví nào" />
@@ -296,7 +296,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                       <th>Thời điểm</th>
                       <th>Loại</th>
                       <th className="text-right">Thay đổi</th>
-                      <th className="text-right">Số dư sau</th>
+                      <th className="text-right">Số dư sau giao dịch</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -319,10 +319,10 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <History size={13} /> Lịch sử kiểm duyệt ({formatNumber(detail.moderation.length)})
+              <History size={13} /> Lịch sử xử lý tài khoản ({formatNumber(detail.moderation.length)})
             </p>
             {detail.moderation.length === 0 ? (
-              <EmptyState title="Chưa có thao tác kiểm duyệt nào" />
+              <EmptyState title="Tài khoản chưa bị xử lý lần nào" />
             ) : (
               <ul className="space-y-1.5">
                 {detail.moderation.map(row => (
@@ -342,9 +342,9 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
       <ConfirmDialog
         open={revoking !== null}
-        title={`Thu tướng ${revoking?.heroName ?? ''}`}
+        title={`Thu hồi tướng ${revoking?.heroName ?? ''}`}
         description="Chỉ có thể thu hồi tướng do quản trị viên cấp. Không thể thu hồi tướng mua bằng xu hoặc được cấp ban đầu."
-        confirmLabel="Thu tướng"
+        confirmLabel="Thu hồi tướng"
         tone="danger"
         loading={busy}
         onCancel={() => setRevoking(null)}

@@ -93,13 +93,13 @@ function HeroList() {
     if (!toggling) return;
     // Reason bắt buộc: nếu thiếu thì audit log sẽ ghi dòng rỗng và không truy vết được.
     if (toggleReason.trim().length === 0) {
-      notify('Bắt buộc có lý do trước khi cập nhật trạng thái tướng.', 'danger');
+      notify('Nhập lý do bật hoặc tắt tướng.', 'danger');
       return;
     }
     setBusy(true);
     try {
       await api.patch(`/admin/heroes/${toggling.id}`, { isEnabled: !toggling.isEnabled, reason: toggleReason.trim() });
-      notify(`Đã ${toggling.isEnabled ? 'vô hiệu hóa' : 'kích hoạt'} hero ${toggling.name}.`);
+      notify(`Đã ${toggling.isEnabled ? 'tắt' : 'bật'} tướng ${toggling.name}.`);
       setToggling(null);
       setToggleReason('');
       heroes.reload();
@@ -119,7 +119,7 @@ function HeroList() {
             Danh mục tướng
           </span>
         }
-        description={`${formatNumber(heroes.total)} tướng · Tìm theo tên, mã hoặc lọc theo cấu hình vận hành`}
+        description={`${formatNumber(heroes.total)} tướng. Tìm theo tên hoặc mã, lọc theo loại quân, phe và trạng thái. Mở chi tiết tướng để gán phe.`}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
@@ -187,16 +187,16 @@ function HeroList() {
             </label>
             <select id="hero-enabled" className="input" value={filters.enabled} onChange={event => setFilters(current => ({ ...current, enabled: event.target.value as Filters['enabled'] }))}>
               <option value="">Tất cả</option>
-              <option value="true">Khả dụng</option>
-              <option value="false">Đã vô hiệu hóa</option>
+              <option value="true">Đã bật</option>
+              <option value="false">Đã tắt</option>
             </select>
           </div>
           <div>
-            <label className="field-label" htmlFor="hero-listing">Niêm yết cửa hàng</label>
+            <label className="field-label" htmlFor="hero-listing">Hiển thị trong cửa hàng</label>
             <select id="hero-listing" className="input" value={filters.inShop} onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}>
               <option value="">Tất cả</option>
-              <option value="true">Đã niêm yết</option>
-              <option value="false">Chưa niêm yết</option>
+              <option value="true">Đang hiện</option>
+              <option value="false">Đang ẩn</option>
             </select>
           </div>
           <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 xl:col-span-5">
@@ -244,7 +244,7 @@ function HeroList() {
                     <th className="text-right">Điểm đội hình</th>
                     <th className="text-right">Giá (xu)</th>
                     <th>Trạng thái sử dụng</th>
-                    <th>Niêm yết</th>
+                    <th>Cửa hàng</th>
                     <th className="text-right">Thao tác</th>
                   </tr>
                 </thead>
@@ -263,13 +263,13 @@ function HeroList() {
                       <td className="text-right tabular-nums text-ink">{formatCoin(hero.coinPrice)}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
-                          <Badge tone={hero.isEnabled ? 'ok' : 'danger'}>{hero.isEnabled ? 'Khả dụng' : 'Đã vô hiệu hóa'}</Badge>
-                          {hero.isStarter && <Badge tone="info">Cấp ban đầu</Badge>}
+                          <Badge tone={hero.isEnabled ? 'ok' : 'danger'}>{hero.isEnabled ? 'Đã bật' : 'Đã tắt'}</Badge>
+                          {hero.isStarter && <Badge tone="info">Cấp khi đăng ký</Badge>}
                           {hero.isTestFixture && <Badge tone="warn">Dữ liệu thử nghiệm</Badge>}
                         </div>
                       </td>
                       <td>
-                        <Badge tone={hero.isInShop ? 'gold' : 'neutral'}>{hero.isInShop ? 'Đã niêm yết' : 'Chưa niêm yết'}</Badge>
+                        <Badge tone={hero.isInShop ? 'gold' : 'neutral'}>{hero.isInShop ? 'Đang hiện' : 'Đang ẩn'}</Badge>
                       </td>
                       <td className="text-right">
                         <div className="flex justify-end gap-1.5 whitespace-nowrap">
@@ -280,7 +280,7 @@ function HeroList() {
                           )}
                           {writable && (
                             <Button variant={hero.isEnabled ? 'danger' : 'secondary'} onClick={() => setToggling(hero)}>
-                              {hero.isEnabled ? 'Vô hiệu hóa' : 'Kích hoạt'}
+                              {hero.isEnabled ? 'Tắt' : 'Bật'}
                             </Button>
                           )}
                         </div>
@@ -325,9 +325,9 @@ function HeroList() {
 
       <ConfirmDialog
         open={toggling !== null}
-        title={toggling?.isEnabled ? `Vô hiệu hóa tướng "${toggling.name}"` : `Kích hoạt tướng "${toggling?.name ?? ''}"`}
-        description={toggling?.isEnabled ? 'Tướng sẽ không thể được chọn khi thiết lập đội hình mới. Thao tác được ghi vào nhật ký.' : 'Tướng đủ điều kiện sử dụng theo quy tắc đội hình. Thao tác được ghi vào nhật ký.'}
-        confirmLabel={toggling?.isEnabled ? 'Vô hiệu hóa tướng' : 'Kích hoạt tướng'}
+        title={toggling?.isEnabled ? `Tắt tướng "${toggling.name}"` : `Bật tướng "${toggling?.name ?? ''}"`}
+        description={toggling?.isEnabled ? 'Người chơi sẽ không thể chọn tướng này khi tạo đội hình mới. Hệ thống sẽ ghi lại thao tác này.' : 'Người chơi có thể chọn tướng này nếu đội hình đáp ứng luật chơi. Hệ thống sẽ ghi lại thao tác này.'}
+        confirmLabel={toggling?.isEnabled ? 'Tắt tướng' : 'Bật tướng'}
         tone={toggling?.isEnabled ? 'danger' : 'primary'}
         loading={busy}
         onCancel={() => {

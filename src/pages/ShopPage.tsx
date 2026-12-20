@@ -125,7 +125,7 @@ function ShopHeroes() {
       return;
     }
     if (reason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi cập nhật giá hoặc niêm yết.', 'danger');
+      notify('Nhập lý do đổi giá hoặc thay đổi trạng thái hiển thị trong cửa hàng.', 'danger');
       return;
     }
     setBusy(true);
@@ -177,7 +177,7 @@ function ShopHeroes() {
       notify(
         failed.length === 0
           ? `Đã đổi giá ${formatNumber(result.results.length)} tướng.`
-          : `Đổi giá ${formatNumber(result.results.length - failed.length)}/${formatNumber(result.results.length)} tướng thành công, ${formatNumber(failed.length)} dòng lỗi.`,
+          : `Đổi giá ${formatNumber(result.results.length - failed.length)}/${formatNumber(result.results.length)} tướng thành công, ${formatNumber(failed.length)} tướng chưa đổi được giá.`,
         failed.length === 0 ? 'ok' : 'danger'
       );
       setSelected({});
@@ -203,7 +203,7 @@ function ShopHeroes() {
             Danh sách tướng trong cửa hàng
           </span>
         }
-        description={`${formatNumber(heroes.total)} tướng trong danh mục. Quản lý giá bán và niêm yết cửa hàng.`}
+        description={`${formatNumber(heroes.total)} tướng. Chọn “Sửa giá” để đổi giá một tướng. Để đổi giá nhiều tướng, đánh dấu các tướng rồi chọn “Đổi giá hàng loạt”.`}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
@@ -249,7 +249,7 @@ function ShopHeroes() {
           </div>
           <div>
             <label className="field-label" htmlFor="shop-in-shop">
-              Niêm yết cửa hàng
+              Hiển thị trong cửa hàng
             </label>
             <select
               id="shop-in-shop"
@@ -258,8 +258,8 @@ function ShopHeroes() {
               onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}
             >
               <option value="">Tất cả</option>
-              <option value="true">Đã niêm yết</option>
-              <option value="false">Chưa niêm yết</option>
+              <option value="true">Đang hiện</option>
+              <option value="false">Đang ẩn</option>
             </select>
           </div>
           <div className="flex items-end gap-2">
@@ -274,7 +274,7 @@ function ShopHeroes() {
                 setApplied(emptyFilters);
               }}
             >
-              Xoá
+              Xóa bộ lọc
             </Button>
           </div>
         </form>
@@ -284,7 +284,7 @@ function ShopHeroes() {
         ) : heroes.loading ? (
           <TableSkeleton rows={6} columns={6} />
         ) : heroes.items.length === 0 ? (
-          <EmptyState title="Không có tướng nào khớp bộ lọc" description="Thử xoá bộ lọc để xem toàn bộ danh mục tướng." />
+          <EmptyState title="Không có tướng nào khớp bộ lọc" description="Thử xóa bộ lọc để xem toàn bộ danh mục tướng." />
         ) : (
           <>
             <div className="table-scroll">
@@ -327,9 +327,9 @@ function ShopHeroes() {
                       <td className="text-right tabular-nums text-ink-muted">{formatNumber(item.purchaseCount)}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
-                          <Badge tone={item.hero.isInShop ? 'gold' : 'neutral'}>{item.hero.isInShop ? 'Đã niêm yết' : 'Chưa niêm yết'}</Badge>
-                          <Badge tone={item.purchasable ? 'ok' : 'warn'}>{item.purchasable ? 'Có thể mua' : 'Không khả dụng để mua'}</Badge>
-                          {!item.hero.isEnabled && <Badge tone="danger">Tướng đã vô hiệu hóa</Badge>}
+                          <Badge tone={item.hero.isInShop ? 'gold' : 'neutral'}>{item.hero.isInShop ? 'Đang hiện' : 'Đang ẩn'}</Badge>
+                          <Badge tone={item.purchasable ? 'ok' : 'warn'}>{item.purchasable ? 'Có thể mua' : 'Không thể mua'}</Badge>
+                          {!item.hero.isEnabled && <Badge tone="danger">Tướng đã tắt</Badge>}
                         </div>
                       </td>
                       <td className="text-right">
@@ -339,7 +339,7 @@ function ShopHeroes() {
                               Sửa giá
                             </Button>
                             <Button variant={item.hero.isInShop ? 'danger' : 'ghost'} onClick={() => toggleInShop(item)}>
-                              {item.hero.isInShop ? 'Gỡ niêm yết' : 'Niêm yết'}
+                              {item.hero.isInShop ? 'Ẩn khỏi cửa hàng' : 'Hiện trong cửa hàng'}
                             </Button>
                           </div>
                         )}
@@ -376,13 +376,13 @@ function ShopHeroes() {
         <div className="space-y-3">
           <div>
             <label className="field-label" htmlFor="shop-price">
-              Giá xu
+              Giá bán (xu)
             </label>
             <IntegerInput id="shop-price" className="input tabular-nums" value={price} onValueChange={nextValue => setPrice(nextValue)} />
           </div>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={inShop} onChange={event => setInShop(event.target.checked)} />
-            Niêm yết trong cửa hàng
+            Hiển thị trong cửa hàng
           </label>
           <div>
             <label className="field-label" htmlFor="shop-reason">
@@ -404,7 +404,7 @@ function ShopHeroes() {
       <ConfirmDialog
         open={bulkOpen}
         title="Đổi giá hàng loạt"
-        description="Mỗi dòng được xử lý độc lập — dòng lỗi không làm mất các dòng đã đổi thành công."
+        description="Hệ thống lưu giá riêng cho từng tướng. Nếu có lỗi, chỉ cần kiểm tra lại các tướng báo lỗi. Giá đã lưu thành công vẫn giữ nguyên."
         confirmLabel="Đổi giá"
         tone="danger"
         loading={busy}

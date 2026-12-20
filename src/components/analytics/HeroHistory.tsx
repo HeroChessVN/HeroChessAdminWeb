@@ -84,7 +84,7 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
       </figcaption>
     </figure>}
     {total > decided && <p className="text-sm text-ink-muted">
-      Có {formatNumber(total - decided)} trận có cả hai bên cùng khớp bộ lọc nên chưa xác định được bên để tính thắng thua.
+      Có {formatNumber(total - decided)} trận mà cả hai bên đều đáp ứng bộ lọc. Các trận này chỉ tính vào tổng số trận.
       {' '}Tỷ lệ thắng tính trên {formatNumber(decided)} trận còn lại, kể cả trận hòa.
     </p>}
   </section>;
@@ -259,7 +259,7 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
       {data && <span aria-current="page" className="inline-flex items-center gap-2 text-ink-muted"><ArrowRight size={14} />{title}</span>}
     </nav>
     <StatisticsHeading icon={Swords} title={team || ranked || bot ? title : data ? 'Trận đấu của ' + title : personal ? 'Lịch sử người chơi' : 'Trận đấu theo tướng'}
-      description={bot ? 'Các trận đấu với máy đã kết thúc, tính theo ngày tạo trận.' : team ? 'Trận xếp hạng đã kết thúc. Mỗi trận chỉ tính một lần, kể cả khi hai bên cùng khớp.' : firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
+      description={bot ? 'Các trận đấu với máy đã kết thúc, tính theo ngày tạo trận.' : team ? 'Mỗi trận xếp hạng đã kết thúc chỉ tính một lần, kể cả khi hai bên cùng dùng phe hoặc kỹ năng đang xem.' : firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
         ranked ? 'Tất cả trận xếp hạng đã kết thúc, lọc theo ngày tạo trận.' : personal ? (data?.playerUid ? 'Mã ' + data.playerUid + ' · ' : '') + 'Các trận đã kết thúc trong kỳ, tính theo ngày tạo trận.' :
         'Trận xếp hạng đã kết thúc, lọc theo ngày tạo trận. Trận cả hai bên cùng chọn được tính một lần.'}>
       <AnalyticsPeriodSelect value={period} onChange={value => change(1, value)} />
@@ -301,15 +301,15 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
             <option value="unknown">Chưa xác định</option>
           </select>
         </label>}
-        <label className="grid min-w-0 flex-1 basis-56 gap-1.5 font-semibold">{bot || team ? 'Người chơi' : 'Người dùng tướng'}
+        <label className="grid min-w-0 flex-1 basis-56 gap-1.5 font-semibold">{bot || team ? 'Người chơi' : 'Người chơi chọn tướng'}
           <input type="search" className="input min-w-0 font-normal" name="player" defaultValue={player}
             placeholder="Tên hoặc mã người chơi" maxLength={100} />
         </label>
         {!bot && <label className="flex cursor-pointer items-center gap-2 py-2">
           <input type="checkbox" name="excludeMirrors" value="true" defaultChecked={excludeMirrors}
             className="size-4 shrink-0 accent-gold-500" />
-          {team === 'faction' ? 'Bỏ trận cả hai bên cùng có phe này' : team === 'skill' ?
-            (equipped ? 'Bỏ trận cả hai bên cùng trang bị' : 'Bỏ trận cả hai bên cùng kích hoạt') : 'Bỏ trận cả hai bên cùng chọn tướng này'}
+          {team === 'faction' ? 'Bỏ qua trận cả hai bên cùng có tướng thuộc phe này' : team === 'skill' ?
+            (equipped ? 'Bỏ qua trận cả hai bên cùng trang bị kỹ năng này' : 'Bỏ qua trận cả hai bên cùng kích hoạt kỹ năng này') : 'Bỏ qua trận cả hai bên cùng chọn tướng này'}
         </label>}
         </>}
         <div className="flex gap-2">
@@ -317,7 +317,7 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
           <Button variant="ghost" onClick={() => apply()}>Xóa bộ lọc</Button>
         </div>
       </form>
-      <p className="mt-3 text-xs text-ink-muted">{bot ? 'Kết quả được tính từ phía người chơi.' : team ? 'Kết quả tính theo bên được đánh dấu trong từng trận.' : personal ? 'Kết quả được tính từ phía người chơi đang xem.' : 'Kết quả tính theo bên chọn tướng. Khi lọc theo người chơi, chỉ tính kết quả của người đó.'}</p>
+      <p className="mt-3 text-xs text-ink-muted">{bot ? 'Kết quả được tính từ phía người chơi.' : team ? 'Xem dấu bên cạnh đội hình để biết bên nào dùng phe hoặc kỹ năng đang chọn.' : personal ? 'Kết quả được tính từ phía người chơi đang xem.' : 'Kết quả tính theo bên chọn tướng này. Lọc theo tên hoặc mã người chơi để xem riêng kết quả của họ.'}</p>
     </StatisticsCard>}
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :

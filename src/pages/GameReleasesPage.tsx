@@ -22,9 +22,9 @@ type Release = {
 const labels: Record<string, string> = {
   minArmyPieces: 'Số quân tối thiểu', maxArmyPieces: 'Số quân tối đa',
   minMajorAndSupportPieces: 'Tổng Xe, Pháo, Mã và Tượng tối thiểu',
-  setupBudget: 'Tổng điểm đội hình', heroSpMaximum: 'Điểm đội hình tối đa mỗi tướng', turnSeconds: 'Thời gian lượt (giây)',
-  actionLimit: 'Số hành động tối đa / trận', queueSeconds: 'Chờ ghép trận (giây)', selectionSeconds: 'Chọn đội hình (giây)',
-  eloWindow: 'Chênh lệch Elo khi ghép', eloKFactor: 'Hệ số K của Elo', winnerCoinReward: 'Xu thưởng thắng', drawCoinReward: 'Xu thưởng hòa'
+  setupBudget: 'Giới hạn tổng điểm đội hình', heroSpMaximum: 'Điểm đội hình tối đa mỗi tướng', turnSeconds: 'Thời gian mỗi lượt (giây)',
+  actionLimit: 'Số hành động tối đa / trận', queueSeconds: 'Thời gian chờ ghép trận (giây)', selectionSeconds: 'Thời gian chọn đội hình (giây)',
+  eloWindow: 'Chênh lệch điểm xếp hạng khi ghép trận', eloKFactor: 'Hệ số điều chỉnh điểm xếp hạng (K)', winnerCoinReward: 'Xu thưởng khi thắng', drawCoinReward: 'Xu thưởng khi hòa'
 };
 
 export function GameReleasesPage() {
@@ -67,34 +67,34 @@ export function GameReleasesPage() {
   const invalid = !metadata.data || issues.length > 0;
   return <div className="space-y-6">
     <div><h1 className="text-2xl font-semibold text-ink">Phiên bản luật</h1>
-      <p className="mt-2 text-sm text-ink-muted">Đang áp dụng: {current.data?.version ?? 'Luật cũ'}. Lưu nháp để chuẩn bị; phát hành để áp dụng cho trận mới.</p></div>
+      <p className="mt-2 text-sm text-ink-muted">Đang áp dụng: {current.data?.version ?? 'Luật cũ'}. Tạo bản nháp để chỉnh luật. Chỉ sau khi phát hành, các trận mới bắt đầu dùng luật này.</p></div>
     {failure != null && gameReleaseIssues(failure, labels, editing?.heroes).length > 0 && <div role="alert" className="rounded border border-danger/40 bg-danger-bg p-4 text-sm text-ink">
       <p className="font-semibold">Kiểm tra các mục sau rồi lưu lại</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">{gameReleaseIssues(failure, labels, editing?.heroes).map((issue, i) => <li key={i}>{issue}</li>)}</ul>
     </div>}
-    <Card title="Các phiên bản" description="Bản đã phát hành không thể sửa. Trận đang chơi giữ luật, điểm đội hình và phần thưởng đã chốt.">
+    <Card title="Các phiên bản" description="Chọn một phiên bản để xem chi tiết. Bạn chỉ có thể sửa bản nháp. Trận đã tạo vẫn dùng luật và phần thưởng cũ.">
       {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : list.loading ? <p role="status">Đang tải…</p> : <div className="flex flex-wrap gap-2">
         {list.data?.map(row => <Button key={row.release.id} variant="secondary" disabled={busy || dirty || pendingHeroSp} onClick={() => { setEditing(structuredClone(row)); setHeroSp({}); setBalance(null); setFailure(null); }}>
           {row.release.version} · {row.status === 'draft' ? 'Nháp' : 'Đã phát hành'}
-        </Button>)}{!list.data?.length && <p className="text-sm text-ink-muted">Chưa có phiên bản. Tạo bản nháp đầu tiên để chuẩn bị chuyển luật.</p>}</div>}
+        </Button>)}{!list.data?.length && <p className="text-sm text-ink-muted">Nhập tên phiên bản rồi chọn “Tạo bản nháp” để bắt đầu.</p>}</div>}
       {writable && <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void mutate(() => api.post('/admin/game-releases', { version })); }}>
         <label className="field-label">Tên phiên bản<input className="input mt-1" value={version} onChange={e => setVersion(e.target.value)} required maxLength={52} pattern="([A-Za-z0-9._]|-)+" placeholder="2.0.0" /></label>
         <Button type="submit" disabled={busy || dirty || pendingHeroSp}>Tạo bản nháp</Button></form>}
     </Card>
     {editing && <>
-      <Card title={`Cấu hình ${editing.release.version}`} description="Giá trị phải nằm trong miền cho phép. Máy chủ kiểm thêm trần kỹ thuật và các ràng buộc liên quan.">
+      <Card title={`Thông số phiên bản ${editing.release.version}`} description="Cột “Giá trị” là số sẽ dùng khi phát hành. Đặt mức tối thiểu và tối đa trong giới hạn hệ thống ghi dưới tên từng thông số.">
         <form onSubmit={e => { e.preventDefault(); if (invalid || locked || pendingHeroSp || !dirty) return; void mutate(() => api.put(`/admin/game-releases/${editing.release.id}`, {
           expectedRevision: editing.revision, configuration: editing.release.configuration, parameterPolicy: editing.parameterPolicy,
           changelogTitle: editing.release.changelogTitle, changelogBody: editing.release.changelogBody, minClientVersion: editing.release.minClientVersion
         })); }}>
           <fieldset className="min-w-0" disabled={locked || pendingHeroSp}>
             {metadata.error != null && <ErrorState error={metadata.error} onRetry={metadata.reload} />}
-            <p className="mb-3 text-sm text-ink-muted">Giá trị nằm trong miền nghiệp vụ của phiên bản. Miền nghiệp vụ phải nằm trong biên kỹ thuật do máy chủ cung cấp. K chỉ nhận 16, 24, 32, 40 hoặc 48.</p>
-            <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Giá trị</th><th>Tối thiểu</th><th>Tối đa</th><th>Bước</th></tr></thead><tbody>
+            <p className="mb-3 text-sm text-ink-muted">“Mức tăng mỗi bước” là khoảng cách giữa hai giá trị được phép. Ví dụ, nếu mức tối thiểu là 10 và mỗi bước tăng 5, bạn có thể nhập 10, 15, 20… Hệ số K quyết định mức thay đổi điểm xếp hạng sau trận và chỉ nhận 16, 24, 32, 40 hoặc 48.</p>
+            <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Giá trị</th><th>Tối thiểu</th><th>Tối đa</th><th>Mức tăng mỗi bước</th></tr></thead><tbody>
               {Object.entries(editing.release.configuration).map(([key, value]) => <tr key={key}>
-                <th scope="row">{labels[key] ?? key}<span className="mt-1 block text-xs font-normal text-ink-muted">Biên kỹ thuật: {formatNumber(metadata.data?.technicalLimits[key]?.minimum)}–{formatNumber(metadata.data?.technicalLimits[key]?.maximum)}</span></th><td><input aria-label={`${labels[key]} — giá trị`} className="input w-28" type="number" min={editing.parameterPolicy[key]?.minimum} max={editing.parameterPolicy[key]?.maximum} step={editing.parameterPolicy[key]?.step ?? 1} required value={Number.isNaN(value) ? '' : value}
+                <th scope="row">{labels[key] ?? key}<span className="mt-1 block text-xs font-normal text-ink-muted">Giới hạn hệ thống: {formatNumber(metadata.data?.technicalLimits[key]?.minimum)}–{formatNumber(metadata.data?.technicalLimits[key]?.maximum)}</span></th><td><input aria-label={`${labels[key]} — giá trị`} className="input w-28" type="number" min={editing.parameterPolicy[key]?.minimum} max={editing.parameterPolicy[key]?.maximum} step={editing.parameterPolicy[key]?.step ?? 1} required value={Number.isNaN(value) ? '' : value}
                   onChange={e => change(x => ({ ...x, release: { ...x.release, configuration: { ...x.release.configuration, [key]: e.target.valueAsNumber } } }))} /></td>
-                {(['minimum', 'maximum', 'step'] as const).map(field => <td key={field}><input className="input w-24" type="number" step="1" required aria-label={`${labels[key]} — ${({ minimum: 'Tối thiểu', maximum: 'Tối đa', step: 'Bước nhảy' })[field]}`} value={Number.isNaN(editing.parameterPolicy[key]?.[field] ?? 0) ? '' : editing.parameterPolicy[key]?.[field] ?? 0}
+                {(['minimum', 'maximum', 'step'] as const).map(field => <td key={field}><input className="input w-24" type="number" step="1" required aria-label={`${labels[key]} — ${({ minimum: 'Tối thiểu', maximum: 'Tối đa', step: 'Mức tăng mỗi bước' })[field]}`} value={Number.isNaN(editing.parameterPolicy[key]?.[field] ?? 0) ? '' : editing.parameterPolicy[key]?.[field] ?? 0}
                   onChange={e => change(x => ({ ...x, parameterPolicy: { ...x.parameterPolicy, [key]: { ...(x.parameterPolicy[key] ?? { minimum: 0, maximum: 100, step: 1 }), [field]: e.target.valueAsNumber } } }))} /></td>)}
               </tr>)}
             </tbody></table></div>
@@ -105,30 +105,30 @@ export function GameReleasesPage() {
               <label className="field-label sm:col-span-2">Nội dung người chơi sẽ thấy<textarea className="input mt-1 w-full" rows={5} required maxLength={10000} value={editing.release.changelogBody} onChange={e => change(x => ({ ...x, release: { ...x.release, changelogBody: e.target.value } }))} /></label>
             </div>
             <div className="mt-4 flex flex-wrap gap-3"><Button type="submit" disabled={invalid || !dirty || pendingHeroSp}>Lưu nháp</Button>
-              <Button type="button" variant="secondary" disabled={!dirty || busy || pendingHeroSp} onClick={() => { const saved = list.data?.find(row => row.release.id === editing.release.id); if (saved) { setEditing(structuredClone(saved)); setDirty(false); setFailure(null); } }}>Bỏ thay đổi cấu hình</Button>
+              <Button type="button" variant="secondary" disabled={!dirty || busy || pendingHeroSp} onClick={() => { const saved = list.data?.find(row => row.release.id === editing.release.id); if (saved) { setEditing(structuredClone(saved)); setDirty(false); setFailure(null); } }}>Hủy thay đổi chưa lưu</Button>
               <Button type="button" variant="secondary" disabled={dirty || invalid || pendingHeroSp} onClick={() => setConfirm(true)}>Phát hành phiên bản</Button></div>
           </fieldset>
         </form>
       </Card>
-      <Card title="Đối chiếu trước phát hành" description={published ? `So với bản đang áp dụng ${published.release.version}. Điểm đội hình và cấu hình dưới đây là dữ liệu đã lưu hoặc đang chỉnh trên biểu mẫu.` : 'Bản đầu tiên: chưa có phiên bản đã phát hành để đối chiếu. Kiểm tra danh mục trước khi chuyển luật.'}>
+      <Card title="Kiểm tra thay đổi trước khi phát hành" description={published ? `So với bản đang áp dụng ${published.release.version}. Điểm đội hình và cấu hình dưới đây là dữ liệu đã lưu hoặc đang chỉnh trên biểu mẫu.` : 'Đây là bản đầu tiên. Hãy kiểm tra thông số và danh mục trước khi phát hành.'}>
         {configChanges.length > 0 ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Hiện hành</th><th>Bản đang xem</th></tr></thead><tbody>
           {configChanges.map(([key, value]) => <tr key={key}><th scope="row">{labels[key] ?? key}</th><td>{published?.release.configuration[key] == null ? 'Luật cũ' : formatNumber(published.release.configuration[key])}</td><td>{formatNumber(value)}</td></tr>)}
-        </tbody></table></div> : <p className="text-sm text-ink-muted">Các giá trị cấu hình không thay đổi.</p>}
+        </tbody></table></div> : <p className="text-sm text-ink-muted">Các thông số giống với phiên bản đang áp dụng.</p>}
         <p className="mt-3 text-sm text-ink-muted">{formatNumber(spChanges.length)} tướng có điểm đội hình mới hoặc được thêm vào bản này. Kiểm tra điểm đội hình trước khi phát hành. Các giá trị này sẽ đồng bộ vào danh mục tướng.</p>
       </Card>
       {!!spChanges.length && <Card title="Thay đổi điểm đội hình khi phát hành">
-        <div className="table-scroll"><table className="data-table"><thead><tr><th>Tướng</th><th>Hệ</th><th>Đang áp dụng</th><th>Bản đang xem</th></tr></thead>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Tướng</th><th>Loại quân</th><th>Đang áp dụng</th><th>Bản đang xem</th></tr></thead>
         <tbody>{spChanges.map(h => <tr key={h.id}><td>{h.name}</td><td>{classLabel(h.classCode)}</td><td>{published?.heroes.find(old => old.id === h.id)?.setupPoints.toLocaleString('vi-VN') ?? 'Mới'}</td><td>{formatNumber(h.setupPoints)}</td></tr>)}</tbody></table></div>
       </Card>}
       <Card title="Danh mục trong phiên bản" description="Xem toàn bộ tướng, nội tại, kỹ năng và phe đã sao chép vào bản này trước khi phát hành.">
         <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" disabled={busy} onClick={() => { void api.get<unknown>(`/admin/game-releases/${editing.release.id}/balance`).then(data => setBalance({ releaseId: editing.release.id, data })).catch(e => notify(e instanceof Error ? e.message : 'Không tải được danh mục.', 'danger')); }}>Xem danh mục đã chốt</Button>
-          <Button variant="secondary" disabled={locked || dirty || pendingHeroSp} onClick={() => setImportConfirm(true)}>Nhập danh mục đang soạn vào nháp</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => { void api.get<unknown>(`/admin/game-releases/${editing.release.id}/balance`).then(data => setBalance({ releaseId: editing.release.id, data })).catch(e => notify(e instanceof Error ? e.message : 'Không tải được danh mục.', 'danger')); }}>Xem danh mục của phiên bản</Button>
+          <Button variant="secondary" disabled={locked || dirty || pendingHeroSp} onClick={() => setImportConfirm(true)}>Sao chép danh mục hiện tại vào bản nháp</Button>
         </div>
         {balance !== null && balance.releaseId === editing.release.id && <pre className="mt-4 max-h-96 overflow-auto whitespace-pre-wrap text-xs">{JSON.stringify(balance.data, null, 2)}</pre>}
       </Card>
-      <Card title="Điểm đội hình tướng trong phiên bản" description="Mỗi quân có điểm đội hình riêng. Quân Tướng có thể có 0 điểm. Các loại quân khác cần ít nhất 1 điểm. Giá xu trong cửa hàng giữ nguyên.">
-        {pendingHeroSp && <div className="mb-3 flex flex-wrap items-center gap-3"><p role="status" className="text-sm text-ink-muted">Có điểm đội hình chưa lưu. Lưu từng tướng hoặc bỏ thay đổi trước khi phát hành.</p><Button variant="secondary" disabled={busy} onClick={() => { setHeroSp({}); setSpReasons({}); }}>Bỏ điểm đội hình chưa lưu</Button></div>}
+      <Card title="Điểm đội hình tướng trong phiên bản" description="Mỗi quân có điểm đội hình riêng. Quân Tướng có thể có 0 điểm. Các loại quân khác cần ít nhất 1 điểm. Đổi điểm đội hình không làm thay đổi giá bán trong cửa hàng.">
+        {pendingHeroSp && <div className="mb-3 flex flex-wrap items-center gap-3"><p role="status" className="text-sm text-ink-muted">Có điểm đội hình chưa lưu. Lưu từng tướng hoặc bỏ thay đổi trước khi phát hành.</p><Button variant="secondary" disabled={busy} onClick={() => { setHeroSp({}); setSpReasons({}); }}>Hủy các thay đổi điểm chưa lưu</Button></div>}
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Tướng</th><th>Loại quân</th><th>Điểm đội hình</th><th>Thao tác</th></tr></thead><tbody>
           {editing.heroes.filter(h => h.isEnabled).map(hero => {
             const minimum = hero.classCode === 'GENERAL' ? 0 : 1;
@@ -137,7 +137,7 @@ export function GameReleasesPage() {
             return <tr key={hero.id}><td>{hero.name}</td><td>{classLabel(hero.classCode)}</td><td>
             <input className="input w-24" type="number" step="1" min={minimum} max={maximum} aria-invalid={spError} disabled={locked || dirty}
               aria-label={`Điểm đội hình ${hero.name}`} value={heroSp[hero.id] ?? hero.setupPoints} onChange={e => setHeroSp(x => ({ ...x, [hero.id]: e.target.value }))} /></td><td>
-            {hero.estimate && <Button variant="ghost" disabled={locked || dirty} onClick={() => setHeroSp(x => ({ ...x, [hero.id]: String(hero.estimate!.suggested) }))}>Đề xuất {formatNumber(hero.estimate.suggested)} điểm đội hình</Button>}
+            {hero.estimate && <Button variant="ghost" disabled={locked || dirty} onClick={() => setHeroSp(x => ({ ...x, [hero.id]: String(hero.estimate!.suggested) }))}>Dùng mức đề xuất {formatNumber(hero.estimate.suggested)} điểm đội hình</Button>}
             {heroSp[hero.id] !== undefined && <input className="input my-2" maxLength={500} placeholder="Lý do chỉnh điểm đội hình" aria-label={`Lý do chỉnh điểm đội hình ${hero.name}`}
               value={spReasons[hero.id] ?? ''} disabled={locked} onChange={e => setSpReasons(x => ({ ...x, [hero.id]: e.target.value }))} />}
             <Button variant="secondary" disabled={locked || dirty || heroSp[hero.id] === undefined || !spReasons[hero.id]?.trim() || spError} onClick={() => void mutate(() => api.put(`/admin/game-releases/${editing.release.id}/heroes/${hero.id}/sp`, { expectedRevision: editing.revision, setupPoints: Number(heroSp[hero.id]), reason: spReasons[hero.id]?.trim() }), hero.id)}>Lưu điểm đội hình</Button>
@@ -147,11 +147,11 @@ export function GameReleasesPage() {
         </tbody></table></div>
       </Card>
     </>}
-    <ConfirmDialog open={importConfirm} title="Nhập lại danh mục vào nháp?" confirmLabel="Nhập danh mục" tone="primary" loading={busy}
-      description="Thao tác này thay toàn bộ danh mục trong bản nháp bằng dữ liệu đang quản trị, gồm điểm đội hình tướng. Các thay đổi điểm riêng trong bản nháp sẽ bị ghi đè. Bản đã phát hành giữ nguyên."
+    <ConfirmDialog open={importConfirm} title="Thay thế danh mục trong bản nháp?" confirmLabel="Thay thế danh mục" tone="primary" loading={busy}
+      description="Hệ thống sẽ thay toàn bộ danh mục trong bản nháp bằng danh mục hiện tại. Bạn sẽ mất các điểm đội hình đã chỉnh riêng trong bản nháp. Bản đã phát hành không bị ảnh hưởng."
       onCancel={() => setImportConfirm(false)} onConfirm={() => { if (editing) { setImportConfirm(false); setBalance(null); void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/import-catalog`, { expectedRevision: editing.revision })); } }} />
     <ConfirmDialog open={confirm} title={`Phát hành ${editing?.release.version}?`} confirmLabel="Phát hành" tone="primary" loading={busy}
-      description="Điểm đội hình đã chốt sẽ được đồng bộ vào danh mục tướng. Các vé ghép trận theo luật cũ sẽ bị hủy. Trận đã tạo giữ luật cũ. Phiên bản đã phát hành không thể sửa."
+      description="Sau khi phát hành, bạn không thể sửa phiên bản này. Hệ thống sẽ cập nhật điểm đội hình trong danh mục tướng và hủy các yêu cầu đang chờ ghép trận theo luật cũ. Trận đã tạo vẫn dùng luật cũ."
       onCancel={() => setConfirm(false)} onConfirm={() => { if (editing) void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/publish`, { expectedRevision: editing.revision })); }} />
   </div>;
 }

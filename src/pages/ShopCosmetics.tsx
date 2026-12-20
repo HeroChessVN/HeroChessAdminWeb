@@ -37,7 +37,7 @@ export function ShopCosmetics() {
   const save = async () => {
     if (!editing || busy || !writable) return;
     if (!validCoin(price)) {
-      notify('Giá phải là số nguyên từ 0 đến 9.223.372.036.854.775.807.', 'danger');
+      notify('Giá phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 xu.', 'danger');
       return;
     }
     if (!reason.trim() || reason.trim().length > 500) {
@@ -63,7 +63,7 @@ export function ShopCosmetics() {
   return (
     <>
       <Card
-        title="Vật phẩm trang trí — Bàn cờ và bộ quân"
+        title="Giá bàn cờ và bộ quân"
         description="Giá mới áp dụng cho các lượt mua tiếp theo. Bàn cờ và bộ quân mặc định luôn miễn phí."
         actions={<Button variant="secondary" icon={<RefreshCw size={15} />} onClick={cosmetics.reload}>Làm mới</Button>}
       >
@@ -73,7 +73,7 @@ export function ShopCosmetics() {
           : (
             <div className="table-scroll">
               <table className="data-table">
-                <thead><tr><th>Vật phẩm trang trí</th><th>Loại</th><th className="text-right">Giá xu</th><th>Trạng thái</th><th className="text-right">Thao tác</th></tr></thead>
+                <thead><tr><th>Vật phẩm trang trí</th><th>Loại</th><th className="text-right">Giá bán (xu)</th><th>Trạng thái</th><th className="text-right">Thao tác</th></tr></thead>
                 <tbody>
                   {cosmetics.data.map(item => (
                     <tr key={`${item.kind}-${item.id}`}>
@@ -108,7 +108,7 @@ export function ShopCosmetics() {
       >
         <div className="space-y-3">
           <div>
-            <label className="field-label" htmlFor="cosmetic-price">Giá xu mới</label>
+            <label className="field-label" htmlFor="cosmetic-price">Giá mới (xu)</label>
             <IntegerInput id="cosmetic-price" className="input tabular-nums" value={price} disabled={busy} onValueChange={nextValue => setPrice(nextValue)} />
           </div>
           <div>

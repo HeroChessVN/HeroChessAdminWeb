@@ -11,7 +11,7 @@ export function NotFoundPage() {
           <Compass size={24} />
         </div>
         <h1 className="mt-4 text-lg font-semibold text-ink">Không tìm thấy trang</h1>
-        <p className="mt-2 text-sm text-ink-muted">Đường dẫn này không có trong hệ thống quản trị.</p>
+        <p className="mt-2 text-sm text-ink-muted">Hãy kiểm tra lại đường dẫn hoặc chọn một mục trong thanh điều hướng.</p>
         <Link to="/" className="mt-5 inline-block rounded-lg border border-border bg-panel-2 px-4 py-2 text-sm text-ink transition-colors hover:border-border-strong hover:bg-surface-2">
           Về trang tổng quan
         </Link>

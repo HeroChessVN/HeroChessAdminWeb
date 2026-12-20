@@ -92,18 +92,18 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
           <section className="grid gap-3 sm:grid-cols-2">
             <InfoTile icon={Tag} label="Loại quân" value={classLabel(detail.hero.classCode, classes)} />
             <InfoTile icon={Crown} label="Phe" value={detail.hero.factionCodes.length > 0 ? detail.hero.factionCodes.map(code => matchLabel('faction', code)).join(', ') : 'Chưa gán'} />
-            <InfoTile icon={Coins} label="Giá xu" value={formatCoin(detail.hero.coinPrice)} />
-            <InfoTile icon={Users} label="Số chủ sở hữu" value={formatNumber(detail.ownerCount)} />
-            <InfoTile icon={Layers} label="Doanh thu" value={formatNumber(detail.totalRevenue)} hint="Tổng giá trị bán ra" />
-            <InfoTile icon={ScrollText} label="Điểm đội hình" value={formatNumber(detail.hero.setupPoints)} hint="Ngân sách xây dựng đội hình" />
+            <InfoTile icon={Coins} label="Giá bán (xu)" value={formatCoin(detail.hero.coinPrice)} />
+            <InfoTile icon={Users} label="Số người sở hữu" value={formatNumber(detail.ownerCount)} />
+            <InfoTile icon={Layers} label="Tổng xu thu được" value={formatNumber(detail.totalRevenue)} hint="Tổng số xu người chơi đã trả để mua tướng này" />
+            <InfoTile icon={ScrollText} label="Điểm đội hình" value={formatNumber(detail.hero.setupPoints)} hint="Số điểm tướng này chiếm trong giới hạn điểm của đội hình" />
           </section>
 
           <section>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Trạng thái</p>
             <div className="flex flex-wrap gap-1.5">
-              <Badge tone={detail.hero.isEnabled ? 'ok' : 'danger'}>{detail.hero.isEnabled ? 'Khả dụng' : 'Đã vô hiệu hóa'}</Badge>
-              <Badge tone={detail.hero.isInShop ? 'gold' : 'neutral'}>{detail.hero.isInShop ? 'Đã niêm yết' : 'Chưa niêm yết'}</Badge>
-              {detail.hero.isStarter && <Badge tone="info">Cấp ban đầu</Badge>}
+              <Badge tone={detail.hero.isEnabled ? 'ok' : 'danger'}>{detail.hero.isEnabled ? 'Đã bật' : 'Đã tắt'}</Badge>
+              <Badge tone={detail.hero.isInShop ? 'gold' : 'neutral'}>{detail.hero.isInShop ? 'Hiện trong cửa hàng' : 'Ẩn khỏi cửa hàng'}</Badge>
+              {detail.hero.isStarter && <Badge tone="info">Cấp khi đăng ký</Badge>}
               {detail.hero.isTestFixture && <Badge tone="warn">Dữ liệu thử nghiệm</Badge>}
             </div>
           </section>

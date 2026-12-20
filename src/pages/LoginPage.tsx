@@ -50,7 +50,7 @@ export function LoginPage() {
               ♞
             </span>
             <h1 className="mt-4 font-display text-[28px] font-bold leading-tight text-ink sm:text-[36px]">Quản trị Hero Chess</h1>
-            <p className="mt-1 text-sm text-ink-muted">Đăng nhập bằng tài khoản quản trị</p>
+            <p className="mt-1 text-sm text-ink-muted">Nhập email và mật khẩu của tài khoản quản trị.</p>
           </div>
 
           <form className="card p-6" onSubmit={submit}>

@@ -13,7 +13,7 @@ export function giftState(code: { isActive: boolean; startsAt: string; expiresAt
   if (!code.isActive) return 'Đã ngừng sử dụng';
   if (now < Date.parse(code.startsAt)) return 'Chưa bắt đầu';
   if (code.expiresAt && now >= Date.parse(code.expiresAt)) return 'Hết hạn';
-  if (code.maxRedemptions !== null && code.redemptionCount >= code.maxRedemptions) return 'Hết lượt quy đổi';
+  if (code.maxRedemptions !== null && code.redemptionCount >= code.maxRedemptions) return 'Hết lượt nhận quà';
   return 'Đang có hiệu lực';
 }
 

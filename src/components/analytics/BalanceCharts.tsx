@@ -7,8 +7,8 @@ import { StatisticsCard } from './StatisticsUI';
 
 export const minGames = 10;
 export const minPlayers = 3;
-export const comparisonRule = 'Trong kỳ đã chọn, tướng cần ít nhất ' + minGames +
-  ' trận chỉ một bên chọn tướng đó và ít nhất ' + minPlayers + ' người chơi khác nhau đã chọn tướng đó.';
+export const comparisonRule = 'Trong kỳ đã chọn, cần ít nhất ' + minGames +
+  ' trận mà chỉ một bên chọn tướng này. Ngoài ra, phải có ít nhất ' + minPlayers + ' người chơi khác nhau từng chọn tướng này.';
 
 export function missingForComparison(h: AdminHeroWinRateDto) {
   const missing = [];

@@ -74,7 +74,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   }, [period, vsBot, compareHeroes, compareTeams, comparePlayers, mode, outcome, allowed, subject]);
   const data = resource.data;
   useBalanceScroll(!subject && !resource.loading && !!data);
-  if (!allowed) return <Card title="Tổng quan">Cần quyền thống kê để xem dữ liệu cân bằng.</Card>;
+  if (!allowed) return <Card title="Tổng quan">Bạn cần quyền Thống kê để xem báo cáo này.</Card>;
   if (subject) return <HeroHistory bot={bot} team={team} key={(team ?? (account ? 'player-' : 'hero-')) + subject} subject={subject} personal={!!account} ranked={ranked && !account && !params.has('hero')} period={period} overview={overview} />;
   const botHistory = balanceLink(params, 'bot') + '&report=bot';
   const botRows = data && 'botMatches' in data ? data.byDifficulty.map(row => ({
@@ -142,7 +142,7 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
         {arrow}
       </Link>
       <Link className={metricLink} to={balanceLink(params, 'overview') + '&report=first'}>
-        <Metric icon={Scale} label="Bên đi trước thắng" value={pct(first.value)} hint={num(first.sampleSize) + ' trận xác định được bên đi trước'} />
+        <Metric icon={Scale} label="Tỷ lệ thắng của bên đi trước" value={pct(first.value)} hint={num(first.sampleSize) + ' trận xác định được bên đi trước'} />
         {arrow}
       </Link>
       <Link className={metricLink} to={'/statistics?section=heroes&sample=eligible&period=' + period}>
@@ -264,13 +264,13 @@ function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Ret
   }
   return <>
     {!!data.teamTrend?.length && <Card title="So sánh theo thời gian"
-      description="Mỗi đội hình chỉ tính một lần cho từng phe hoặc kỹ năng. Tỷ lệ thắng tính trên các đội hình sử dụng, tỷ lệ sử dụng tính trên tất cả đội hình trong kỳ.">
+      description="Mỗi đội hình chỉ tính một lần cho từng phe hoặc kỹ năng. Tỷ lệ thắng cho biết bao nhiêu phần trăm đội hình dùng phe hoặc kỹ năng đó đã thắng. Tỷ lệ sử dụng cho biết bao nhiêu phần trăm đội hình trong kỳ có dùng phe hoặc kỹ năng đó.">
       <TeamComparison data={data} days={data.teamTrend} period={period} range={data.range} />
     </Card>}
     <Card title="Kết quả theo phe" description="Mỗi đội hình được tính một lần cho từng phe có mặt. Hai bên có thể cùng dùng một phe.">
       <OutcomeBars group="Phe" view="chart" rows={data.factions.map(f => ({ ...f, key: f.factionCode, href: history('faction', f.factionCode), label: matchLabel('faction', f.factionCode) }))} />
     </Card>
-    <Card title="Kỹ năng đội hình" description="Chọn tên kỹ năng để xem các trận đã kích hoạt. Chọn lượt trang bị để xem cả trận chưa dùng kỹ năng.">
+    <Card title="Kỹ năng đội hình" description="Bấm tên kỹ năng để xem các trận đã dùng kỹ năng đó. Bấm số lượt trang bị để xem cả những trận mang theo kỹ năng nhưng chưa dùng.">
       {!data.skills.length ? <p>Chưa ghi nhận kỹ năng.</p> : <div className="table-scroll"><table className="data-table">
         <thead><tr><th>Kỹ năng</th><th className="w-[35%] min-w-40 text-right">Lượt trang bị</th><th className="w-[35%] min-w-40 text-right">Lần kích hoạt</th></tr></thead>
         <tbody>{data.skills.map(s => <tr key={s.skillId}>

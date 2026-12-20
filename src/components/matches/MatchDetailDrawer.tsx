@@ -80,7 +80,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
             <Tile label="Chế độ" value={matchLabel('mode', detail.match.mode)} />
             <Tile label="Trạng thái" value={matchLabel('status', detail.match.status)} />
             <Tile label="Kết quả" value={matchLabel('result', detail.match.result)} />
-            <Tile label="Bộ luật" value={detail.match.rulesetCode ?? '—'} />
+            <Tile label="Luật áp dụng" value={detail.match.rulesetCode ?? '—'} />
           </section>
 
           <section className="flex flex-wrap gap-1.5">
@@ -96,7 +96,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Users size={13} /> Phe thi đấu
+              <Users size={13} /> Hai bên thi đấu
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               {detail.match.sides.map(side => (
@@ -111,7 +111,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                   <ul className="mt-2 space-y-0.5 text-xs text-ink-muted">
                     <li>Loại: {matchLabel('participant', side.participantType)}</li>
                     <li>Số quân: {formatNumber(side.heroCount)}</li>
-                    <li>Elo: {formatNumber(side.eloBefore)} → {formatNumber(side.eloAfter)}</li>
+                    <li>Điểm xếp hạng (Elo): {formatNumber(side.eloBefore)} → {formatNumber(side.eloAfter)}</li>
                     <li>Xu thưởng: {formatNumber(side.coinReward)}</li>
                   </ul>
                 </div>
@@ -120,7 +120,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
           </section>
 
           <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Đội hình đã chốt</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">Đội hình khi bắt đầu trận</p>
             {detail.lineups.length === 0 ? (
               <EmptyState title="Chưa ghi nhận đội hình" />
             ) : (
@@ -137,7 +137,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                             <th>Loại quân</th>
                             <th>Phe</th>
                             <th className="text-right">Điểm đội hình</th>
-                            <th className="text-right">Toạ độ</th>
+                            <th className="text-right">Tọa độ trên bàn cờ</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -175,7 +175,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
 
           <section>
             <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <FileJson size={13} /> Thông tin đối chiếu
+              <FileJson size={13} /> Mã trận và phiên bản luật
             </p>
             <details className="rounded-lg border border-border bg-surface-2 p-3">
               <summary className="cursor-pointer font-medium">Thông tin kỹ thuật</summary>
@@ -183,7 +183,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                 <div><dt className="font-semibold">Mã trận đấu</dt><dd className="break-all font-mono">{detail.match.id}</dd></div>
                 <div><dt className="font-semibold">Phiên bản nội dung</dt><dd className="break-all font-mono">{detail.contentVersion}</dd></div>
               </dl>
-              <JsonViewer value={detail.rulesetSnapshot} label="Dữ liệu bộ luật" defaultOpen={false} />
+              <JsonViewer value={detail.rulesetSnapshot} label="Thông số luật của trận" defaultOpen={false} />
             </details>
           </section>
 
@@ -207,7 +207,7 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                     </p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       <JsonViewer value={action.request} label="Dữ liệu hành động" defaultOpen={false} />
-                      <JsonViewer value={action.events} label="Sự kiện phát sinh" defaultOpen={false} />
+                      <JsonViewer value={action.events} label="Kết quả của hành động" defaultOpen={false} />
                     </div>
                   </li>
                 ))}

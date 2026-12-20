@@ -113,7 +113,7 @@ export function PlayersPage() {
   const submitCoins = async () => {
     if (!target) return;
     if (!validCoin(amount) || BigInt(amount) === 0n) {
-      notify('Số xu cộng thêm phải là số nguyên dương trong giới hạn của ví.', 'danger');
+      notify('Nhập số xu cần cộng bằng số nguyên lớn hơn 0. Số dư mới không được vượt giới hạn của ví.', 'danger');
       return;
     }
     if (BigInt(target.coinBalance) + BigInt(amount) > maxCoin) {
@@ -151,7 +151,7 @@ export function PlayersPage() {
             Danh sách người chơi
           </span>
         }
-        description={`${formatNumber(players.total)} tài khoản · tìm theo mã, tên hiển thị hoặc email.`}
+        description={`${formatNumber(players.total)} tài khoản. Tìm theo mã, tên hoặc email. Mở “Chi tiết” để xem lịch sử giao dịch và quản lý tướng.`}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={players.reload}>
             Làm mới
@@ -207,7 +207,7 @@ export function PlayersPage() {
                 setApplied(emptyFilters);
               }}
             >
-              Xoá
+              Xóa bộ lọc
             </Button>
           </div>
         </form>
@@ -222,7 +222,7 @@ export function PlayersPage() {
             title={applied.query || applied.status ? 'Không có người chơi nào khớp bộ lọc' : 'Chưa có người chơi'}
             description={
               applied.query || applied.status
-                ? 'Thử xoá bộ lọc để xem toàn bộ người chơi.'
+                ? 'Thử xóa bộ lọc để xem toàn bộ người chơi.'
                 : 'Chưa có tài khoản người chơi nào.'
             }
           />
@@ -233,9 +233,9 @@ export function PlayersPage() {
                 <thead>
                   <tr>
                     <th>Người chơi</th>
-                    <th className="text-right">Elo</th>
-                    <th className="text-right">Trận</th>
-                    <th className="text-right">Số dư</th>
+                    <th className="text-right">Điểm xếp hạng (Elo)</th>
+                    <th className="text-right">Số trận</th>
+                    <th className="text-right">Số dư xu</th>
                     <th className="text-right">Tướng</th>
                     <th>Trạng thái</th>
                     <th className="text-right">Thao tác</th>
@@ -271,7 +271,7 @@ export function PlayersPage() {
                           {writable && (
                             <>
                               <Button variant="secondary" icon={<Wallet size={14} />} onClick={() => openCoins(player)}>
-                                Xu
+                                Cộng xu
                               </Button>
                               <Button
                                 variant={player.status === 'disabled' ? 'secondary' : 'danger'}
@@ -307,7 +307,7 @@ export function PlayersPage() {
         description={
           target?.status === 'disabled'
             ? 'Người chơi sẽ đăng nhập lại được ngay.'
-            : 'Tài khoản bị khóa không đăng nhập được. Người chơi đang mở phiên sẽ phải đăng xuất.'
+            : 'Người chơi sẽ bị đăng xuất và không thể đăng nhập lại cho đến khi bạn mở khóa tài khoản.'
         }
         confirmLabel={target?.status === 'disabled' ? 'Mở khóa' : 'Khóa tài khoản'}
         tone={target?.status === 'disabled' ? 'primary' : 'danger'}
@@ -332,7 +332,7 @@ export function PlayersPage() {
       <ConfirmDialog
         open={dialog === 'coins'}
         title={`Cộng xu — ${target?.displayName ?? ''}`}
-        description="Chỉ có thể cộng xu. Hệ thống sẽ ghi lại số tiền và lý do trong lịch sử ví."
+        description="Số xu bạn nhập sẽ được cộng vào số dư hiện tại. Lịch sử ví sẽ ghi lại số xu đã cộng và lý do."
         confirmLabel="Cộng xu"
         tone="danger"
         loading={busy}
@@ -342,7 +342,7 @@ export function PlayersPage() {
         <div className="space-y-3">
           <div>
             <label className="field-label" htmlFor="coin-amount">
-              Số tiền <span className="text-danger">*</span>
+              Số xu cần cộng <span className="text-danger">*</span>
             </label>
             <IntegerInput
               id="coin-amount"
@@ -363,7 +363,7 @@ export function PlayersPage() {
               maxLength={500}
               value={reason}
               onChange={event => setReason(event.target.value)}
-              placeholder="Ví dụ: bù lỗi máy chủ sập lúc 16/11"
+              placeholder="Ví dụ: bồi thường do gián đoạn dịch vụ ngày 16/11"
             />
           </div>
         </div>

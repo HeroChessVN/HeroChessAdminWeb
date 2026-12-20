@@ -55,7 +55,7 @@ export function PlayerComparison({ players, period, range }: TimeRange & { playe
       </label>
     </div>
     {players.length ? <Comparison choices={players} kind="players" playerDays={playerDays} range={bounds} period={period} /> :
-      <p className="text-sm text-ink-muted">Chưa có người chơi nào có trận đấu khớp bộ lọc.</p>}
+      <p className="text-sm text-ink-muted">Không có người chơi phù hợp. Hãy đổi chế độ, kết quả hoặc khoảng thời gian.</p>}
   </StatisticsCard>;
 }
 
@@ -148,7 +148,7 @@ function Comparison({ choices, days, playerDays, kind, period, range }: TimeRang
       {controls}
     </div>
     <p className="mt-1 text-sm text-ink-muted">
-      Tìm {noun} rồi đánh dấu vào ô bên cạnh tên để thêm vào cả hai biểu đồ. Bấm dấu × để bỏ chọn.
+      Nhập tên hoặc bấm “Xem danh sách”. Đánh dấu {noun} muốn so sánh trên cả hai biểu đồ. Bấm dấu × để bỏ chọn.
     </p>
     <div className="mt-3 rounded-xl border border-[#e4ded3] bg-surface-2 p-3 text-sm"
       onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
@@ -157,7 +157,7 @@ function Comparison({ choices, days, playerDays, kind, period, range }: TimeRang
           <Search size={17} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input className="input w-full bg-panel" style={{ paddingLeft: '2.4rem' }} type="search"
             aria-label={'Tìm ' + noun + ' để so sánh'} aria-controls="comparison-options"
-            placeholder={player ? 'Tìm người chơi theo tên hoặc UID' : 'Tìm theo tên ' + noun}
+            placeholder={player ? 'Tìm theo tên hoặc mã người chơi (UID)' : 'Tìm theo tên ' + noun}
             value={search} onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
             onChange={e => { setSearch(e.target.value); setOpen(true); }} />
         </label>
