@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { formatNumber as num, formatPercent as pct } from '../../lib/format';
 import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
 
-import { enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
+import { minimumLinePoints, enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
 export { buckets, type HeroTrendDay, type MatchTrendDay } from '../../lib/trends';
 
 export function useTrendUnit(period: AnalyticsPeriod) {
@@ -71,6 +71,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
   const selected = params.get('chartType');
   const mode = selected === 'bar' || selected === 'line' ? selected : 'auto';
   const chart = mode === 'auto' ? automaticChart(series) : mode;
+  const interval = units[unit].toLowerCase();
   const bars = chart === 'bar';
   const isolated = !bars && series.some(({ values }) => values.some((v, i) =>
     v !== null && values[i - 1] == null && values[i + 1] == null));
@@ -146,6 +147,16 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
         {controls}
       </div>
     </div>
+    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-ink-muted">
+      {hasData && <strong role="status" className="text-gold-500">
+        {mode === 'auto' ? 'Tự động chọn ' : 'Bạn đã chọn '}biểu đồ {chartTypes[chart].toLowerCase()}
+      </strong>}
+      <span>
+        {mode !== 'auto' && 'Khi chọn Tự động, '}
+        <b className="text-ink">{mode === 'auto' ? 'Dùng đường' : 'dùng đường'}</b> khi mỗi mục đang hiện có số liệu từ {minimumLinePoints} {interval} liên tiếp trở lên.{' '}
+        <b className="text-ink">Dùng cột</b> nếu có mục dưới {minimumLinePoints} {interval} hoặc thiếu số liệu ở giữa.
+      </span>
+    </div>
     {source && <div className="flex flex-wrap gap-2">{lines.map(line => {
       const on = shown.includes(line);
       return <button type="button" key={line.key} aria-pressed={on} disabled={on && shown.length === 1}
@@ -219,7 +230,6 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
       </div>}
     </figure>}
     <p className="text-xs text-ink-muted">{source && 'Bấm tên phía trên để ẩn hoặc hiện. '}{source ? 'Chọn mốc rồi bấm tên để xem trận đấu.' : 'Chọn một mốc để xem trận đấu.'}
-      {mode === 'auto' && (bars ? ' Tự động dùng cột vì có dữ liệu thưa hoặc bị ngắt quãng.' : ' Tự động dùng đường vì mỗi mục có ít nhất 3 mốc liên tiếp.')}
       {isolated && ' Chấm riêng lẻ là mốc có số liệu nhưng không có dữ liệu liền kề.'}</p>
   </div>;
 }
