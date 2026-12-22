@@ -2,7 +2,7 @@ import { classLabel } from '../lib/classLabel';
 import { formatNumber } from '../lib/format';
 import { useState } from 'react';
 import { api, ApiError } from '../lib/api';
-import { gameReleaseIssues, validHeroSp, validateConfiguration } from '../lib/gameReleases';
+import { ruleLabels as labels, gameReleaseIssues, validHeroSp, validateConfiguration } from '../lib/gameReleases';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_RULESET } from '../lib/permissions';
@@ -19,13 +19,7 @@ type Release = {
   status: string; revision: number; parameterPolicy: Record<string, Policy>;
   heroes: { id: string; name: string; classCode: string; setupPoints: number; isEnabled: boolean; estimate?: { suggested: number } }[];
 };
-const labels: Record<string, string> = {
-  minArmyPieces: 'Số quân tối thiểu', maxArmyPieces: 'Số quân tối đa',
-  minMajorAndSupportPieces: 'Tổng Xe, Pháo, Mã và Tượng tối thiểu',
-  setupBudget: 'Giới hạn tổng điểm đội hình', heroSpMaximum: 'Điểm đội hình tối đa mỗi tướng', turnSeconds: 'Thời gian mỗi lượt (giây)',
-  actionLimit: 'Số hành động tối đa / trận', queueSeconds: 'Thời gian chờ ghép trận (giây)', selectionSeconds: 'Thời gian chọn đội hình (giây)',
-  eloWindow: 'Chênh lệch điểm xếp hạng khi ghép trận', eloKFactor: 'Hệ số điều chỉnh điểm xếp hạng (K)', winnerCoinReward: 'Xu thưởng khi thắng', drawCoinReward: 'Xu thưởng khi hòa'
-};
+
 
 export function GameReleasesPage() {
   const list = useResource(signal => api.get<Release[]>('/admin/game-releases', signal), []);

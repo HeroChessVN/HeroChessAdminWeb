@@ -25,6 +25,7 @@ export function balanceParams(source: URLSearchParams, section: string, period =
   }
   if (section === 'overview' && source.get('points') === 'all') query.set('points', 'all');
   if (section === 'overview' && source.get('focusHero')) query.set('focusHero', source.get('focusHero')!);
+  if (period !== (source.get('period') || '30')) query.delete('trendUnit');
   return query;
 }
 
@@ -39,6 +40,8 @@ export function useBalanceScroll(ready: boolean, visit = '') {
   const params = new URLSearchParams(search);
   params.delete('match');
   params.delete('trendUnit');
+  params.delete('metric');
+  params.delete('hiddenLines');
   params.delete('focusHero');
   if (!params.has('period')) params.set('period', '30');
   if (pathname === '/statistics' && !params.has('section')) params.set('section', 'heroes');

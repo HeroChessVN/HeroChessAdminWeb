@@ -164,7 +164,7 @@ export function AdminAccountsPage() {
                       </div>
                     </td>
                     <td>
-                      <Badge tone={statusTone(account.status)}>{account.status === 'active' ? 'Hoạt động' : 'Đã khóa'}</Badge>
+                      <Badge tone={statusTone(account.status)}>{account.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'}</Badge>
                     </td>
                     <td className="text-right">
                       {writable && (
@@ -363,7 +363,7 @@ function CreateAccountForm({
         {account ? <>
           <Field label="Trạng thái" required>
             {props => <select {...props} className="input" disabled={account.id === user?.userId} value={status} onChange={e => setStatus(e.target.value)}>
-              <option value="active">Hoạt động</option><option value="disabled">Đã khóa</option>
+              <option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option>
             </select>}
           </Field>
           <Field label="Lý do cập nhật" required>

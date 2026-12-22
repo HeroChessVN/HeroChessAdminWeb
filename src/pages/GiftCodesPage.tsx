@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Copy, Gift, Plus, RefreshCw, Search, Ticket } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource, useResource } from '../lib/useResource';
-import { optionalLimit, positiveInteger, localDateTime, giftState, rewardSummary } from '../lib/giftCodes';
+import { optionalLimit, positiveInteger, giftState, rewardSummary } from '../lib/giftCodes';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_GIFTCODE } from '../lib/permissions';
 import type {
@@ -16,7 +16,7 @@ import type {
   AdminGiftCodeRedemptionDto,
   AdminHeroPageDto, GiftCodePlayerDto, GiftCodePlayerPageDto
 } from '../lib/types';
-import { formatCoin, formatDateTime, formatNumber } from '../lib/format';
+import { vietnamDateTimeInput, vietnamDateTimeIso, formatCoin, formatDateTime, formatNumber } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -101,7 +101,7 @@ export function GiftCodesPage() {
       setBusy(true);
       await api.patch(`/admin/gift-codes/${editingLimits.id}`, {
         maxRedemptions: max, clearMaxRedemptions: max === null, maxPerPlayer: 1,
-        expiresAt: editNoExpiry ? null : new Date(editExpiresAt).toISOString(), clearExpiry: editNoExpiry,
+        expiresAt: editNoExpiry ? null : vietnamDateTimeIso(editExpiresAt), clearExpiry: editNoExpiry,
         reason: reason.trim()
       });
       notify(`Đã cập nhật mã ${editingLimits.code}.`); setEditingLimits(null); setReason(''); codes.reload();
@@ -225,7 +225,7 @@ export function GiftCodesPage() {
                         {rewardSummary(code)}
                       </td>
                       <td className="text-right tabular-nums text-ink">
-                        {formatNumber(code.redemptionCount)}/{code.maxRedemptions === null ? '∞' : formatNumber(code.maxRedemptions)}
+                        {formatNumber(code.redemptionCount)}/{code.maxRedemptions === null ? 'Không giới hạn' : formatNumber(code.maxRedemptions)}
                       </td>
                       <td className="text-sm text-ink-muted"><p>{code.audience === 'selected' ? `${code.recipients?.length ?? 0} tài khoản được chọn` : 'Tất cả người chơi'}</p><small>{code.usageMode === 'single_use' ? 'Chỉ một tài khoản được nhận' : 'Mỗi tài khoản một lần'}</small></td>
                       <td className="whitespace-nowrap text-ink-muted">
@@ -248,7 +248,7 @@ export function GiftCodesPage() {
                                 onClick={() => {
                                   setEditingLimits(code);
                                   setMaxRedemptions(code.maxRedemptions === null ? '' : String(code.maxRedemptions));
-                                  setEditExpiresAt(localDateTime(code.expiresAt)); setEditNoExpiry(code.expiresAt === null);
+                                  setEditExpiresAt(vietnamDateTimeInput(code.expiresAt)); setEditNoExpiry(code.expiresAt === null);
                                   setReason('');
                                 }}
                               >
@@ -321,7 +321,7 @@ export function GiftCodesPage() {
           {editingLimits?.usageMode !== 'single_use' && <Field label="Tổng lượt nhận tối đa" hint="Để trống nếu không giới hạn số lượt nhận.">
             {p => <IntegerInput {...p} className="input" value={maxRedemptions} onValueChange={nextValue => setMaxRedemptions(nextValue)} />}</Field>}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editNoExpiry} onChange={e => setEditNoExpiry(e.target.checked)} />Không hết hạn</label>
-          {!editNoExpiry && <Field label="Hết hạn" required>{p => <input {...p} type="datetime-local" className="input" value={editExpiresAt} onChange={e => setEditExpiresAt(e.target.value)} />}</Field>}
+          {!editNoExpiry && <Field label="Hết hạn (giờ Việt Nam)" required>{p => <input {...p} type="datetime-local" className="input" value={editExpiresAt} onChange={e => setEditExpiresAt(e.target.value)} />}</Field>}
           <Field label="Lý do" required>
             {props => <textarea {...props} className="input min-h-20" value={reason} onChange={event => setReason(event.target.value)} />}
           </Field>
@@ -361,10 +361,10 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       if (code.trim() && !/^[A-Z0-9_-]{3,64}$/i.test(code.trim())) throw new Error('Nhập từ 3 đến 64 ký tự. Chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.');
 
       if (audience === 'selected' && recipients.length === 0) throw new Error('Hãy chọn ít nhất một người nhận.');
-      const start = startsAt ? new Date(startsAt).toISOString() : null;
-      const expiry = timed && expiresAt ? new Date(expiresAt).toISOString() : null;
+      const start = startsAt ? vietnamDateTimeIso(startsAt) : null;
+      const expiry = timed && expiresAt ? vietnamDateTimeIso(expiresAt) : null;
       if (timed && !expiry) throw new Error('Hãy chọn thời điểm hết hạn.');
-      if (expiry && Date.parse(expiry) <= (start ? Date.parse(start) : Date.now())) throw new Error('Hết hạn phải sau thời điểm bắt đầu.');
+      if (expiry && Date.parse(expiry) <= (start ? Date.parse(start) : Date.now())) throw new Error('Thời điểm hết hạn phải sau thời điểm bắt đầu.');
       if (!reason.trim()) throw new Error('Hãy ghi lý do tạo mã.');
       setSaving(true);
       const created = await api.post<AdminGiftCodeDto>('/admin/gift-codes', {
@@ -415,16 +415,16 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       </section>
       <section className="space-y-3"><h3 className="font-semibold text-ink">4. Mã và thời gian</h3>
         <Field label="Mã quà tặng" hint="Để trống để hệ thống tự tạo mã. Chữ hoa và chữ thường được xem là giống nhau.">{p => <input {...p} className="input font-mono" maxLength={64} placeholder="VD: HEROCHESSWELCOME" value={code} onChange={e => setCode(e.target.value.toUpperCase())} />}</Field>
-        <Field label="Bắt đầu" hint="Để trống để dùng ngay. Nhập thời gian theo múi giờ trên thiết bị của bạn.">{p => <input {...p} type="datetime-local" className="input" value={startsAt} onChange={e => setStartsAt(e.target.value)} />}</Field>
+        <Field label="Bắt đầu (giờ Việt Nam)" hint="Để trống nếu muốn dùng mã ngay.">{p => <input {...p} type="datetime-local" className="input" value={startsAt} onChange={e => setStartsAt(e.target.value)} />}</Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={timed} onChange={e => setTimed(e.target.checked)} />Có thời hạn sử dụng</label>
-        {timed ? <Field label="Hết hạn" required>{p => <input {...p} type="datetime-local" className="input" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} />}</Field> : <p className="text-sm text-ink-muted">Mã không hết hạn theo thời gian. Người chơi vẫn cần chờ đến ngày bắt đầu và chỉ có thể nhận quà khi mã đang bật và còn lượt.</p>}
+        {timed ? <Field label="Hết hạn (giờ Việt Nam)" required>{p => <input {...p} type="datetime-local" className="input" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} />}</Field> : <p className="text-sm text-ink-muted">Mã không hết hạn theo thời gian. Người chơi vẫn cần chờ đến ngày bắt đầu và chỉ có thể nhận quà khi mã đang bật và còn lượt.</p>}
       </section>
       <div className="rounded-lg border border-gold-600/40 bg-gold-700/10 p-4 text-sm" aria-live="polite">
         <p className="font-semibold text-ink">Kiểm tra trước khi tạo</p>
         <p className="mt-2">Quà: {[includeCoin ? `${formatCoin(quantity || '0')} xu` : '', includeHeroes ? selectedHeroes.map(h => h.name).join(', ') : ''].filter(Boolean).join(' + ') || 'Chưa chọn quà'}</p>
         <p>Người nhận: {audience === 'all' ? 'Tất cả người chơi' : `${recipients.length} tài khoản đã chọn`}</p>
         <p>{usageMode === 'single_use' ? 'Mã hết lượt ngay khi một tài khoản nhận quà thành công' : `Mỗi tài khoản một lần · tổng ${limit ? formatCoin(limit) : 'không giới hạn'}`}</p>
-        <p>{timed ? `Hết hạn: ${expiresAt ? formatDateTime(expiresAt) : 'Chưa chọn'}` : 'Không hết hạn'}</p>
+        <p>{timed ? `Hết hạn: ${expiresAt ? formatDateTime(vietnamDateTimeIso(expiresAt)) : 'Chưa chọn'}` : 'Không hết hạn'}</p>
       </div>
       <Field label="Lý do tạo mã" required hint="Ghi trong nhật ký quản trị.">{p => <textarea {...p} maxLength={500} className="input min-h-20" value={reason} onChange={e => setReason(e.target.value)} placeholder="VD: quà sự kiện, đền bù cho người chơi…" />}</Field>
     </form>

@@ -261,7 +261,7 @@ export function PlayersPage() {
                       <td className="text-right tabular-nums text-ink">{formatCoin(player.coinBalance)}</td>
                       <td className="text-right tabular-nums text-ink-muted">{formatNumber(player.ownedHeroes)}</td>
                       <td>
-                        <Badge tone={statusTone(player.status)}>{player.status === 'active' ? 'Hoạt động' : 'Đã khóa'}</Badge>
+                        <Badge tone={statusTone(player.status)}>{player.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'}</Badge>
                       </td>
                       <td className="text-right">
                         <div className="flex justify-end gap-1.5">

@@ -1,3 +1,4 @@
+import { dateLabel, vnDay } from '../../lib/trends';
 import { HeroTrendChart, type HeroTrendDay, type MatchTrendDay } from './HeroTrendChart';
 import { balanceParams, balanceLink, useBalanceScroll } from '../../lib/balanceNavigation';
 import { useAuth } from '../../auth/AuthContext';
@@ -206,15 +207,18 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
   const equipped = team === 'skill' && params.get('usage') === 'equipped';
   const badge = team === 'faction' ? 'Có tướng thuộc phe' : equipped ? 'Đã trang bị' : 'Đã kích hoạt';
   const path = bot ? 'bot' : team ? 'teams' : ranked ? 'ranked' : (personal ? 'players/' : 'heroes/') + encodeURIComponent(subject);
+  const since = params.get('since');
+  const until = params.get('until');
+  const focused = since && until && Date.parse(since) <= Date.parse(until) ? { from: since, to: until } : null;
   const resource = useResource(async signal => {
-    const range = periodQuery(period);
+    const range = focused ?? periodQuery(period);
     const result = await api.get<History>('/admin/analytics/balance/' + path + '/matches' + buildQuery({
       faction: team === 'faction' ? subject : undefined, skillId: team === 'skill' ? subject : undefined,
       equipped: equipped || undefined, firstMove: firstMove || undefined,
       page, outcome, player, mode, difficulty, excludeMirrors: excludeMirrors || undefined, ...range
     }), signal);
     return { ...result, range };
-  }, [path, team, subject, equipped, firstMove, period, page, outcome, player, mode, difficulty, excludeMirrors]);
+  }, [since, until, path, team, subject, equipped, firstMove, period, page, outcome, player, mode, difficulty, excludeMirrors]);
   const data = resource.data;
   useBalanceScroll(!resource.loading, previous?.visit);
   const title = bot ? 'Lịch sử đấu với máy' : team === 'faction' ? 'Phe ' + matchLabel('faction', subject) :
@@ -234,7 +238,12 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
   }
   function change(next: number, range = period) {
     const query = new URLSearchParams(params);
-    if (range !== period) query.delete('page');
+    if (range !== period) {
+      query.delete('page');
+      query.delete('trendUnit');
+      query.delete('since');
+      query.delete('until');
+    }
     query.delete('match');
     query.set('period', range);
     query.set('matchPage', String(next));
@@ -265,6 +274,14 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
       <AnalyticsPeriodSelect value={period} onChange={value => change(1, value)} />
       <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>
+    {focused && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 p-3 text-sm">
+      <strong>Ngày tạo trận · {dateLabel(vnDay(focused.from))} – {dateLabel(vnDay(focused.to))} (giờ Việt Nam)</strong>
+      <Button variant="ghost" onClick={() => {
+        const q = new URLSearchParams(params);
+        for (const key of ['since', 'until', 'matchPage', 'match']) q.delete(key);
+        pushList(q);
+      }}>Xem cả kỳ</Button>
+    </div>}
     {!ranked && <StatisticsCard>
       {team === 'skill' && <div role="group" aria-label="Cách sử dụng kỹ năng" className="mb-4 flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1 sm:w-fit">
         {['Đã kích hoạt', 'Đã trang bị'].map((label, i) => <button type="button" key={label}

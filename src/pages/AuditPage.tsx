@@ -6,7 +6,7 @@ import { Filter, RefreshCw, ScrollText, Search } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminAuditDto, AdminAuditPageDto } from '../lib/types';
-import { formatDateTime, formatNumber } from '../lib/format';
+import { vietnamDateTimeIso, formatDateTime, formatNumber } from '../lib/format';
 import { auditActionOptions, auditEntities, auditGroups, auditPresentation, shortAuditId, type AuditGroup } from '../lib/auditPresentation';
 import { useAuth } from '../auth/AuthContext';
 import { Card } from '../components/ui/Card';
@@ -27,6 +27,12 @@ interface Filters {
   to: string;
 }
 
+// Chấp nhận cả tên hiển thị trong danh sách gợi ý lẫn mã được dán từ dữ liệu gốc.
+function auditCode(options: [string, string][], input: string) {
+  const text = input.trim();
+  return options.find(([, label]) => label === text)?.[0] ?? text;
+}
+
 const emptyFilters: Filters = { group: '', action: '', entityType: '', entityId: '', actorUserId: '', from: '', to: '' };
 
 export function AuditPage() {
@@ -41,12 +47,12 @@ export function AuditPage() {
       api.get<AdminAuditPageDto>(
         `/admin/audit${buildQuery({
           group: applied.group,
-          action: applied.action,
-          entityType: applied.entityType,
+          action: auditCode(auditActionOptions(''), applied.action),
+          entityType: auditCode(Object.entries(auditEntities), applied.entityType),
           entityId: applied.entityId,
           actorUserId: applied.actorUserId,
-          from: applied.from ? new Date(applied.from).toISOString() : undefined,
-          to: applied.to ? new Date(applied.to).toISOString() : undefined,
+          from: applied.from ? vietnamDateTimeIso(applied.from) : undefined,
+          to: applied.to ? vietnamDateTimeIso(applied.to) : undefined,
           cursor: cursor ?? undefined,
           limit: 25
         })}`,
@@ -66,7 +72,7 @@ export function AuditPage() {
             Nhật ký thao tác quản trị
           </span>
         }
-        description="Chọn nhóm thao tác hoặc khoảng ngày rồi bấm “Áp dụng bộ lọc”. Mở “Xem chi tiết” để biết ai đã sửa, lý do và nội dung trước và sau khi sửa."
+        description="Chọn nhóm thao tác hoặc khoảng thời gian rồi bấm “Áp dụng bộ lọc”. Mở “Xem chi tiết” để biết ai đã sửa, lý do và nội dung trước và sau khi sửa."
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={audit.reload}>
             Làm mới
@@ -102,14 +108,14 @@ export function AuditPage() {
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
               <input
                 id="audit-action"
-                className="input pl-8 font-mono text-xs"
-                placeholder="Chọn hoặc nhập mã thao tác"
+                className="input pl-8"
+                placeholder="Chọn thao tác hoặc dán mã"
                 list="audit-actions"
                 value={filters.action}
                 onChange={event => setFilters(current => ({ ...current, action: event.target.value }))}
               />
               <datalist id="audit-actions">
-                {auditActionOptions('').map(([code, name]) => <option key={code} value={code} label={name} />)}
+                {auditActionOptions('').map(([code, name]) => <option key={code} value={name} />)}
               </datalist>
             </div>}
           </div>
@@ -119,14 +125,14 @@ export function AuditPage() {
             </label>
             <input
               id="audit-entity-type"
-              className="input font-mono text-xs"
-              placeholder="Chọn loại mục hoặc nhập mã loại"
+              className="input"
+              placeholder="Chọn loại mục hoặc dán mã"
               list="audit-entities"
               value={filters.entityType}
               onChange={event => setFilters(current => ({ ...current, entityType: event.target.value }))}
             />
             <datalist id="audit-entities">
-              {Object.entries(auditEntities).map(([code, name]) => <option key={code} value={code} label={name} />)}
+              {Object.entries(auditEntities).map(([code, name]) => <option key={code} value={name} />)}
             </datalist>
           </div>
           <div>
@@ -155,7 +161,7 @@ export function AuditPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="audit-from">
-              Từ ngày
+              Từ (giờ Việt Nam)
             </label>
             <input
               id="audit-from"
@@ -167,7 +173,7 @@ export function AuditPage() {
           </div>
           <div>
             <label className="field-label" htmlFor="audit-to">
-              Đến ngày
+              Đến (giờ Việt Nam)
             </label>
             <input
               id="audit-to"

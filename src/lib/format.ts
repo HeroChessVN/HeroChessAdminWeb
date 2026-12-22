@@ -85,3 +85,16 @@ export function initials(name: string): string {
 export function ungroupInteger(value: string): string {
   return /^\d{1,3}(?:\.\d{3})+$/.test(value) ? value.replaceAll('.', '') : value;
 }
+
+/** datetime-local không mang múi giờ. Dùng giờ Việt Nam như bảng kết quả. */
+export function vietnamDateTimeInput(value: string | null): string {
+  if (!value) return '';
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? new Date(ms + 7 * 3600000).toISOString().slice(0, 16) : '';
+}
+
+export function vietnamDateTimeIso(input: string): string {
+  const date = new Date(input + '+07:00');
+  if (!Number.isFinite(date.getTime())) throw new Error('Vui lòng nhập đủ ngày và giờ.');
+  return date.toISOString();
+}

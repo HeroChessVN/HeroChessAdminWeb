@@ -1,3 +1,4 @@
+import { ruleLabels } from './gameReleases';
 import { permissionLabel } from './permissions';
 import { classLabel } from './classLabel';
 import { matchLabel } from './matchLabels';
@@ -30,14 +31,14 @@ export const auditActions: Readonly<Record<string, string>> = {
   'hero.create': 'Thêm tướng',
   'hero.update': 'Cập nhật tướng',
   'hero.faction.set': 'Cập nhật phe của tướng',
-  'hero.price.update': 'Đổi giá bán',
+  'hero.price.update': 'Đổi giá bán tướng',
   'hero.shop.set': 'Đổi trạng thái hiển thị trong cửa hàng',
   'player.ban': 'Khóa tài khoản người chơi',
   'player.unban': 'Mở khóa tài khoản người chơi',
   'player.coins.adjust': 'Điều chỉnh số dư xu',
   'player.hero.grant': 'Cấp tướng',
   'player.hero.revoke': 'Thu hồi tướng',
-  'price.update': 'Đổi giá bán',
+  'price.update': 'Đổi giá bán vật phẩm',
   'skill.update': 'Cập nhật kỹ năng',
   'skill.timing.update': 'Cập nhật thời lượng kỹ năng'
 };
@@ -73,7 +74,7 @@ export function auditActionOptions(group: AuditGroup | '') {
 }
 
 const fieldLabels: Readonly<Record<string, string>> = {
-  release: 'Phiên bản luật', heroes: 'Danh sách tướng', characters: 'Nhân vật lịch sử',
+  ...ruleLabels, rulesetId: 'Mã bộ luật', release: 'Phiên bản luật', heroes: 'Danh sách tướng', characters: 'Nhân vật lịch sử',
   traits: 'Nội tại tướng', heroTraits: 'Nội tại tướng', teamSkills: 'Kỹ năng đội', skills: 'Kỹ năng',
   parameterPolicy: 'Giới hạn thông số', configuration: 'Thông số luật chơi', balance: 'Số dư',
   balanceSnapshot: 'Danh mục đã chốt', publishedAt: 'Ngày phát hành', createdAt: 'Ngày tạo',
@@ -108,6 +109,17 @@ function object(value: unknown): Snapshot {
 }
 
 function snapshot(row: AdminAuditDto, value: unknown): Snapshot {
+  if (row.action === 'release.sync_sp' && Array.isArray(value)) {
+    return Object.fromEntries(value.map(item => {
+      const hero = object(item);
+      return ['setupPoints:' + hero.id, hero.setupPoints];
+    }));
+  }
+  if (row.entityType === 'game_release' && object(value).release) {
+    const { release, ...rest } = object(value);
+    const { configuration, ...metadata } = object(release);
+    return { ...rest, ...metadata, ...object(configuration) };
+  }
   if (Array.isArray(value)) {
     const key = row.action === 'hero.faction.set' ? 'factions' : row.entityType === 'admin' ? 'permissions' : 'data';
     return { [key]: value.every(item => typeof item === 'string') ? [...value].sort() : value };
@@ -131,7 +143,7 @@ function display(key: string, value: unknown): string | null {
     : 'Không có';
   if (typeof value === 'boolean') return (Object.hasOwn(options, key) ? options[key]?.[Number(value)] : undefined) ?? (value ? 'Có' : 'Không');
   if (key === 'release' && typeof object(value).version === 'string') return String(object(value).version);
-  if (typeof value !== 'string' && typeof value !== 'number') return 'Xem dữ liệu gốc để kiểm tra lỗi';
+  if (typeof value !== 'string' && typeof value !== 'number') return 'Xem chi tiết trong phần dữ liệu gốc';
   if (typeof value === 'string') {
     if (key === 'permissions') return permissionLabel(value)[0];
     if (key === 'classCode') return classLabel(value);
@@ -141,14 +153,14 @@ function display(key: string, value: unknown): string | null {
   }
   if (key === 'status' && value === 'draft') return 'Bản nháp';
   if (key === 'status' && value === 'published') return 'Đã phát hành';
-  if (key === 'status' && value === 'active') return 'Hoạt động';
-  if (key === 'status' && value === 'disabled') return 'Bị khóa';
+  if (key === 'status' && value === 'active') return 'Đang hoạt động';
+  if (key === 'status' && value === 'disabled') return 'Đã khóa';
   if (key === 'amount' || key === 'balance' || key === 'coinPrice' || key === 'rewardCoins') {
     const coin = formatCoin(value);
     return `${key === 'amount' && /^\d*[1-9]\d*$/.test(String(value)) ? '+' : ''}${coin} xu`;
   }
   if (['expiresAt', 'createdAt', 'publishedAt', 'updatedAt'].includes(key) && typeof value === 'string') return formatDateTime(value);
-  if (typeof value === 'number') return formatNumber(value) + (key === 'cooldownTurns' ? ' lượt' : '');
+  if (typeof value === 'number') return formatNumber(value) + (key === 'cooldownTurns' ? ' lượt chung' : key === 'maxUses' ? ' lần/trận' : '');
   return String(value) || 'Trống';
 }
 
@@ -168,7 +180,8 @@ export function auditPresentation(row: AdminAuditDto) {
     const previous = display(key, before[key]);
     const current = display(key, after[key]);
     changes.push({
-      key, label: Object.hasOwn(fieldLabels, key) ? fieldLabels[key]! : 'Thông tin khác',
+      key, label: key.startsWith('setupPoints:') ? 'Điểm đội hình của tướng ' + shortAuditId(key.slice(12))
+        : Object.hasOwn(fieldLabels, key) ? fieldLabels[key]! : 'Thông tin khác',
       before: previous, after: previous === current ? 'Đã cập nhật nội dung' : current
     });
   }
@@ -180,13 +193,14 @@ export function auditPresentation(row: AdminAuditDto) {
     if (oldTimer?.value === newTimer?.value) continue;
     changes.push({
       key: `timer:${key}`, label: String(newTimer?.label ?? oldTimer?.label ?? key),
-      before: display('cooldownTurns', oldTimer?.value), after: display('cooldownTurns', newTimer?.value)
+      before: display(key === 'maxUses' ? key : 'cooldownTurns', oldTimer?.value),
+      after: display(key === 'maxUses' ? key : 'cooldownTurns', newTimer?.value)
     });
   }
 
   const knownAction = Object.hasOwn(auditActions, row.action) ? auditActions[row.action] : undefined;
   const entity = Object.hasOwn(auditEntities, row.entityType) ? auditEntities[row.entityType] : 'Mục khác';
-  const target = object(after.release).version ?? object(before.release).version ?? after.displayName ?? before.displayName ?? after.name ?? before.name ?? after.code ?? before.code;
+  const target = after.version ?? before.version ?? after.displayName ?? before.displayName ?? after.name ?? before.name ?? after.code ?? before.code;
   const action = row.action === 'hero.shop.set' && typeof after.isInShop === 'boolean'
     ? after.isInShop ? 'Hiện tướng trong cửa hàng' : 'Ẩn tướng khỏi cửa hàng'
     : knownAction ?? 'Thao tác quản trị';

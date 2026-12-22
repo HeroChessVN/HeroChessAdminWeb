@@ -73,11 +73,14 @@ export function usePagedResource<T>(loader: (cursor: string | null, signal: Abor
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [nonce, setNonce] = useState(0);
+  const pageSignal = useRef<AbortSignal | null>(null);
   const loaderRef = useRef(loader);
   loaderRef.current = loader;
 
   useEffect(() => {
     const controller = new AbortController();
+    pageSignal.current = controller.signal;
+    setLoadingMore(false);
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -103,21 +106,24 @@ export function usePagedResource<T>(loader: (cursor: string | null, signal: Abor
   }, [...deps, nonce]);
 
   const loadMore = useCallback(() => {
-    if (!nextCursor || loadingMore) return;
+    const signal = pageSignal.current;
+    if (!signal || signal.aborted || !nextCursor || loading || loadingMore) return;
     setLoadingMore(true);
     loaderRef
-      .current(nextCursor, new AbortController().signal)
+      .current(nextCursor, signal)
       .then(page => {
+        if (signal.aborted) return;
         setItems(current => [...current, ...page.items]);
         setNextCursor(page.nextCursor);
         setTotal(current => page.total ?? current + page.items.length);
         setLoadingMore(false);
       })
       .catch(cause => {
+        if (signal.aborted) return;
         setError(cause);
         setLoadingMore(false);
       });
-  }, [nextCursor, loadingMore]);
+  }, [nextCursor, loading, loadingMore]);
 
   const reload = useCallback(() => {
     setItems([]);

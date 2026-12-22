@@ -222,7 +222,7 @@ export function SkillsPage() {
               <dl className="divide-y divide-border">
                 {detailSkill.timers.map(timer => <div key={timer.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
                   <dt className="text-ink-muted">{timer.label}</dt>
-                  <dd className="font-semibold tabular-nums">{timer.value === null ? 'Chưa đặt giá trị' : `${timer.value} ${unit(timer.key)}`}</dd>
+                  <dd className="font-semibold tabular-nums">{timer.value === null ? 'Chưa đặt giá trị' : `${formatNumber(timer.value)} ${unit(timer.key)}`}</dd>
                 </div>)}
               </dl>
             ) : <p className="text-sm text-ink-muted">{detailSkill ? 'Kỹ năng này không có thông số thời gian để điều chỉnh.' : 'Chưa có dữ liệu thông số thời gian.'}</p>}

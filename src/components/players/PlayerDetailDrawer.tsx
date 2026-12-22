@@ -140,7 +140,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-4">
             <Tile label="Điểm xếp hạng (Elo)" value={formatNumber(detail.player.elo)} />
-            <Tile label="Trạng thái" value={detail.player.status === 'active' ? 'Hoạt động' : 'Bị khóa'} />
+            <Tile label="Trạng thái" value={detail.player.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'} />
             <Tile label="Thắng / Hòa / Thua" value={`${formatNumber(detail.player.wins)}/${formatNumber(detail.player.draws)}/${formatNumber(detail.player.losses)}`} />
             <Tile label="Số dư xu" value={formatCoin(detail.player.coinBalance)} />
             <Tile label="Tạo lúc" value={formatDateTime(detail.player.createdAt)} />

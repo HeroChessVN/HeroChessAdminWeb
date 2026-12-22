@@ -2,7 +2,12 @@
 // snapshot bộ luật và nhật ký hành động dạng JSON.
 // Admin xem nhật ký hành động và các trận liên quan khi có dấu hiệu dàn xếp.
 
-import { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { buckets, TrendPlot, useTrendUnit } from '../components/analytics/TrendPlot';
+import { dateLabel, vnDay } from '../lib/trends';
+import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
+import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
+import { useCallback, useMemo, useState } from 'react';
 import { Filter, RefreshCw, Swords } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
@@ -30,10 +35,28 @@ export function MatchesPage() {
   const [applied, setApplied] = useState<Filters>(emptyFilters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  const [params, setParams] = useSearchParams();
+  const selectedPeriod = params.get('period');
+  const period: AnalyticsPeriod = selectedPeriod === '7' || selectedPeriod === '30' || selectedPeriod === '90' ? selectedPeriod : 'all';
+  const { unit, controls } = useTrendUnit(period);
+  const since = params.get('since');
+  const until = params.get('until');
+  const [refresh, setRefresh] = useState(0);
+  const range = useMemo(() => since && until && Date.parse(since) <= Date.parse(until)
+    ? { from: since, to: until } : periodQuery(period), [since, until, period, refresh]);
+  const [days, setDays] = useState<AdminMatchPageDto['trend']>();
+  function setPeriod(value: AnalyticsPeriod) {
+    const q = new URLSearchParams(params);
+    q.set('period', value);
+    for (const key of ['since', 'until', 'trendUnit']) q.delete(key);
+    setParams(q);
+  }
+
   const load = useCallback(
-    (cursor: string | null, signal: AbortSignal) =>
-      api.get<AdminMatchPageDto>(
+    async (cursor: string | null, signal: AbortSignal) => {
+      const page = await api.get<AdminMatchPageDto>(
         `/admin/matches${buildQuery({
+          ...range,
           mode: applied.mode === '' ? undefined : applied.mode,
           status: applied.status === '' ? undefined : applied.status,
           flaggedOnly: applied.flaggedOnly || undefined,
@@ -41,11 +64,16 @@ export function MatchesPage() {
           limit: 50
         })}`,
         signal
-      ),
-    [applied]
+      );
+      if (!cursor && !signal.aborted) setDays(page.trend);
+      return page;
+    },
+    [applied, range]
   );
 
-  const matches = usePagedResource(load, [applied]);
+  const matches = usePagedResource(load, [applied, range]);
+  const points = buckets((days ?? []).map(d => ({ ...d, wins: 0, decided: 0 })), unit, range.from, range.to);
+  const total = days?.reduce((sum, d) => sum + d.matches, 0) ?? matches.total;
 
   return (
     <div className="space-y-5">
@@ -56,13 +84,19 @@ export function MatchesPage() {
             Danh sách trận đấu
           </span>
         }
-        description={`${formatNumber(matches.total)} trận. Chọn “Chi tiết” để xem đội hình và từng nước đi. Nhãn “Cần kiểm tra” giúp bạn tìm các trận ngắn lặp lại giữa cùng hai người chơi.`}
+        description={`${matches.loading ? 'Đang tải danh sách…' : formatNumber(total) + ' trận.'} Chọn “Chi tiết” để xem đội hình và từng nước đi. Nhãn “Cần kiểm tra” giúp bạn tìm các trận ngắn lặp lại giữa cùng hai người chơi.`}
         actions={
-          <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={matches.reload}>
+          <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={() => setRefresh(n => n + 1)}>
             Làm mới
           </Button>
         }
       >
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <AnalyticsPeriodSelect value={period} onChange={setPeriod} />
+          {since && until && range.from === since && <Button variant="ghost" onClick={() => setPeriod(period)}>
+            {dateLabel(vnDay(since))} – {dateLabel(vnDay(until))} · Xem cả kỳ
+          </Button>}
+        </div>
         <form
           className="mb-4 grid gap-3 sm:grid-cols-3"
           onSubmit={event => {
@@ -113,6 +147,7 @@ export function MatchesPage() {
               onClick={() => {
                 setFilters(emptyFilters);
                 setApplied(emptyFilters);
+                setPeriod('all');
               }}
             >
               Đặt lại
@@ -133,6 +168,10 @@ export function MatchesPage() {
           <EmptyState title="Không có trận nào khớp bộ lọc" />
         ) : (
           <>
+            {!!points.length && <div className="mb-5 border-y border-border py-4">
+              <TrendPlot key={unit} unit={unit} controls={controls} countOnly volume="Số trận theo thời gian (giờ Việt Nam)"
+                range={range} lines={[{ key: 'matches', label: 'Số trận', points, color: '#27688c' }]} />
+            </div>}
             <div className="table-scroll">
               <table className="data-table">
                 <thead>

@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatDateTime, ungroupInteger, maxCoin, validCoin, formatDecimal, formatNumber, formatCoin, formatPercent, initials } from './format.ts';
+import { vietnamDateTimeInput, vietnamDateTimeIso, formatDateTime, ungroupInteger, maxCoin, validCoin, formatDecimal, formatNumber, formatCoin, formatPercent, initials } from './format.ts';
 import { canWrite, hasPermission, parsePermissions } from './permissions.ts';
 
 test('Giá Xu giữ đúng giới hạn bigint của máy chủ', () => {
@@ -74,4 +74,11 @@ test('Nhập số nguyên theo cách viết tiếng Việt và giữ chính xác
 
 test('Thời điểm giao dịch theo ngày và giờ Việt Nam', () => {
   assert.equal(formatDateTime('2026-12-31T17:05:00Z'), '00:05 01/01/2027');
+});
+
+test('Giờ nhập trong nhật ký và mã quà tặng theo giờ Việt Nam kể cả khi đổi ngày', () => {
+  assert.equal(vietnamDateTimeInput(null), '');
+  assert.equal(vietnamDateTimeInput('2026-12-31T17:30:00Z'), '2027-01-01T00:30');
+  assert.equal(vietnamDateTimeIso('2027-01-01T00:30'), '2026-12-31T17:30:00.000Z');
+  assert.throws(() => vietnamDateTimeIso(''));
 });

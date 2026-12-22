@@ -4,11 +4,6 @@ export function positiveInteger(value: string): number {
   return Number(value);
 }
 export function optionalLimit(value: string): number | null { return value.trim() === '' ? null : positiveInteger(value); }
-export function localDateTime(value: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16);
-}
 export function giftState(code: { isActive: boolean; startsAt: string; expiresAt: string | null; maxRedemptions: number | null; redemptionCount: number }, now = Date.now()): string {
   if (!code.isActive) return 'Đã ngừng sử dụng';
   if (now < Date.parse(code.startsAt)) return 'Chưa bắt đầu';

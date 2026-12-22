@@ -220,6 +220,10 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
         </select>
       </label>
     </div>
+    {!!rows.length && <details className="mb-4">
+      <summary className="cursor-pointer py-2 font-semibold text-gold-500">Xem tương quan giữa tỷ lệ chọn và tỷ lệ thắng</summary>
+      <HeroScatter data={{ ...data, heroes: rows }} />
+    </details>}
     {!!rows.length && !!data.heroTrend?.length && <HeroComparison heroes={rows} days={data.heroTrend} period={period} range={data.range} />}
     <div className="mb-4 inline-flex rounded-lg bg-surface-2 p-1" role="group" aria-label="Hiển thị thống kê tướng">
       {['Bảng số liệu', 'Biểu đồ'].map((label, index) => <button key={label} type="button"

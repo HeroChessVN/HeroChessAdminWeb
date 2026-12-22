@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { positiveInteger, optionalLimit, localDateTime, giftState, rewardSummary } from './giftCodes.ts';
+import { positiveInteger, optionalLimit, giftState, rewardSummary } from './giftCodes.ts';
 test('optional cap is unlimited only when blank; invalid money/limits are rejected',()=>{
  assert.equal(optionalLimit(''),null); assert.equal(optionalLimit('  '),null); assert.equal(positiveInteger('200'),200);
  for(const s of ['0','-1','1.5','1e3','2147483648','abc']) assert.throws(()=>positiveInteger(s));
@@ -12,7 +12,6 @@ test('expiry and exhausted states distinguish enabled from actually redeemable',
  assert.equal(giftState({...c,expiresAt:new Date(now).toISOString()},now),'Hết hạn');
  assert.equal(giftState({...c,startsAt:'2026-12-01T00:00:00Z'},now),'Chưa bắt đầu');
  assert.equal(giftState({...c,isActive:false},now),'Đã ngừng sử dụng');
- assert.equal(localDateTime(null),''); assert.match(localDateTime('2026-11-29T00:00:00Z'),/^2026-11-29T\d{2}:00$/);
 });
 
 test('bundle summary shows actual awarded heroes and keeps legacy receipts readable', () => {

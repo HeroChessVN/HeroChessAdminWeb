@@ -253,6 +253,7 @@ export interface AdminMatchDto {
 }
 
 export interface AdminMatchPageDto {
+  trend?: { day: string; matches: number }[] | null;
   items: AdminMatchDto[];
   nextCursor: string | null;
   total: number;

@@ -1,21 +1,21 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Search, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronDown, Search } from 'lucide-react';
 import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
-import { formatNumber, formatPercent } from '../../lib/format';
+import { formatNumber } from '../../lib/format';
 import { StatisticsCard } from './StatisticsUI';
 import type { MatchTrendDay } from './TrendPlot';
+import { missingForComparison } from './BalanceCharts';
 import { matchLabel } from '../../lib/matchLabels';
 import type { AdminBalanceAnalyticsDto, AdminTeamTrendDay, AdminHeroTrendDay, AdminHeroWinRateDto } from '../../lib/types';
-import { buckets, dateLabel, TrendPlot, useTrendUnit } from './TrendPlot';
+import { buckets, TrendPlot, useTrendUnit } from './TrendPlot';
 
 const colors = ['#27688c', '#b23e30', '#10715c', '#7952a0', '#92620a', '#a0306e', '#22576a'];
-const patterns = [undefined, '7 3', '3 3', '9 3 2 3'];
 const normalize = (name: string) => name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
 
 type TimeRange = { period: AnalyticsPeriod; range: { from?: string; to?: string } };
 type TrendKind = 'players' | 'heroes' | 'factions' | 'equipped' | 'activated';
-type Choice = { id: string; name: string; uid?: string };
+type Choice = { id: string; name: string; uid?: string; warning?: string };
 export type ComparisonPlayer = { id: string; name: string; uid: string; matches: number; days: MatchTrendDay[] };
 
 export function PlayerComparison({ players, period, range }: TimeRange & { players: ComparisonPlayer[] }) {
@@ -39,7 +39,7 @@ export function PlayerComparison({ players, period, range }: TimeRange & { playe
     return { from, to };
   }, [players, range]);
   return <StatisticsCard title="Kết quả theo người chơi"
-    description="Kết quả tính từ phía từng người chơi, kể cả trận hòa. Bấm tên người chơi dưới biểu đồ để xem lịch sử trận đấu.">
+    description="Kết quả tính từ phía từng người chơi, kể cả trận hòa. Bấm tên người chơi trong bảng để xem lịch sử trận đấu.">
     <div className="mb-4 flex flex-wrap gap-3">
       <label className="grid w-full gap-1 text-sm font-semibold sm:w-56">Chế độ
         <select className="input font-normal" name="mode" value={params.get('mode') ?? ''} onChange={e => filter('mode', e.target.value)}>
@@ -60,7 +60,7 @@ export function PlayerComparison({ players, period, range }: TimeRange & { playe
 }
 
 export function HeroComparison({ heroes, ...rest }: TimeRange & { heroes: AdminHeroWinRateDto[]; days: AdminHeroTrendDay[] }) {
-  return <Comparison {...rest} kind="heroes" choices={heroes.map(h => ({ id: h.heroId, name: h.heroName }))} />;
+  return <Comparison {...rest} kind="heroes" choices={heroes.map(h => ({ id: h.heroId, name: h.heroName, warning: missingForComparison(h) || undefined }))} />;
 }
 
 export function TeamComparison({ data, ...rest }: TimeRange & { data: AdminBalanceAnalyticsDto; days: AdminTeamTrendDay[] }) {
@@ -102,7 +102,7 @@ function Comparison({ choices, days, playerDays, kind, period, range }: TimeRang
   const param = player ? 'comparePlayers' : hero ? 'compare' : kind === 'factions' ? 'compareFactions' : 'compareSkills';
   const title = 'So sánh ' + noun + ' theo thời gian';
   const [params, setParams] = useSearchParams();
-  const { unit, controls, hover, setHover } = useTrendUnit(period);
+  const { unit, controls } = useTrendUnit(period);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const available = new Map(choices.map(choice => [choice.id, choice]));
@@ -121,16 +121,8 @@ function Comparison({ choices, days, playerDays, kind, period, range }: TimeRang
       return { day: day.day, lineups: day.lineups, picks: stats?.picks ?? 0,
         wins: stats?.exclusiveWins ?? 0, decided: stats?.exclusiveMatches ?? 0 };
     }) ?? [];
-    return { key, color: colors[i % colors.length]!, dash: patterns[i % patterns.length],
-      radius: 2 + (i % 4) * 1.8, points: buckets(rows, unit, range.from, range.to) };
+    return { key, color: colors[i % colors.length]!, points: buckets(rows, unit, range.from, range.to) };
   }) : [], [selection, days, playerDays, kind, unit, range]);
-  const points = lines[0]?.points ?? [];
-  const maxMatches = player ? lines.reduce((max, line) => line.points.reduce((n, p) => Math.max(n, p.matches), max), 0) : 0;
-  const matchScale = Math.max(1, Math.ceil(maxMatches / 4)) * 4;
-  const active = hover !== null && hover < points.length ? hover :
-    points.reduce((last, p, i) => p.lineups || (player && lines.some(l => l.points[i]?.matches)) ? i : last, 0);
-  const current = points[active];
-  const date = current ? dateLabel(current.day) + (current.until === current.day ? '' : ' – ' + dateLabel(current.until)) : '';
   const matches = choices.filter(h => normalize(h.name + ' ' + (h.uid ?? '')).includes(normalize(search.trim())));
 
   function select(next: string[]) {
@@ -145,10 +137,9 @@ function Comparison({ choices, days, playerDays, kind, period, range }: TimeRang
   return <section className="mb-6 border-y border-[#e4ded3] py-5" aria-label={title}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="text-lg font-bold">{title}</h3>
-      {controls}
     </div>
     <p className="mt-1 text-sm text-ink-muted">
-      Nhập tên hoặc bấm “Xem danh sách”. Đánh dấu {noun} muốn so sánh trên cả hai biểu đồ. Bấm dấu × để bỏ chọn.
+      Tìm để thêm {noun}. Bấm tên trong bảng để xem trận đấu.
     </p>
     <div className="mt-3 rounded-xl border border-[#e4ded3] bg-surface-2 p-3 text-sm"
       onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
@@ -180,51 +171,19 @@ function Comparison({ choices, days, playerDays, kind, period, range }: TimeRang
     </div>
     <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
       <span className="font-semibold">Đã chọn ({formatNumber(ids.length)})</span>
-      {lines.map(line => {
-        const name = available.get(line.key)!.name;
-        return <button key={line.key} type="button" onClick={() => toggle(line.key)} aria-label={'Bỏ chọn ' + name}
-          style={{ color: line.color }} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-current px-3 py-2 font-bold">
-          <svg width="22" height="6" aria-hidden><path d="M0 3H22" stroke="currentColor" strokeWidth="3" strokeDasharray={line.dash} /></svg>
-          <span className="min-w-0 break-words text-left">{name}{player && <span className="block text-xs font-normal">{available.get(line.key)!.uid}</span>}</span><X size={14} aria-hidden />
-        </button>;
-      })}
       {ids.length > 0 && <button type="button" className="px-2 py-2 font-semibold text-gold-500 hover:underline" onClick={() => select([])}>Bỏ chọn tất cả</button>}
     </div>
-    {!current ? <p className="mt-3 text-sm text-ink-muted">Chọn {noun} phù hợp với bộ lọc để xem biểu đồ.</p> : <>
-      <p className="mt-3 text-sm text-ink-muted">
-        Mỗi màu và kiểu nét ứng với một {noun}. Di chuột, chạm hoặc dùng phím mũi tên để xem cùng một mốc trên cả hai biểu đồ. Dấu — nghĩa là chưa đủ dữ liệu.
-      </p>
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        {(['win', 'pick'] as const).map(metric => {
-          const volume = player && metric === 'pick';
-          const label = volume ? 'Số trận chơi' : metric === 'win' ? 'Tỷ lệ thắng' : hero ? 'Tỷ lệ chọn' : 'Tỷ lệ sử dụng';
-          const series = lines.map(line => ({ ...line, values: line.points.map(p => volume ? p.matches * 100 / matchScale : p[metric]) }));
-          const valueText = [date, ...series.map(s => available.get(s.key)!.name + ' ' + (volume ? formatNumber(s.points[active]!.matches) : formatPercent(s.values[active])))].join(', ');
-          return <figure key={metric} aria-label={label + ' theo ' + noun} className="min-w-0 pb-8">
-            <figcaption className="mb-5 font-bold">{label}</figcaption>
-            {series.some(s => s.values.some(v => v !== null)) ?
-              <TrendPlot points={points} unit={unit} active={active} setHover={setHover} series={series} matchScale={volume ? matchScale : undefined} valueText={valueText} labelText={label + ' theo thời gian'} /> :
-              <p className="grid h-52 place-items-center rounded-xl bg-surface-2 px-4 text-center text-sm text-ink-muted sm:h-60">Chưa có trận đủ dữ liệu để tính {label.toLowerCase()}.</p>}
-          </figure>;
-        })}
-      </div>
-      <div aria-live="polite" className="mt-3 rounded-xl bg-surface-2 p-3 text-sm tabular-nums">
-        <strong>{date}</strong>
-        {lines.map(line => {
-          const p = line.points[active]!;
+    {!lines.length ? <p className="mt-3 text-sm text-ink-muted">Chọn {noun} phù hợp với bộ lọc để xem biểu đồ.</p> :
+      <TrendPlot key={[selection, unit, kind, period].join(':')} source={player ? 'Người chơi' : hero ? 'Tướng' : kind === 'factions' ? 'Phe' : 'Kỹ năng'}
+        remove={toggle} unit={unit} controls={controls} range={range} team={!hero && !player}
+        pick={player ? undefined : hero ? 'Tỷ lệ chọn' : 'Tỷ lệ sử dụng'}
+        volume={player ? 'Số trận chơi' : hero ? 'Lượt chọn' : 'Số đội hình sử dụng'}
+        lines={lines.map(line => {
           const choice = available.get(line.key)!;
-          const history = new URLSearchParams(params);
-          history.set('account', line.key);
-          return <div key={line.key} className="mt-2 grid gap-1 border-t border-[#e4ded3] pt-2 sm:grid-cols-3">
-            {player ? <Link to={'?' + history} state={{ previousHistory: { name: 'Thống kê người chơi', steps: 1, visit: history.toString() } }}
-              className="min-w-0 break-words font-bold hover:underline" style={{ color: line.color }}>
-              {choice.name} → <span className="block text-xs font-normal text-ink-muted">{choice.uid}</span>
-            </Link> : <strong style={{ color: line.color }}>{choice.name}</strong>}
-            <span>Thắng <b>{formatPercent(p.win)}</b>{p.decided > 0 && ' (' + formatNumber(p.wins) + '/' + formatNumber(p.decided) + (hero || player ? ' trận)' : ' đội hình)')}</span>
-            {player ? <span>Số trận chơi <b>{formatNumber(p.matches)}</b></span> : <span>{hero ? 'Chọn' : 'Sử dụng'} <b>{formatPercent(p.pick)}</b>{p.lineups > 0 && ' (' + formatNumber(p.picks) + '/' + formatNumber(p.lineups) + ' đội hình)'}</span>}
-          </div>;
-        })}
-      </div>
-    </>}
+          const q = new URLSearchParams(params);
+          q.set(player ? 'account' : hero ? 'hero' : kind === 'factions' ? 'faction' : 'skill', line.key);
+          if (kind === 'equipped') q.set('usage', 'equipped');
+          return { ...line, label: choice.name, uid: choice.uid, warning: choice.warning, href: '?' + q };
+        })} />}
   </section>;
 }
