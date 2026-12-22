@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { automaticChart, buckets, total, windowFor } from './trends.ts';
+import { sampleLabel, automaticChart, buckets, total, windowFor } from './trends.ts';
 
 test('Gộp theo tuần từ thứ Hai và tính tỷ lệ từ tổng số trận', () => {
   const data = [
@@ -40,4 +40,9 @@ test('Chọn một kiểu chung cho các đối tượng đang hiển thị', ()
   assert.equal(automaticChart([full, { values: [20, null, 10, 30] }]), 'bar');
   assert.equal(automaticChart([{ values: [null, null] }]), 'bar');
   assert.equal(automaticChart([]), 'bar');
+});
+
+test('Đánh giá theo số kết quả hợp lệ, tính cả mốc 10', () => {
+  for (const n of [0, 1, 9]) assert.equal(sampleLabel(n), 'Chưa đủ dữ liệu');
+  for (const n of [10, 11, 100]) assert.equal(sampleLabel(n), 'Đủ dữ liệu');
 });

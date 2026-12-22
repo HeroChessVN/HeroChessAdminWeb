@@ -5,7 +5,6 @@ import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
 import { formatNumber } from '../../lib/format';
 import { StatisticsCard } from './StatisticsUI';
 import type { MatchTrendDay } from './TrendPlot';
-import { missingForComparison } from './BalanceCharts';
 import { matchLabel } from '../../lib/matchLabels';
 import type { AdminBalanceAnalyticsDto, AdminTeamTrendDay, AdminHeroTrendDay, AdminHeroWinRateDto } from '../../lib/types';
 import { buckets, TrendPlot, useTrendUnit } from './TrendPlot';
@@ -15,7 +14,7 @@ const normalize = (name: string) => name.toLowerCase().normalize('NFD').replace(
 
 type TimeRange = { period: AnalyticsPeriod; range: { from?: string; to?: string } };
 type TrendKind = 'players' | 'heroes' | 'factions' | 'equipped' | 'activated';
-type Choice = { id: string; name: string; uid?: string; warning?: string };
+type Choice = { id: string; name: string; uid?: string };
 export type ComparisonPlayer = { id: string; name: string; uid: string; matches: number; days: MatchTrendDay[] };
 
 export function PlayerComparison({ players, period, range }: TimeRange & { players: ComparisonPlayer[] }) {
@@ -60,7 +59,7 @@ export function PlayerComparison({ players, period, range }: TimeRange & { playe
 }
 
 export function HeroComparison({ heroes, ...rest }: TimeRange & { heroes: AdminHeroWinRateDto[]; days: AdminHeroTrendDay[] }) {
-  return <Comparison {...rest} kind="heroes" choices={heroes.map(h => ({ id: h.heroId, name: h.heroName, warning: missingForComparison(h) || undefined }))} />;
+  return <Comparison {...rest} kind="heroes" choices={heroes.map(h => ({ id: h.heroId, name: h.heroName }))} />;
 }
 
 export function TeamComparison({ data, ...rest }: TimeRange & { data: AdminBalanceAnalyticsDto; days: AdminTeamTrendDay[] }) {
@@ -183,7 +182,7 @@ function Comparison({ choices, days, playerDays, kind, period, range }: TimeRang
           const q = new URLSearchParams(params);
           q.set(player ? 'account' : hero ? 'hero' : kind === 'factions' ? 'faction' : 'skill', line.key);
           if (kind === 'equipped') q.set('usage', 'equipped');
-          return { ...line, label: choice.name, uid: choice.uid, warning: choice.warning, href: '?' + q };
+          return { ...line, label: choice.name, uid: choice.uid, href: '?' + q };
         })} />}
   </section>;
 }

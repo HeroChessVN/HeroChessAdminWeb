@@ -1,3 +1,4 @@
+import { comparisonMinimum, enoughData } from '../../lib/trends';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -5,19 +6,13 @@ import { formatNumber as num, formatPercent as pct } from '../../lib/format';
 import type { AdminBalanceAnalyticsDto, AdminHeroWinRateDto } from '../../lib/types';
 import { StatisticsCard } from './StatisticsUI';
 
-export const minGames = 10;
-export const minPlayers = 3;
-export const comparisonRule = 'Trong kỳ đã chọn, cần ít nhất ' + minGames +
-  ' trận mà chỉ một bên chọn tướng này. Ngoài ra, phải có ít nhất ' + minPlayers + ' người chơi khác nhau từng chọn tướng này.';
+export const comparisonRule = 'Từ ' + comparisonMinimum + ' trận chỉ một bên chọn tướng là đủ dữ liệu để so sánh tỷ lệ thắng.';
+export const qualifies = (h: AdminHeroWinRateDto) => enoughData(h.exclusiveMatches);
 
 export function missingForComparison(h: AdminHeroWinRateDto) {
-  const missing = [];
-  if (h.exclusiveMatches < minGames) missing.push(num(minGames - h.exclusiveMatches) + ' trận');
-  if (h.playerCount < minPlayers) missing.push(num(minPlayers - h.playerCount) + ' người chọn');
-  return missing.length ? 'Còn thiếu ' + missing.join(' và ') : '';
+  return qualifies(h) ? '' : 'Chưa đủ dữ liệu · Thiếu ' + num(comparisonMinimum - h.exclusiveMatches) + ' trận';
 }
 
-export const qualifies = (h: AdminHeroWinRateDto) => h.exclusiveMatches >= minGames && h.playerCount >= minPlayers;
 export const ratio = (a: number, b: number) => b > 0 ? a * 100 / b : null;
 export const rate = (hero: AdminHeroWinRateDto) => ratio(hero.exclusiveWins, hero.exclusiveMatches);
 

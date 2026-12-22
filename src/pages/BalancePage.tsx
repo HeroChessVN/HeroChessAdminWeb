@@ -1,3 +1,4 @@
+import { comparisonMinimum, sampleLabel } from '../lib/trends';
 import { HeroComparison, TeamComparison, PlayerComparison, type ComparisonPlayer } from '../components/analytics/HeroComparison';
 import { BotDifficultyTrend } from '../components/analytics/BotDifficultyTrend';
 import { HeroScatter, HeroBars, Magnitude, comparisonRule, missingForComparison, qualifies, rate, ratio } from '../components/analytics/BalanceCharts';
@@ -142,11 +143,11 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
         {arrow}
       </Link>
       <Link className={metricLink} to={balanceLink(params, 'overview') + '&report=first'}>
-        <Metric icon={Scale} label="Tỷ lệ thắng của bên đi trước" value={pct(first.value)} hint={num(first.sampleSize) + ' trận xác định được bên đi trước'} />
+        <Metric icon={Scale} label="Tỷ lệ thắng của bên đi trước" value={pct(first.value)} hint={num(first.sampleSize) + ' trận xác định được bên đi trước · ' + sampleLabel(first.sampleSize)} />
         {arrow}
       </Link>
       <Link className={metricLink} to={'/statistics?section=heroes&sample=eligible&period=' + period}>
-        <Metric icon={Users} label="Tướng đủ dữ liệu để so sánh" value={num(eligible.length) + ' / ' + num(data.heroes.length)} hint="Trong số tướng đã được chọn" />
+        <Metric icon={Users} label="Tướng đủ dữ liệu để so sánh" value={num(eligible.length) + ' / ' + num(data.heroes.length)} hint={num(data.heroes.length - eligible.length) + ' tướng chưa đủ dữ liệu'} />
         {arrow}
       </Link>
     </div>
@@ -183,8 +184,11 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
   const sort = (Object.keys(sorts) as Sort[]).find(key => key === params.get('sort')) ?? 'high';
   const group = params.get('class') ?? '';
   const classes = Array.from(new Set(data.heroes.map(h => h.classCode))).filter(Boolean);
-  const eligibleOnly = params.get('sample') === 'eligible';
-  const rows = ordered(data.heroes.filter(h => (!group || h.classCode === group) && (!eligibleOnly || qualifies(h))), sort);
+  const sample = params.get('sample') ?? '';
+  const byClass = data.heroes.filter(h => !group || h.classCode === group);
+  const eligibleCount = byClass.filter(qualifies).length;
+  const rows = ordered(byClass.filter(h => sample === 'eligible' ? qualifies(h) :
+    sample === 'insufficient' ? !qualifies(h) : true), sort);
   const chart = params.get('view') === 'chart';
   const pages = Math.ceil(rows.length / 10);
   const page = Math.min(pages || 1, Math.max(1, Math.floor(Number(params.get('page')) || 1)));
@@ -203,9 +207,10 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
     </dl>
     <div className="mb-4 flex flex-wrap gap-3">
       <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Điều kiện so sánh
-        <select className="input font-normal" aria-label="Điều kiện so sánh" value={eligibleOnly ? 'eligible' : ''} onChange={e => update('sample', e.target.value)}>
-          <option value="">Tất cả tướng đã được chọn</option>
-          <option value="eligible">Chỉ tướng đủ dữ liệu ({num(data.heroes.filter(qualifies).length)})</option>
+        <select className="input font-normal" aria-label="Điều kiện so sánh" value={sample} onChange={e => update('sample', e.target.value)}>
+          <option value="">Tất cả tướng đã được chọn ({num(byClass.length)})</option>
+          <option value="eligible">Đủ dữ liệu · Từ {comparisonMinimum} trận ({num(eligibleCount)})</option>
+          <option value="insufficient">Chưa đủ dữ liệu · Dưới {comparisonMinimum} trận ({num(byClass.length - eligibleCount)})</option>
         </select>
       </label>
       <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Loại quân
@@ -246,7 +251,7 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
         <td className="text-right">{pct(ratio(h.picks, data.playerMatchCount))}</td>
         {[h.exclusiveMatches, h.exclusiveWins, h.exclusiveDraws, h.exclusiveMatches - h.exclusiveWins - h.exclusiveDraws].map((n, i) =>
           <td key={i} className="text-right tabular-nums">{num(n)}</td>)}
-        <td className="text-right font-bold">{pct(rate(h))}{!qualifies(h) && <div className="whitespace-normal text-xs font-normal text-gold-500">{missingForComparison(h)}</div>}</td>
+        <td className="text-right font-bold">{pct(rate(h))}<div className={'whitespace-normal text-xs font-normal ' + (qualifies(h) ? 'text-ink-muted' : 'text-gold-500')}>{missingForComparison(h) || sampleLabel(h.exclusiveMatches)}</div></td>
       </tr>)}</tbody>
     </table></div>}
     <Pager page={page} pages={pages} go={value => update('page', String(value))} />

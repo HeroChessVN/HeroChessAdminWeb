@@ -1,3 +1,7 @@
+export const comparisonMinimum = 10;
+export const enoughData = (count: number) => count >= comparisonMinimum;
+export const sampleLabel = (count: number) => enoughData(count) ? 'Đủ dữ liệu' : 'Chưa đủ dữ liệu';
+
 export type HeroTrendDay = { day: string; lineups: number; picks: number; matches?: number; draws?: number; wins: number; decided: number };
 export type MatchTrendDay = { day: string; matches: number; draws?: number; wins: number; decided: number };
 export type Unit = 'day' | 'week' | 'month';

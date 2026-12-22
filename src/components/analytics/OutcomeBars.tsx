@@ -1,3 +1,4 @@
+import { sampleLabel } from '../../lib/trends';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { formatNumber, formatPercent } from '../../lib/format';
@@ -34,7 +35,7 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
           {[row.matches, row.wins, row.draws, row.losses].map((value, index) => (
             <td key={index} className="text-right tabular-nums">{formatNumber(value)}</td>
           ))}
-          <td className="text-right tabular-nums">{formatPercent(row.winRate)}</td>
+          <td className="text-right tabular-nums">{formatPercent(row.winRate)}<small className="block text-ink-muted">{sampleLabel(row.matches)}</small></td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -57,7 +58,7 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
               className="inline-flex items-center gap-2 font-bold text-gold-500 after:absolute after:inset-0 hover:underline">
               {row.label}<ArrowRight size={15} aria-hidden />
             </Link> : <span className="font-medium">{row.label}</span>}
-            <span className="text-xs tabular-nums text-ink-muted"><strong className="text-ink">{formatPercent(row.winRate)} thắng</strong> · {formatNumber(row.matches)} {row.href && !row.historySource ? 'đội hình' : 'trận'}</span>
+            <span className="text-xs tabular-nums text-ink-muted"><strong className="text-ink">{formatPercent(row.winRate)} thắng</strong> · {formatNumber(row.matches)} {row.href && !row.historySource ? 'đội hình' : 'trận'} · {sampleLabel(row.matches)}</span>
           </div>
           <div className="flex h-4 overflow-hidden rounded-md bg-surface-2" aria-hidden>
             {counts.map((count, index) => count > 0 && (

@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { formatNumber as num, formatPercent as pct } from '../../lib/format';
 import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
 
-import { automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
+import { enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
 export { buckets, type HeroTrendDay, type MatchTrendDay } from '../../lib/trends';
 
 export function useTrendUnit(period: AnalyticsPeriod) {
@@ -29,7 +29,7 @@ export function useTrendUnit(period: AnalyticsPeriod) {
 
 type Series = {
   key: string; label: string; color: string; points: Bucket[];
-  href?: string; uid?: string; warning?: string;
+  href?: string; uid?: string;
 };
 type Props = {
   lines: Series[]; range: { from?: string; to?: string };
@@ -102,7 +102,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
     const p = active === null ? undefined : shown[i]?.points[active];
     const v = active === null ? null : s.values[active];
     const note = !p || count || v == null ? '' : metric === 'win'
-      ? num(p.wins) + ' thắng / ' + num(p.decided) + (team ? ' đội hình' : ' trận') + (p.decided < 10 ? ' · Ít dữ liệu' : '')
+      ? num(p.wins) + ' thắng / ' + num(p.decided) + (team ? ' đội hình' : ' trận') + ' · ' + sampleLabel(p.decided)
       : num(p.picks) + ' / ' + num(p.lineups) + ' đội hình';
     return { ...s, available: v != null, label: !source && metric !== 'results' ? metrics[metric] : s.label, value: v == null ? 'Không có dữ liệu' : count ? num(v) : pct(v), note };
   });
@@ -111,12 +111,11 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
       <thead><tr><th>{source}</th><th>Thắng / {team ? 'đội hình' : 'trận'}</th><th>{wins}</th>{pick && <th>{pick}</th>}<th>{volume}</th></tr></thead>
       <tbody>{lines.map(line => {
         const t = total(line.points);
-        const warning = line.warning ?? (!t.decided ? 'Chưa có kết quả' : t.decided < 10 ? 'Ít dữ liệu, chỉ nên tham khảo' : '');
         return <tr key={line.key}>
           <td>{remove && <button type="button" aria-label={'Bỏ chọn ' + line.label} onClick={() => remove(line.key)} className="mr-2 px-1 text-base text-ink-muted hover:text-ink">×</button>}<Link {...history(line.href!)} className="font-bold hover:underline" style={{ color: line.color }}>{line.label} →</Link>
             {line.uid && <small className="block text-ink-muted">{line.uid}</small>}</td>
           <td>{num(t.wins)} / {num(t.decided)}</td>
-          <td><b>{pct(t.win)}</b>{warning && <small className="block text-gold-500">{warning}</small>}</td>
+          <td><b>{pct(t.win)}</b><small className={enoughData(t.decided) ? 'block text-ink-muted' : 'block text-gold-500'}>{sampleLabel(t.decided)}</small></td>
           {pick && <td>{pct(t.pick)}</td>}<td>{num(pick ? t.picks : t.matches)}</td>
         </tr>;
       })}</tbody>

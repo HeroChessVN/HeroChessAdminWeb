@@ -1,3 +1,4 @@
+import { sampleLabel } from '../../lib/trends';
 import { dateLabel, vnDay } from '../../lib/trends';
 import { HeroTrendChart, type HeroTrendDay, type MatchTrendDay } from './HeroTrendChart';
 import { balanceParams, balanceLink, useBalanceScroll } from '../../lib/balanceNavigation';
@@ -70,7 +71,7 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
         </div>
       ))}
       <div className="col-span-2 lg:col-span-1">
-        <Metric icon={Percent} label="Tỷ lệ thắng" value={formatPercent(decided ? wins * 100 / decided : null)} />
+        <Metric icon={Percent} label="Tỷ lệ thắng" value={formatPercent(decided ? wins * 100 / decided : null)} hint={sampleLabel(decided) + ' · ' + formatNumber(decided) + ' trận có kết quả'} />
       </div>
     </div>
     {decided > 0 && <figure aria-label="Phân bố kết quả" className="rounded-xl border border-[#d1c5b3] bg-panel p-4">
