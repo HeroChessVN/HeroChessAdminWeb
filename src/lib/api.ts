@@ -1,3 +1,4 @@
+import { heroPriceHint } from './format';
 // Vai trò file: HTTP client cho Admin API. Base URL tương đối ('/api/v1') để đi qua Vite proxy /
 // cùng-origin static hosting — backend không bật CORS nên không được gọi cross-origin.
 // Xử lý 401 (refresh token rồi thử lại, hoặc đăng xuất) và 403 (không đủ quyền).
@@ -71,6 +72,7 @@ const errorLabels: Record<string, string> = {
   CHARACTER_REQUIRED: 'Hãy chọn nhân vật.',
   INVALID_SETUP_POINTS: 'Điểm đội hình không hợp lệ.',
   INVALID_SKILL_TIMING: 'Kiểm tra lại thời gian hồi chiêu và số lượt kỹ năng có hiệu lực.',
+  HERO_PRICE_TOO_HIGH: heroPriceHint,
   INVALID_COIN_PRICE: 'Nhập giá bán bằng số xu nguyên, từ 0 trở lên.',
   COIN_BALANCE_OVERFLOW: 'Số dư vượt quá giới hạn của ví.',
   DEFAULT_BOARD_FREE: 'Bàn cờ mặc định phải miễn phí.',

@@ -2,7 +2,7 @@ import { IntegerInput } from '../ui/IntegerInput';
 import { useState } from 'react';
 import { useWorkshop } from './HeroWorkshop';
 import { Save, X } from 'lucide-react';
-import { formatNumber, formatCoin, validCoin } from '../../lib/format';
+import { formatNumber, formatCoin, validHeroPrice, heroPriceHint } from '../../lib/format';
 import { api } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
 import { ErrorState } from '../ui/ErrorState';
@@ -14,6 +14,7 @@ import { Drawer } from '../ui/Drawer';
 import { useToast } from '../ui/Toast';
 
 interface HeroFormProps {
+  canEditPrice: boolean;
   hero: AdminHeroDto | null;
   // Loại quân lấy nguyên từ DB (hero_chess.chess_class) — parent tải và truyền vào.
   classes: ChessClassDto[];
@@ -53,7 +54,7 @@ const blank: FormState = {
   reason: ''
 };
 
-export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
+export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: HeroFormProps) {
   const { notify } = useToast();
   const options = useResource<{ characters: { id: string; code: string; name: string }[]; modelKeys: string[]; setupPointsMaximum: number }>(signal => api.get('/admin/hero-options', signal), []);
   const catalog = useWorkshop();
@@ -92,6 +93,8 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
   // Khi chọn cơ chế mới, BE tính lại theo tham số mới nhất. Chỉ gửi giá cụ thể nếu ghi đè.
   const submittedSp = form.setupPoints === null && (!hero || traitChanged) ? null : Number(points);
 
+  const priceLocked = !!hero && !canEditPrice;
+  const priceChanged = !hero || (!priceLocked && form.coinPrice !== hero.coinPrice);
   const validate = (): boolean => {
     const next: Partial<Record<keyof FormState, string>> = {};
     const name = form.name.trim();
@@ -101,7 +104,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
     const code = form.code.trim();
     if (code && (!/^[A-Za-z0-9_-]{1,80}$/.test(code))) next.code = 'Chỉ chữ, số, "-" và "_" (tối đa 80 ký tự).';
 
-    if (!validCoin(form.coinPrice)) next.coinPrice = 'Giá phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 xu.';
+    if (priceChanged && !validHeroPrice(form.coinPrice)) next.coinPrice = heroPriceHint;
     if (!/^\d+$/.test(points)) next.setupPoints = 'Điểm đội hình phải là số nguyên không âm.';
     else if (form.classCode !== 'GENERAL' && Number(points) < 1)
       next.setupPoints = 'Chỉ quân Tướng được phép có 0 điểm đội hình. Các loại quân khác cần ít nhất 1 điểm.';
@@ -123,6 +126,7 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
       if (hero) {
         // Sửa: chỉ gửi trường thay đổi — null nghĩa là giữ nguyên theo AdminHeroUpdateRequest.
         const payload: AdminHeroUpdateRequest = {
+          coinPrice: priceChanged ? form.coinPrice : undefined,
           clearTrait: !!hero.traitId && !form.traitId,
           name: form.name.trim(),
           isEnabled: form.isEnabled,
@@ -220,8 +224,8 @@ export function HeroForm({ hero, classes, onClose, onSaved }: HeroFormProps) {
           {props => <input {...props} type="number" min={form.classCode === 'GENERAL' ? 0 : 1} max={maximumSp} step="1" className="input tabular-nums" value={points} onChange={e => set('setupPoints', e.target.value)} />}
         </Field>
         {hero && Number(points) !== hero.setupPoints && <p role="status" className="rounded border border-gold-600/40 p-3 text-sm text-gold-400">Điểm đội hình: {formatNumber(hero.setupPoints)} → {formatCoin(points)}. Người chơi có thể cần sắp xếp lại đội hình.</p>}
-        <Field label="Giá bán (xu)" required error={errors.coinPrice} hint="Nhập số xu nguyên. Sau khi tạo tướng, bạn có thể đổi giá ở trang Cửa hàng.">
-          {props => <IntegerInput {...props} className="input tabular-nums" value={form.coinPrice} readOnly={Boolean(hero)} disabled={Boolean(hero)} onValueChange={nextValue => set('coinPrice', nextValue)} />}
+        <Field label="Giá bán (xu)" required error={errors.coinPrice} hint={priceLocked ? 'Cần quyền quản lý cửa hàng để sửa giá bán.' : heroPriceHint}>
+          {props => <IntegerInput {...props} className="input tabular-nums" value={form.coinPrice} disabled={priceLocked} onValueChange={nextValue => set('coinPrice', nextValue)} />}
         </Field>
 
         <p className="text-xs text-ink-muted">Nếu chưa có mô hình, hãy tắt tướng trước khi lưu. Khi có mô hình, bật tướng, sao chép danh mục vào bản nháp luật rồi phát hành để người chơi sử dụng.</p>

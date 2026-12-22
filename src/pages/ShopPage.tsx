@@ -14,7 +14,7 @@ import type {
   AdminShopHeroDto,
   AdminShopHeroPageDto
 } from '../lib/types';
-import { validCoin, formatCoin, formatNumber } from '../lib/format';
+import { validHeroPrice, heroPriceHint, formatCoin, formatNumber } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -120,8 +120,8 @@ function ShopHeroes() {
 
   const saveEdit = async () => {
     if (!editing) return;
-    if (!validCoin(price)) {
-      notify('Giá phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 xu.', 'danger');
+    if (!validHeroPrice(price)) {
+      notify(heroPriceHint, 'danger');
       return;
     }
     if (reason.trim().length === 0) {
@@ -164,9 +164,9 @@ function ShopHeroes() {
       notify('Mỗi lần chỉ cập nhật được tối đa 200 tướng.', 'danger');
       return;
     }
-    const invalid = items.find(item => !validCoin(item.coinPrice));
+    const invalid = items.find(item => !validHeroPrice(item.coinPrice));
     if (invalid) {
-      notify(`Giá của tướng ${invalid.heroId.slice(0, 8)}… phải là số nguyên từ 0 đến 9.223.372.036.854.775.807 xu.`, 'danger');
+      notify(heroPriceHint, 'danger');
       return;
     }
     setBusy(true);
@@ -366,7 +366,7 @@ function ShopHeroes() {
       <ConfirmDialog
         open={editing !== null}
         title={editing ? `Cập nhật cửa hàng — ${editing.hero.name}` : ''}
-        description="Giá mới có hiệu lực ngay. Người chơi đang chọn đội hình có thể phải tải lại dữ liệu."
+        description={heroPriceHint + ' Giá mới có hiệu lực ngay.'}
         confirmLabel="Lưu"
         tone="primary"
         loading={busy}
@@ -404,7 +404,7 @@ function ShopHeroes() {
       <ConfirmDialog
         open={bulkOpen}
         title="Đổi giá hàng loạt"
-        description="Hệ thống lưu giá riêng cho từng tướng. Nếu có lỗi, chỉ cần kiểm tra lại các tướng báo lỗi. Giá đã lưu thành công vẫn giữ nguyên."
+        description={heroPriceHint + ' Nếu có lỗi, chỉ cần kiểm tra lại các tướng báo lỗi. Giá đã lưu thành công vẫn giữ nguyên.'}
         confirmLabel="Đổi giá"
         tone="danger"
         loading={busy}

@@ -8,7 +8,7 @@ import { api, buildQuery } from '../lib/api';
 import { loadChessClasses } from '../lib/chessClasses';
 import { usePagedResource, useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
-import { canWrite, PERMISSION_HERO } from '../lib/permissions';
+import { canWrite, PERMISSION_HERO, PERMISSION_SHOP } from '../lib/permissions';
 import type { AdminFactionDto, AdminHeroDto, AdminHeroPageDto, ChessClassDto } from '../lib/types';
 import { formatCoin, formatNumber } from '../lib/format';
 import { Card } from '../components/ui/Card';
@@ -313,6 +313,7 @@ function HeroList() {
 
       {editing && (
         <HeroForm
+          canEditPrice={canWrite(permissions, PERMISSION_SHOP)}
           hero={editing === 'new' ? null : editing}
           classes={classes.data ?? []}
           onClose={() => setEditing(null)}

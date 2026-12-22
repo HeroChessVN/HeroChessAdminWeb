@@ -60,3 +60,14 @@ export function windowFor(day: string, until: string, range: { from?: string; to
     to: range.to && Date.parse(range.to) <= Date.parse(end) ? range.to : end
   };
 }
+
+// Ignore empty margins, but never suggest a continuous trend across a missing interval.
+export function automaticChart(series: { values: (number | null)[] }[]): 'bar' | 'line' {
+  const continuous = series.every(({ values }) => {
+    const first = values.findIndex(v => v !== null);
+    let last = values.length - 1;
+    while (last >= 0 && values[last] === null) last--;
+    return first >= 0 && last - first >= 2 && !values.slice(first, last + 1).includes(null);
+  });
+  return series.length && continuous ? 'line' : 'bar';
+}

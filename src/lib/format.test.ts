@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { vietnamDateTimeInput, vietnamDateTimeIso, formatDateTime, ungroupInteger, maxCoin, validCoin, formatDecimal, formatNumber, formatCoin, formatPercent, initials } from './format.ts';
+import { vietnamDateTimeInput, vietnamDateTimeIso, formatDateTime, ungroupInteger, maxCoin, validCoin, validHeroPrice, formatDecimal, formatNumber, formatCoin, formatPercent, initials } from './format.ts';
 import { canWrite, hasPermission, parsePermissions } from './permissions.ts';
 
 test('Giá Xu giữ đúng giới hạn bigint của máy chủ', () => {
@@ -81,4 +81,10 @@ test('Giờ nhập trong nhật ký và mã quà tặng theo giờ Việt Nam k�
   assert.equal(vietnamDateTimeInput('2026-12-31T17:30:00Z'), '2027-01-01T00:30');
   assert.equal(vietnamDateTimeIso('2027-01-01T00:30'), '2026-12-31T17:30:00.000Z');
   assert.throws(() => vietnamDateTimeIso(''));
+});
+
+test('Giá tướng tối đa 10.000 xu, không giới hạn số dư ví theo giá bán', () => {
+  for (const value of ['0', '10000', '10.000']) assert.ok(validHeroPrice(ungroupInteger(value)));
+  for (const value of ['-1', '10001', '10.001', '1,5', '1e3', '']) assert.ok(!validHeroPrice(ungroupInteger(value)));
+  assert.ok(validCoin('10001'));
 });

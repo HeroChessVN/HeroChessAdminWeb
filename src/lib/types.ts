@@ -534,6 +534,7 @@ export interface AdminHeroUpsertRequest {
 }
 
 export interface AdminHeroUpdateRequest {
+  coinPrice?: string;
   clearTrait?: boolean;
   characterId?: string | null;
   isStarter?: boolean | null;

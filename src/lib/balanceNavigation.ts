@@ -5,7 +5,7 @@ import { useLocation, useOutletContext } from 'react-router-dom';
 export function balanceParams(source: URLSearchParams, section: string, period = source.get('period') || '30') {
   const query = new URLSearchParams({ period });
   if (section !== 'overview') query.set('section', section);
-  for (const key of ['class', 'sort', 'page', 'sample', 'view']) {
+  for (const key of ['class', 'sort', 'page', 'sample', 'view', 'chartType']) {
     const value = source.get(key);
     if (value && (key !== 'page' || period === (source.get('period') || '30'))) query.set(key, value);
   }
@@ -41,6 +41,7 @@ export function useBalanceScroll(ready: boolean, visit = '') {
   params.delete('match');
   params.delete('trendUnit');
   params.delete('metric');
+  params.delete('chartType');
   params.delete('hiddenLines');
   params.delete('focusHero');
   if (!params.has('period')) params.set('period', '30');

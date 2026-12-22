@@ -1,5 +1,12 @@
 // Vai trò file: Định dạng dữ liệu hiển thị. Tiền luôn là chuỗi ở API — không ép Number để giữ chính xác bigint.
 
+export const maxHeroPrice = 10_000n;
+export const heroPriceHint = 'Giá phải là số nguyên từ 0 đến ' + formatCoin(String(maxHeroPrice)) + ' xu.';
+
+export function validHeroPrice(value: string): boolean {
+  return /^\d+$/.test(value) && BigInt(value) <= maxHeroPrice;
+}
+
 export const maxCoin = 9223372036854775807n;
 
 export function validCoin(value: string): boolean {

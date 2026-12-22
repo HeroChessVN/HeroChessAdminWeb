@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buckets, total, windowFor } from './trends.ts';
+import { automaticChart, buckets, total, windowFor } from './trends.ts';
 
 test('Gộp theo tuần từ thứ Hai và tính tỷ lệ từ tổng số trận', () => {
   const data = [
@@ -30,4 +30,14 @@ test('Mở lịch sử đúng ngày Việt Nam và giới hạn trong khoảng �
   const range = { from: '2026-12-01T18:00:00Z', to: '2026-12-03T01:00:00Z' };
   assert.deepEqual(windowFor('2026-12-02', '2026-12-03', range), range);
   assert.equal(windowFor('2026-12-02', '2026-12-02', range).to, '2026-12-02T23:59:59.999999+07:00');
+});
+
+test('Chọn một kiểu chung cho các đối tượng đang hiển thị', () => {
+  const full = { values: [null, 0, 50, 100, null] };
+  const short = { values: [null, 80, 50, null, null] };
+  assert.equal(automaticChart([short, short, full]), 'bar');
+  assert.equal(automaticChart([full, { values: [0, 0, 0] }]), 'line');
+  assert.equal(automaticChart([full, { values: [20, null, 10, 30] }]), 'bar');
+  assert.equal(automaticChart([{ values: [null, null] }]), 'bar');
+  assert.equal(automaticChart([]), 'bar');
 });

@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { formatNumber as num, formatPercent as pct } from '../../lib/format';
 import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
 
-import { units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
+import { automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
 export { buckets, type HeroTrendDay, type MatchTrendDay } from '../../lib/trends';
 
 export function useTrendUnit(period: AnalyticsPeriod) {
@@ -37,6 +37,8 @@ type Props = {
   countOnly?: boolean; remove?: (key: string) => void; team?: boolean; source?: string; controls: React.ReactNode; unit: Unit;
 };
 
+const chartTypes = { auto: 'Tự động', bar: 'Cột', line: 'Đường' } as const;
+
 const outcomes = [
   { key: 'wins', label: 'Thắng', color: '#087460' },
   { key: 'losses', label: 'Thua', color: '#bc4931' },
@@ -66,6 +68,12 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
     values: points.map(p => p.decided ? o.key === 'losses' ? p.decided - p.wins - p.draws : p[o.key] : null) }))
     : shown.map(s => ({ ...s, values: s.points.map(p => metric === 'volume'
       ? pick && source ? (p.lineups ? p.picks : null) : p.matches || null : metric === 'pick' ? p.pick : p.win) }));
+  const selected = params.get('chartType');
+  const mode = selected === 'bar' || selected === 'line' ? selected : 'auto';
+  const chart = mode === 'auto' ? automaticChart(series) : mode;
+  const bars = chart === 'bar';
+  const isolated = !bars && series.some(({ values }) => values.some((v, i) =>
+    v !== null && values[i - 1] == null && values[i + 1] == null));
   const maximum = series.reduce((m, s) => s.values.reduce<number>((n, v) => Math.max(n, v ?? 0), m), 0);
   const scale = count ? Math.max(4, Math.ceil(maximum / 4) * 4) : maximum <= 10 ? 20 : maximum <= 40 ? 50 : 100;
   const last = points.length - 1;
@@ -124,7 +132,20 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
             close();
           }}>{label}</button>)}
       </div>}
-      {controls}
+      <div className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Kiểu biểu đồ" className="inline-flex rounded-lg bg-surface-2 p-1">
+          {Object.entries(chartTypes).map(([key, label]) => <button type="button" key={key} aria-pressed={mode === key}
+            className="rounded-md px-3 py-1.5 text-sm font-semibold aria-pressed:bg-panel aria-pressed:text-gold-500 aria-pressed:shadow-sm"
+            onClick={() => {
+              const q = new URLSearchParams(params);
+              if (key === 'auto') q.delete('chartType');
+              else q.set('chartType', key);
+              setParams(q, { replace: true, state: location.state });
+              close();
+            }}>{label}</button>)}
+        </div>
+        {controls}
+      </div>
     </div>
     {source && <div className="flex flex-wrap gap-2">{lines.map(line => {
       const on = shown.includes(line);
@@ -136,7 +157,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
     {metric === 'results' && <div className="flex flex-wrap gap-4 text-sm font-bold">{outcomes.map(o =>
       <span key={o.key} style={{ color: o.color }}>■ {o.label}</span>)}</div>}
     {!hasData ? <p className="rounded-lg bg-surface-2 p-4 text-sm">Chưa có dữ liệu để tính {metrics[metric]?.toLowerCase()} trong kỳ này.</p> :
-    <figure className="relative pb-8 pt-2 text-xs text-ink-muted" aria-label={metrics[metric]}
+    <figure className="relative pb-8 pt-2 text-xs text-ink-muted" aria-label={'Biểu đồ ' + chartTypes[chart].toLowerCase() + ' · ' + metrics[metric]}
       onMouseLeave={() => { if (!pinned) setHover(null); }} onKeyDown={e => { if (e.key === 'Escape') close(); }}>
       <div className="relative ml-12 mr-2 h-48 tabular-nums focus-within:outline-2 focus-within:outline-gold-500 sm:h-60">
         {[0, 1, 2, 3, 4].map(i => <div key={i} className="absolute inset-x-0 border-t border-[#e4ded3]" style={{ bottom: i * 25 + '%' }}>
@@ -147,23 +168,23 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
           {unit === 'month' ? dateLabel(points[i]!.day).slice(3) : dateLabel(points[i]!.day).slice(0, 5)}</span>)}
         <svg aria-hidden className="absolute inset-0 size-full overflow-visible">
           {series.map((s, j) => {
-            const bars = count || s.values.filter(v => v != null).length <= 2;
             const width = 75 / points.length / series.length;
             const path = bars ? '' : s.values.map((v, i) => v == null ? '' :
               (s.values[i - 1] == null ? 'M' : 'L') + x(i) + ' ' + (100 - v * 100 / scale)).join(' ');
             return <g key={s.key} fill={s.color}>
-              <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">
+              {!bars && <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">
                 <path d={path} fill="none" vectorEffect="non-scaling-stroke" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" />
-              </svg>
+              </svg>}
               {s.values.map((v, i) => {
                 if (v == null) return null;
                 const h = v * 100 / scale;
-                if (bars || (s.values[i-1] == null && s.values[i+1] == null)) {
+                if (bars) {
                   const center = x(i) + (j + .5 - series.length / 2) * width;
                   return <rect key={i} x={center + '%'} y={h ? (100 - h) + '%' : 'calc(100% - 3px)'} height={h ? h + '%' : 3}
                     style={{ width: 'min(36px, ' + width * .86 + '%)', transformBox: 'fill-box', transform: 'translateX(-50%)' }} rx="2" />;
                 }
-                return active === i ? <circle key={i} cx={x(i) + '%'} cy={(100 - h) + '%'} r="4" stroke="white" /> : null;
+                const single = s.values[i - 1] == null && s.values[i + 1] == null;
+                return active === i || single ? <circle key={i} cx={x(i) + '%'} cy={(100 - h) + '%'} r={active === i ? 4 : 3} stroke="white" /> : null;
               })}
             </g>;
           })}
@@ -199,6 +220,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
       </div>}
     </figure>}
     <p className="text-xs text-ink-muted">{source && 'Bấm tên phía trên để ẩn hoặc hiện. '}{source ? 'Chọn mốc rồi bấm tên để xem trận đấu.' : 'Chọn một mốc để xem trận đấu.'}
-      {!count && ' Mốc riêng lẻ hiển thị bằng cột. Khoảng trống là lúc không có dữ liệu.'}</p>
+      {mode === 'auto' && (bars ? ' Tự động dùng cột vì có dữ liệu thưa hoặc bị ngắt quãng.' : ' Tự động dùng đường vì mỗi mục có ít nhất 3 mốc liên tiếp.')}
+      {isolated && ' Chấm riêng lẻ là mốc có số liệu nhưng không có dữ liệu liền kề.'}</p>
   </div>;
 }
