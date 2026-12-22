@@ -4,7 +4,7 @@
 
 import { useSearchParams } from 'react-router-dom';
 import { buckets, TrendPlot, useTrendUnit } from '../components/analytics/TrendPlot';
-import { dateLabel, vnDay } from '../lib/trends';
+import { dateSpan } from '../lib/trends';
 import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
 import { useCallback, useMemo, useState } from 'react';
@@ -84,7 +84,7 @@ export function MatchesPage() {
             Danh sách trận đấu
           </span>
         }
-        description={`${matches.loading ? 'Đang tải danh sách…' : formatNumber(total) + ' trận.'} Chọn “Chi tiết” để xem đội hình và từng nước đi. Nhãn “Cần kiểm tra” giúp bạn tìm các trận ngắn lặp lại giữa cùng hai người chơi.`}
+        description={`${matches.loading ? 'Đang tải danh sách…' : formatNumber(total) + ' trận.'} Lọc theo thời gian tạo trận (giờ Việt Nam). Danh sách gồm cả trận đã hủy nếu chọn tất cả trạng thái. Nhãn “Cần kiểm tra” giúp bạn tìm các trận ngắn lặp lại giữa cùng hai người chơi.`}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={() => setRefresh(n => n + 1)}>
             Làm mới
@@ -94,7 +94,7 @@ export function MatchesPage() {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <AnalyticsPeriodSelect value={period} onChange={setPeriod} />
           {since && until && range.from === since && <Button variant="ghost" onClick={() => setPeriod(period)}>
-            {dateLabel(vnDay(since))} – {dateLabel(vnDay(until))} · Xem cả kỳ
+            {dateSpan(since, until)} · Xem cả kỳ
           </Button>}
         </div>
         <form

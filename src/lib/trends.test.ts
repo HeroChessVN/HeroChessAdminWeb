@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sampleLabel, automaticChart, buckets, total, windowFor } from './trends.ts';
+import { dateSpan, sampleLabel, automaticChart, buckets, total, windowFor } from './trends.ts';
 
 test('Gộp theo tuần từ thứ Hai và tính tỷ lệ từ tổng số trận', () => {
   const data = [
@@ -45,4 +45,9 @@ test('Chọn một kiểu chung cho các đối tượng đang hiển thị', ()
 test('Đánh giá theo số kết quả hợp lệ, tính cả mốc 10', () => {
   for (const n of [0, 1, 9]) assert.equal(sampleLabel(n), 'Chưa đủ dữ liệu');
   for (const n of [10, 11, 100]) assert.equal(sampleLabel(n), 'Đủ dữ liệu');
+});
+
+test('Mốc ngày dùng giờ Việt Nam và không lặp ngày khi chỉ xem một ngày', () => {
+  assert.equal(dateSpan('2026-12-01T17:00Z', '2026-12-02T16:59Z'), '02/12/2026');
+  assert.equal(dateSpan('2026-12-01T17:00Z', '2026-12-02T17:00Z'), '02/12/2026 – 03/12/2026');
 });

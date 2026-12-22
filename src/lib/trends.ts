@@ -10,6 +10,10 @@ const dayMs = 86400000;
 const asDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const vnDay = (iso: string) => asDay(Date.parse(iso) + 7 * 3600000);
 export const dateLabel = (day: string) => day.split('-').reverse().join('/');
+export function dateSpan(start: string, end: string) {
+  const from = vnDay(start), to = vnDay(end);
+  return from === to ? dateLabel(from) : dateLabel(from) + ' – ' + dateLabel(to);
+}
 const percent = (n: number, total: number) => total > 0 ? n * 100 / total : null;
 
 // Dates from the API are already calendar dates in Vietnam. Use UTC for date arithmetic only.

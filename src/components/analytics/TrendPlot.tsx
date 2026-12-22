@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { formatNumber as num, formatPercent as pct } from '../../lib/format';
 import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
 
-import { minimumLinePoints, enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
+import { comparisonMinimum, minimumLinePoints, enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
 export { buckets, type HeroTrendDay, type MatchTrendDay } from '../../lib/trends';
 
 export function useTrendUnit(period: AnalyticsPeriod) {
@@ -89,7 +89,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
     const q = new URLSearchParams(href.slice(1));
     q.delete('matchPage');
     q.delete('hiddenLines');
-    if (point && q.has('hero') && source && metric === 'win') q.set('excludeMirrors', 'true');
+    if (q.has('hero') && source && metric === 'win') q.set('excludeMirrors', 'true');
     q.delete('match');
     if (point) {
       const { from, to } = windowFor(point.day, point.until, range);
@@ -108,8 +108,9 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
     return { ...s, available: v != null, label: !source && metric !== 'results' ? metrics[metric] : s.label, value: v == null ? 'Không có dữ liệu' : count ? num(v) : pct(v), note };
   });
   return <div className="min-w-0 space-y-4">
+    {source && <p className="text-xs text-ink-muted">Tỷ lệ thắng được đánh dấu đủ dữ liệu từ {comparisonMinimum} {team ? 'đội hình' : 'trận có kết quả'}. Dấu — cho biết chưa tính được tỷ lệ.</p>}
     {source && <div className="table-scroll max-h-72"><table className="data-table text-sm tabular-nums">
-      <thead><tr><th>{source}</th><th>Thắng / {team ? 'đội hình' : 'trận'}</th><th>{wins}</th>{pick && <th>{pick}</th>}<th>{volume}</th></tr></thead>
+      <thead><tr><th>{source}</th><th>Thắng / {team ? 'Số đội hình' : 'Số trận tính tỷ lệ'}</th><th>{wins}</th>{pick && <th>{pick}</th>}<th>{volume}</th></tr></thead>
       <tbody>{lines.map(line => {
         const t = total(line.points);
         return <tr key={line.key}>
@@ -157,7 +158,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
         <b className="text-ink">Dùng cột</b> nếu có mục dưới {minimumLinePoints} {interval} hoặc thiếu số liệu ở giữa.
       </span>
     </div>
-    {source && <div className="flex flex-wrap gap-2">{lines.map(line => {
+    {source && <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-ink-muted">Hiện trên biểu đồ</span>{lines.map(line => {
       const on = shown.includes(line);
       return <button type="button" key={line.key} aria-pressed={on} disabled={on && shown.length === 1}
         onClick={() => { hide(on ? [...hidden, line.key] : hidden.filter(k => k !== line.key)); close(); }}
@@ -229,7 +230,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
         {pinned && !source && <Link className="mt-2 block font-semibold text-gold-500 underline" {...history('?' + params, current)}>Xem trận trong khoảng này →</Link>}
       </div>}
     </figure>}
-    <p className="text-xs text-ink-muted">{source && 'Bấm tên phía trên để ẩn hoặc hiện. '}{source ? 'Chọn mốc rồi bấm tên để xem trận đấu.' : 'Chọn một mốc để xem trận đấu.'}
+    <p className="text-xs text-ink-muted">{source && 'Bấm tên trong chú thích để ẩn hoặc hiện. '}{source ? 'Chọn mốc rồi bấm tên để xem trận đấu.' : 'Chọn một mốc để xem trận đấu.'}
       {isolated && ' Chấm riêng lẻ là mốc có số liệu nhưng không có dữ liệu liền kề.'}</p>
   </div>;
 }

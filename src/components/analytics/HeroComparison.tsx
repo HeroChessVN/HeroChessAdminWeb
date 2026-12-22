@@ -38,7 +38,7 @@ export function PlayerComparison({ players, period, range }: TimeRange & { playe
     return { from, to };
   }, [players, range]);
   return <StatisticsCard title="Kết quả theo người chơi"
-    description="Kết quả tính từ phía từng người chơi, kể cả trận hòa. Bấm tên người chơi trong bảng để xem lịch sử trận đấu.">
+    description="Kết quả tính từ phía từng người chơi, kể cả trận hòa. Nếu chỉ lọc trận thắng, tỷ lệ thắng sẽ là 100%.">
     <div className="mb-4 flex flex-wrap gap-3">
       <label className="grid w-full gap-1 text-sm font-semibold sm:w-56">Chế độ
         <select className="input font-normal" name="mode" value={params.get('mode') ?? ''} onChange={e => filter('mode', e.target.value)}>

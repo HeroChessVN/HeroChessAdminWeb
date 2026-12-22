@@ -139,11 +139,11 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
   return <>
     <div className="grid gap-3 sm:grid-cols-3">
       <Link className={metricLink} to={balanceLink(params, 'overview') + '&report=ranked'}>
-        <Metric icon={Swords} label="Trận xếp hạng" value={num(data.matchCount)} hint={num(data.playerMatchCount) + ' lượt thi đấu'} />
+        <Metric icon={Swords} label="Trận xếp hạng" value={num(data.matchCount)} hint={num(data.playerMatchCount) + ' đội hình người chơi'} />
         {arrow}
       </Link>
       <Link className={metricLink} to={balanceLink(params, 'overview') + '&report=first'}>
-        <Metric icon={Scale} label="Tỷ lệ thắng của bên đi trước" value={pct(first.value)} hint={num(first.sampleSize) + ' trận xác định được bên đi trước · ' + sampleLabel(first.sampleSize)} />
+        <Metric icon={Scale} label="Tỷ lệ thắng của bên đi trước" value={pct(first.value)} hint={num(first.sampleSize) + ' / ' + num(data.matchCount) + ' trận xác định được bên đi trước · ' + sampleLabel(first.sampleSize)} />
         {arrow}
       </Link>
       <Link className={metricLink} to={'/statistics?section=heroes&sample=eligible&period=' + period}>
@@ -152,7 +152,7 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
       </Link>
     </div>
     <HeroScatter data={data} />
-    <Card title="Tướng cần xem xét" description={comparisonRule + ' Hãy xem lại các trận đấu trước khi điều chỉnh sức mạnh tướng.'}>
+    <Card title="Tướng nổi bật theo tỷ lệ thắng và lượt chọn" description={comparisonRule + ' Hãy xem lại các trận đấu trước khi điều chỉnh sức mạnh tướng.'}>
       <div className="grid gap-3 sm:grid-cols-2">
         {(Object.keys(sorts) as Sort[]).map(sort => {
           const byRate = sort === 'high' || sort === 'low';
@@ -240,7 +240,7 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
           setParams(query);
         }}>{label}</button>)}
     </div>
-    {!rows.length ? <p>Chưa có lượt chọn phù hợp.</p> :
+    {!rows.length ? <p>Không có tướng khớp bộ lọc. Hãy đổi loại quân hoặc điều kiện so sánh.</p> :
       chart ? <HeroBars rows={rows.slice((page - 1) * 10, page * 10)} total={data.playerMatchCount} /> : <div className="table-scroll mb-4"><table className="data-table">
       <thead><tr><th>Tướng</th>{['Người chọn', 'Lượt chọn', 'Tỷ lệ chọn', 'Trận chỉ một bên chọn', 'Thắng', 'Hòa', 'Thua', 'Tỷ lệ thắng'].map(label =>
         <th className="text-right" key={label}>{label}</th>)}</tr></thead>
@@ -273,21 +273,24 @@ function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Ret
   }
   return <>
     {!!data.teamTrend?.length && <Card title="So sánh theo thời gian"
-      description="Mỗi đội hình chỉ tính một lần cho từng phe hoặc kỹ năng. Tỷ lệ thắng cho biết bao nhiêu phần trăm đội hình dùng phe hoặc kỹ năng đó đã thắng. Tỷ lệ sử dụng cho biết bao nhiêu phần trăm đội hình trong kỳ có dùng phe hoặc kỹ năng đó.">
+      description="Tỷ lệ thắng tính trong số đội hình sử dụng phe hoặc kỹ năng đã chọn. Tỷ lệ sử dụng tính trên tất cả đội hình. Nếu hai bên cùng dùng, bảng tính hai đội hình và lịch sử ghi một trận.">
       <TeamComparison data={data} days={data.teamTrend} period={period} range={data.range} />
     </Card>}
     <Card title="Kết quả theo phe" description="Mỗi đội hình được tính một lần cho từng phe có mặt. Hai bên có thể cùng dùng một phe.">
       <OutcomeBars group="Phe" view="chart" rows={data.factions.map(f => ({ ...f, key: f.factionCode, href: history('faction', f.factionCode), label: matchLabel('faction', f.factionCode) }))} />
     </Card>
-    <Card title="Kỹ năng đội hình" description="Bấm tên kỹ năng để xem các trận đã dùng kỹ năng đó. Bấm số lượt trang bị để xem cả những trận mang theo kỹ năng nhưng chưa dùng.">
+    <Card title="Kỹ năng đội hình" description="Một đội hình có thể kích hoạt cùng kỹ năng nhiều lần. Bấm tên để xem trận đã kích hoạt, hoặc bấm số đội hình trang bị để xem cả trận chưa kích hoạt.">
       {!data.skills.length ? <p>Chưa ghi nhận kỹ năng.</p> : <div className="table-scroll"><table className="data-table">
-        <thead><tr><th>Kỹ năng</th><th className="w-[35%] min-w-40 text-right">Lượt trang bị</th><th className="w-[35%] min-w-40 text-right">Lần kích hoạt</th></tr></thead>
+        <thead><tr><th>Kỹ năng</th><th className="text-right">Đội hình trang bị</th><th className="text-right">Đội hình đã kích hoạt</th><th className="text-right">Tổng lần kích hoạt</th></tr></thead>
         <tbody>{data.skills.map(s => <tr key={s.skillId}>
             <td><Link {...skillLink(s.skillId)} className="inline-flex items-center gap-2 font-bold text-gold-500 hover:underline">
               {s.skillName}<ArrowRight size={15} aria-hidden />
             </Link></td>
             <td className="text-right"><Link {...skillLink(s.skillId, true)} aria-label={'Trận trang bị ' + s.skillName}
               className="block py-2 text-[#326484] hover:underline"><Magnitude value={s.matches} max={maximum} color="blue" label={num(s.matches)} /></Link></td>
+            <td className="text-right"><Link {...skillLink(s.skillId)} className="font-semibold text-gold-500 hover:underline">
+              {num(data.teamTrend?.reduce((sum, day) => sum + (day.activated[s.skillId]?.uses ?? 0), 0))}
+            </Link></td>
             <td className="text-right"><Link {...skillLink(s.skillId)} aria-label={'Trận kích hoạt ' + s.skillName}
               className="block py-2 text-gold-500 hover:underline"><Magnitude value={s.uses} max={maximum} color="gold" label={num(s.uses)} /></Link></td>
           </tr>)}</tbody>

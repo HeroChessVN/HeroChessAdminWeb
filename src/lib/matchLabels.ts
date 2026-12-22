@@ -16,7 +16,7 @@ const labels = {
   result: { red_win: 'Phe Đỏ thắng', black_win: 'Phe Đen thắng', draw: 'Hòa' },
   outcome: { win: 'Thắng', loss: 'Thua', draw: 'Hòa' },
   participant: { human: 'Người chơi', bot: 'Máy' },
-  difficulty: { easy: 'Dễ', medium: 'Trung bình', hard: 'Khó' },
+  difficulty: { easy: 'Dễ', medium: 'Trung bình', hard: 'Khó', unknown: 'Chưa xác định' },
   faction: { tran: 'Trần', 'hau-le': 'Hậu Lê', 'tay-son': 'Tây Sơn' },
   reason: {
     checkmate: 'Chiếu hết', resign: 'Đầu hàng', timeout: 'Hết thời gian', afk: 'Người chơi vắng mặt',
@@ -41,5 +41,6 @@ export function matchLabel(group: keyof typeof labels, value: string | null | un
 }
 
 export function matchParticipantName(side: { displayName: string | null; isBot: boolean; difficulty: string | null }): string {
-  return side.displayName ?? (side.isBot ? side.difficulty ? `Máy (${matchLabel('difficulty', side.difficulty)})` : 'Máy' : '—');
+  if (side.isBot) return side.difficulty && side.difficulty !== 'unknown' ? 'Máy (' + matchLabel('difficulty', side.difficulty) + ')' : 'Máy (chưa rõ độ khó)';
+  return side.displayName || 'Chưa rõ người chơi';
 }

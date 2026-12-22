@@ -35,10 +35,11 @@ export function BotDifficultyTrend({ rows, period, range }: {
     q.set('difficulty', level.key);
     return [{ ...level, label, points, href: '?' + q }];
   });
+  const total = rows.reduce((n, r) => n + r.matches, 0);
   const unknown = rows.filter(r => r.difficulty === 'unknown').reduce((n, r) => n + r.matches, 0);
   return <StatisticsCard title="Kết quả của người chơi theo độ khó"
     description="Tỷ lệ thắng tính trên tất cả trận đã kết thúc ở từng độ khó, kể cả trận hòa.">
-    {unknown > 0 && <p className="mb-3 text-sm text-ink-muted">{formatNumber(unknown)} trận chưa xác định độ khó. {series.length > 1 && 'Bấm “Chưa xác định” để so sánh.'}</p>}
+    {unknown > 0 && <p className="mb-3 text-sm text-ink-muted">{formatNumber(unknown)} / {formatNumber(total)} trận chưa xác định độ khó. {series.length > 1 && 'Bấm “Chưa xác định” ở chú thích biểu đồ để ẩn hoặc hiện nhóm này.'}</p>}
     <TrendPlot key={unit} source="Độ khó" range={range} unit={unit} controls={controls}
       volume="Số trận đấu" wins="Tỷ lệ thắng của người chơi" lines={series} />
   </StatisticsCard>;
