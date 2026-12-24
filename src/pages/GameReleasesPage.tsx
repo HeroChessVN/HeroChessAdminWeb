@@ -21,6 +21,16 @@ type Release = {
 };
 
 
+function versionLower(candidate: string, current: string) {
+  const left = candidate.split('.').map(Number);
+  const right = current.split('.').map(Number);
+  for (let i = 0; i < 4; i++) {
+    const delta = (left[i] ?? -1) - (right[i] ?? -1);
+    if (delta) return delta < 0;
+  }
+  return false;
+}
+
 export function GameReleasesPage() {
   const list = useResource(signal => api.get<Release[]>('/admin/game-releases', signal), []);
   const metadata = useResource(signal => api.get<{ technicalLimits: Record<string, Policy>; eloKFactors: number[] }>('/admin/game-releases/parameter-limits', signal), []);
@@ -85,6 +95,7 @@ export function GameReleasesPage() {
             {metadata.error != null && <ErrorState error={metadata.error} onRetry={metadata.reload} />}
             <p className="mb-3 text-sm text-ink-muted">“Mức tăng mỗi bước” là khoảng cách giữa hai giá trị được phép. Ví dụ, nếu mức tối thiểu là 10 và mỗi bước tăng 5, bạn có thể nhập 10, 15, 20… Hệ số K quyết định mức thay đổi điểm xếp hạng sau trận và chỉ nhận 16, 24, 32, 40 hoặc 48.</p>
             <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Giá trị</th><th>Tối thiểu</th><th>Tối đa</th><th>Mức tăng mỗi bước</th></tr></thead><tbody>
+              {editing.release.configuration.maxHorses != null && <tr><td colSpan={5}>Mỗi đội có 1 Tướng và 2 Sĩ cố định. Xe ở hàng 1–2, Pháo, Mã và Tượng ở hàng 1–3, Tốt ở hàng 4. Chỉ Tốt được lặp. Trong Ranked và phòng riêng, Đen đi trước khi dùng ít hơn Đỏ trên 3 SP.</td></tr>}
               {Object.entries(editing.release.configuration).map(([key, value]) => <tr key={key}>
                 <th scope="row">{labels[key] ?? key}<span className="mt-1 block text-xs font-normal text-ink-muted">Giới hạn hệ thống: {formatNumber(metadata.data?.technicalLimits[key]?.minimum)}–{formatNumber(metadata.data?.technicalLimits[key]?.maximum)}</span></th><td><input aria-label={`${labels[key]} — giá trị`} className="input w-28" type="number" min={editing.parameterPolicy[key]?.minimum} max={editing.parameterPolicy[key]?.maximum} step={editing.parameterPolicy[key]?.step ?? 1} required value={Number.isNaN(value) ? '' : value}
                   onChange={e => change(x => ({ ...x, release: { ...x.release, configuration: { ...x.release.configuration, [key]: e.target.valueAsNumber } } }))} /></td>
@@ -104,6 +115,8 @@ export function GameReleasesPage() {
           </fieldset>
         </form>
       </Card>
+      {published && versionLower(editing.release.minClientVersion, published.release.minClientVersion) &&
+        <p role="alert" className="text-amber-800">Bạn đang hạ phiên bản tối thiểu từ {published.release.minClientVersion} xuống {editing.release.minClientVersion}. Hãy kiểm tra client cũ có hỗ trợ luật mới trước khi phát hành.</p>}
       <Card title="Kiểm tra thay đổi trước khi phát hành" description={published ? `So với bản đang áp dụng ${published.release.version}. Điểm đội hình và cấu hình dưới đây là dữ liệu đã lưu hoặc đang chỉnh trên biểu mẫu.` : 'Đây là bản đầu tiên. Hãy kiểm tra thông số và danh mục trước khi phát hành.'}>
         {configChanges.length > 0 ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Hiện hành</th><th>Bản đang xem</th></tr></thead><tbody>
           {configChanges.map(([key, value]) => <tr key={key}><th scope="row">{labels[key] ?? key}</th><td>{published?.release.configuration[key] == null ? 'Luật cũ' : formatNumber(published.release.configuration[key])}</td><td>{formatNumber(value)}</td></tr>)}

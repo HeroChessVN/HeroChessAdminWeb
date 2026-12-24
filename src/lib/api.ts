@@ -63,6 +63,7 @@ const errorLabels: Record<string, string> = {
   HERO_ALREADY_OWNED: 'Người chơi đã sở hữu tướng này.',
   HERO_NOT_ADMIN_GRANTED: 'Chỉ có thể thu hồi tướng do quản trị viên cấp.',
   HERO_NOT_OWNED: 'Người chơi chưa sở hữu tướng này.',
+  INVALID_STARTER_ARMY: 'Người mới sẽ không lập được đội. Kiểm tra Hero khởi đầu, ngân sách SP, giới hạn quân và ba kỹ năng chung.',
   HERO_NOT_FOUND: 'Không tìm thấy tướng.',
   HERO_CODE_EXISTS: 'Mã tướng đã tồn tại.',
   HERO_MODEL_REQUIRED: 'Cần chọn mô hình trước khi kích hoạt tướng.',
