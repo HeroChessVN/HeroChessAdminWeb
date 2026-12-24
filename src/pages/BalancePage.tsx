@@ -1,3 +1,4 @@
+import { StatisticsTable } from '../components/analytics/StatisticsTable';
 import { comparisonMinimum, sampleLabel } from '../lib/trends';
 import { HeroComparison, TeamComparison, PlayerComparison, type ComparisonPlayer } from '../components/analytics/HeroComparison';
 import { BotDifficultyTrend } from '../components/analytics/BotDifficultyTrend';
@@ -9,12 +10,12 @@ import { ArrowRight, Bot, ChartColumn, RefreshCw, Scale, Swords, Users, UserRoun
 import { useAuth } from '../auth/AuthContext';
 import { hasPermission, PERMISSION_ANALYTICS, PERMISSION_READ } from '../lib/permissions';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
-import { Metric, Pager, StatisticsCard as Card, StatisticsHeading } from '../components/analytics/StatisticsUI';
+import { Metric, StatisticsCard as Card, StatisticsHeading } from '../components/analytics/StatisticsUI';
 import { OutcomeBars } from '../components/analytics/OutcomeBars';
 import { Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Skeleton } from '../components/ui/Skeleton';
-import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
+import { periodQuery, playerBatch, type AnalyticsPeriod } from '../lib/analyticsPeriod';
 import { api, buildQuery } from '../lib/api';
 import { classLabel } from '../lib/classLabel';
 import { formatNumber as num, formatPercent as pct } from '../lib/format';
@@ -54,6 +55,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   const compareHeroes = section === 'heroes';
   const compareTeams = section === 'teams';
   const comparePlayers = section === 'players';
+  const { offset, limit, player } = playerBatch(params);
   const mode = comparePlayers ? params.get('mode') ?? '' : '';
   const outcome = comparePlayers ? params.get('outcome') ?? '' : '';
   const resource = useResource<((AdminBalanceAnalyticsDto | AdminBotAnalyticsDto | { players: ComparisonPlayer[] }) & { range: ReturnType<typeof periodQuery> }) | null>(async signal => {
@@ -61,7 +63,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
     const range = periodQuery(period);
     if (comparePlayers) {
       const players = await api.get<ComparisonPlayer[]>('/admin/analytics/balance/players/comparison' +
-        buildQuery({ ...range, mode, outcome }), signal);
+        buildQuery({ ...range, mode, outcome, player, offset, limit }), signal);
       return { players, range };
     }
     if (vsBot) {
@@ -72,7 +74,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
       ...range, mode: 'ranked', includeHeroTrend: compareHeroes || undefined, includeTeamTrend: compareTeams || undefined
     }), signal);
     return { ...report, range };
-  }, [period, vsBot, compareHeroes, compareTeams, comparePlayers, mode, outcome, allowed, subject]);
+  }, [period, vsBot, compareHeroes, compareTeams, comparePlayers, mode, outcome, player, offset, limit, allowed, subject]);
   const data = resource.data;
   useBalanceScroll(!subject && !resource.loading && !!data);
   if (!allowed) return <Card title="Tổng quan">Bạn cần quyền Thống kê để xem báo cáo này.</Card>;
@@ -86,7 +88,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   })) : [];
   return <div className="mx-auto max-w-7xl space-y-5">
     <StatisticsHeading icon={tabs.find(([key]) => key === section)?.[2] ?? Scale} title={pageTitle}
-      description={pageDescription + ' Chỉ tính trận đã kết thúc, theo ngày tạo trận (giờ Việt Nam).'}>
+      description={pageDescription + ' Thống kê theo ngày kết thúc trận (giờ Việt Nam).'}>
       <AnalyticsPeriodSelect value={period} onChange={next => setParams(balanceParams(params, section, next))} />
       <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>
@@ -107,10 +109,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
             Lịch sử đấu với máy <ArrowRight size={16} />
           </Link>
           <OutcomeBars group="Độ khó" view="chart" rows={botRows} />
-          {!!botRows.length && <details className="mt-4">
-            <summary className="cursor-pointer text-sm font-semibold text-gold-500">Bảng số liệu</summary>
-            <OutcomeBars group="Độ khó" view="table" rows={botRows} />
-          </details>}
+          <div className="mt-5"><OutcomeBars group="Độ khó" view="table" rows={botRows} /></div>
         </Card>
       </> : !data.matchCount ? <Card title="Chưa có trận xếp hạng trong kỳ">Hãy chọn khoảng thời gian dài hơn.</Card> :
       overview ? <Overview data={data} period={period} /> : section === 'teams' ? <Teams data={data} period={period} /> : <Heroes data={data} period={period} />}
@@ -190,11 +189,10 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
   const rows = ordered(byClass.filter(h => sample === 'eligible' ? qualifies(h) :
     sample === 'insufficient' ? !qualifies(h) : true), sort);
   const chart = params.get('view') === 'chart';
-  const pages = Math.ceil(rows.length / 10);
-  const page = Math.min(pages || 1, Math.max(1, Math.floor(Number(params.get('page')) || 1)));
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     next.delete('page');
+    if (key === 'sort') next.delete('table.heroes.sort');
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next);
@@ -219,8 +217,8 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
           {classes.map(code => <option key={code} value={code}>{classLabel(code)}</option>)}
         </select>
       </label>
-      <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Sắp xếp
-        <select className="input font-normal" aria-label="Sắp xếp" value={sort} onChange={e => update('sort', e.target.value)}>
+      <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Ưu tiên so sánh
+        <select className="input font-normal" aria-label="Ưu tiên so sánh" value={sort} onChange={e => update('sort', e.target.value)}>
           {Object.entries(sorts).map(([key, label]) => <option key={key} value={key}>{label} nhất</option>)}
         </select>
       </label>
@@ -241,10 +239,18 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
         }}>{label}</button>)}
     </div>
     {!rows.length ? <p>Không có tướng khớp bộ lọc. Hãy đổi loại quân hoặc điều kiện so sánh.</p> :
-      chart ? <HeroBars rows={rows.slice((page - 1) * 10, page * 10)} total={data.playerMatchCount} /> : <div className="table-scroll mb-4"><table className="data-table">
-      <thead><tr><th>Tướng</th>{['Người chọn', 'Lượt chọn', 'Tỷ lệ chọn', 'Trận chỉ một bên chọn', 'Thắng', 'Hòa', 'Thua', 'Tỷ lệ thắng'].map(label =>
-        <th className="text-right" key={label}>{label}</th>)}</tr></thead>
-      <tbody>{rows.slice((page - 1) * 10, page * 10).map(h => <tr key={h.heroId} className="relative hover:bg-surface-2 focus-within:bg-surface-2">
+      <StatisticsTable scope="heroes" title="Tướng" rows={rows}
+        search={h => h.heroName + ' ' + h.heroCode + ' ' + classLabel(h.classCode)}
+        minimum={['Lượt chọn tối thiểu', h => h.picks]}
+        chart={chart ? page => <HeroBars rows={page} total={data.playerMatchCount} /> : undefined}
+        columns={[
+          ['Tướng', h => h.heroName], ['Người chọn', h => h.playerCount],
+          ['Lượt chọn', h => h.picks], ['Tỷ lệ chọn', h => ratio(h.picks, data.playerMatchCount)],
+          ['Trận chỉ một bên chọn', h => h.exclusiveMatches], ['Thắng', h => h.exclusiveWins],
+          ['Hòa', h => h.exclusiveDraws], ['Thua', h => h.exclusiveMatches - h.exclusiveWins - h.exclusiveDraws],
+          ['Tỷ lệ thắng', rate]
+        ]}>
+      {h => <tr key={h.heroId} className="relative hover:bg-surface-2 focus-within:bg-surface-2">
         <td className="whitespace-nowrap"><Link className="inline-flex items-center gap-1 font-bold text-gold-500 after:absolute after:inset-0"
           to={'?' + params + '&hero=' + h.heroId} aria-label={'Xem trận đấu của ' + h.heroName}>{h.heroName}<ArrowRight size={14} /></Link><div className="text-xs text-ink-muted">{classLabel(h.classCode)}</div></td>
         <td className="text-right">{num(h.playerCount)}</td><td className="text-right">{num(h.picks)}</td>
@@ -252,9 +258,8 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
         {[h.exclusiveMatches, h.exclusiveWins, h.exclusiveDraws, h.exclusiveMatches - h.exclusiveWins - h.exclusiveDraws].map((n, i) =>
           <td key={i} className="text-right tabular-nums">{num(n)}</td>)}
         <td className="text-right font-bold">{pct(rate(h))}<div className={'whitespace-normal text-xs font-normal ' + (qualifies(h) ? 'text-ink-muted' : 'text-gold-500')}>{missingForComparison(h) || sampleLabel(h.exclusiveMatches)}</div></td>
-      </tr>)}</tbody>
-    </table></div>}
-    <Pager page={page} pages={pages} go={value => update('page', String(value))} />
+      </tr>}
+      </StatisticsTable>}
   </Card>;
 }
 
@@ -267,6 +272,10 @@ function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Ret
     if (equipped) next.set('usage', 'equipped');
     return '?' + next;
   };
+  const factions = data.factions.map(f => ({ ...f, key: f.factionCode, href: history('faction', f.factionCode), label: matchLabel('faction', f.factionCode) }));
+  const skills = data.skills.map(s => ({ ...s,
+    activated: data.teamTrend?.reduce((sum, day) => sum + (day.activated[s.skillId]?.uses ?? 0), 0) ?? null
+  }));
   function skillLink(id: string, equipped = false) {
     const to = history('skill', id, equipped);
     return { to, state: { previousHistory: { name: 'Phe và kỹ năng', steps: 1, visit: to } } };
@@ -277,24 +286,30 @@ function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Ret
       <TeamComparison data={data} days={data.teamTrend} period={period} range={data.range} />
     </Card>}
     <Card title="Kết quả theo phe" description="Mỗi đội hình được tính một lần cho từng phe có mặt. Hai bên có thể cùng dùng một phe.">
-      <OutcomeBars group="Phe" view="chart" rows={data.factions.map(f => ({ ...f, key: f.factionCode, href: history('faction', f.factionCode), label: matchLabel('faction', f.factionCode) }))} />
+      <OutcomeBars group="Phe" view="chart" rows={factions} />
+      <div className="mt-5"><OutcomeBars group="Phe" view="table" rows={factions} /></div>
     </Card>
     <Card title="Kỹ năng đội hình" description="Một đội hình có thể kích hoạt cùng kỹ năng nhiều lần. Bấm tên để xem trận đã kích hoạt, hoặc bấm số đội hình trang bị để xem cả trận chưa kích hoạt.">
-      {!data.skills.length ? <p>Chưa ghi nhận kỹ năng.</p> : <div className="table-scroll"><table className="data-table">
-        <thead><tr><th>Kỹ năng</th><th className="text-right">Đội hình trang bị</th><th className="text-right">Đội hình đã kích hoạt</th><th className="text-right">Tổng lần kích hoạt</th></tr></thead>
-        <tbody>{data.skills.map(s => <tr key={s.skillId}>
+      {!data.skills.length ? <p>Chưa ghi nhận kỹ năng.</p> : <StatisticsTable
+        scope="skills" title="Kỹ năng" rows={skills} search={s => s.skillName + ' ' + s.skillCode}
+        minimum={['Số lần kích hoạt tối thiểu', s => s.uses]}
+        columns={[
+          ['Kỹ năng', s => s.skillName], ['Đội hình trang bị', s => s.matches],
+          ['Đội hình đã kích hoạt', s => s.activated], ['Tổng lần kích hoạt', s => s.uses]
+        ]}>
+        {s => <tr key={s.skillId}>
             <td><Link {...skillLink(s.skillId)} className="inline-flex items-center gap-2 font-bold text-gold-500 hover:underline">
               {s.skillName}<ArrowRight size={15} aria-hidden />
             </Link></td>
             <td className="text-right"><Link {...skillLink(s.skillId, true)} aria-label={'Trận trang bị ' + s.skillName}
               className="block py-2 text-[#326484] hover:underline"><Magnitude value={s.matches} max={maximum} color="blue" label={num(s.matches)} /></Link></td>
             <td className="text-right"><Link {...skillLink(s.skillId)} className="font-semibold text-gold-500 hover:underline">
-              {num(data.teamTrend?.reduce((sum, day) => sum + (day.activated[s.skillId]?.uses ?? 0), 0))}
+              {num(s.activated)}
             </Link></td>
             <td className="text-right"><Link {...skillLink(s.skillId)} aria-label={'Trận kích hoạt ' + s.skillName}
               className="block py-2 text-gold-500 hover:underline"><Magnitude value={s.uses} max={maximum} color="gold" label={num(s.uses)} /></Link></td>
-          </tr>)}</tbody>
-      </table></div>}
+          </tr>}
+      </StatisticsTable>}
     </Card>
   </>;
 }

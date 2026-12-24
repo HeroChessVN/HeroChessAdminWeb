@@ -1,7 +1,9 @@
+import { OutcomeBars } from './OutcomeBars';
+import { searchText as normalize } from '../../lib/statisticsTable';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, Search } from 'lucide-react';
-import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
+import { playerBatch, playerBatchSize, type AnalyticsPeriod } from '../../lib/analyticsPeriod';
 import { formatNumber } from '../../lib/format';
 import { StatisticsCard } from './StatisticsUI';
 import type { MatchTrendDay } from './TrendPlot';
@@ -10,17 +12,26 @@ import type { AdminBalanceAnalyticsDto, AdminTeamTrendDay, AdminHeroTrendDay, Ad
 import { buckets, TrendPlot, useTrendUnit } from './TrendPlot';
 
 const colors = ['#27688c', '#b23e30', '#10715c', '#7952a0', '#92620a', '#a0306e', '#22576a'];
-const normalize = (name: string) => name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
 
 type TimeRange = { period: AnalyticsPeriod; range: { from?: string; to?: string } };
 type TrendKind = 'players' | 'heroes' | 'factions' | 'equipped' | 'activated';
 type Choice = { id: string; name: string; uid?: string };
 export type ComparisonPlayer = { id: string; name: string; uid: string; matches: number; days: MatchTrendDay[] };
 
-export function PlayerComparison({ players, period, range }: TimeRange & { players: ComparisonPlayer[] }) {
+export function PlayerComparison({ players: rows, period, range }: TimeRange & { players: ComparisonPlayer[] }) {
   const [params, setParams] = useSearchParams();
+  const { player, offset } = playerBatch(params);
+  const batch = offset / playerBatchSize + 1;
+  const more = rows.length > playerBatchSize;
+  const players = useMemo(() => rows.slice(0, playerBatchSize), [rows]);
   function filter(key: string, value: string) {
     const next = new URLSearchParams(params);
+    next.delete('table.players.page');
+    if (key !== 'playerBatch') next.delete('playerBatch');
+    if (key === 'playerBatch' || key === 'playerSearch') {
+      next.delete('comparePlayers');
+      next.delete('table.players.q');
+    }
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next);
@@ -53,8 +64,37 @@ export function PlayerComparison({ players, period, range }: TimeRange & { playe
         </select>
       </label>
     </div>
+    <form className="mb-4 flex flex-wrap items-end gap-2" onSubmit={event => {
+      event.preventDefault();
+      filter('playerSearch', String(new FormData(event.currentTarget).get('keyword') ?? '').trim());
+    }}>
+      <label className="grid grow gap-1 text-sm font-semibold">Tìm trong tất cả người chơi
+        <input className="input font-normal" type="search" name="keyword" maxLength={100} defaultValue={player}
+          placeholder="Nhập tên hoặc UID, cách nhau bằng dấu phẩy" />
+      </label>
+      <button className="rounded-lg bg-gold-500 px-4 py-2 text-sm font-semibold text-white" type="submit">Tìm</button>
+      {player && <button type="button" className="px-3 py-2 text-sm" onClick={() => filter('playerSearch', '')}>Xóa tìm kiếm</button>}
+    </form>
+    {(more || offset > 0) && <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+      <span className="grow text-ink-muted">{players.length ? 'Người chơi ' + formatNumber(offset + 1) + '–' + formatNumber(offset + players.length) + ' theo số trận. Biểu đồ và bảng chỉ tính nhóm này.' : 'Nhóm này không còn dữ liệu.'}</span>
+      <button type="button" disabled={!offset} className="font-semibold disabled:opacity-40" onClick={() => filter('playerBatch', String(batch - 1))}>Nhóm trước</button>
+      <button type="button" disabled={!more} className="font-semibold disabled:opacity-40" onClick={() => filter('playerBatch', String(batch + 1))}>Nhóm sau</button>
+    </div>}
     {players.length ? <Comparison choices={players} kind="players" playerDays={playerDays} range={bounds} period={period} /> :
       <p className="text-sm text-ink-muted">Không có người chơi phù hợp. Hãy đổi chế độ, kết quả hoặc khoảng thời gian.</p>}
+    {!!players.length && <>
+      <h3 className="mb-3 text-lg font-bold">Kết quả từng người chơi</h3>
+      <OutcomeBars group="Người chơi" view="table" rows={players.map(p => {
+        const q = new URLSearchParams(params);
+        q.set('account', p.id);
+        const wins = p.days.reduce((n, d) => n + d.wins, 0);
+        const draws = p.days.reduce((n, d) => n + (d.draws ?? 0), 0);
+        const decided = p.days.reduce((n, d) => n + d.decided, 0);
+        return { key: p.id, label: p.name, uid: p.uid, matches: p.matches, wins, draws, decided,
+          losses: decided - wins - draws, winRate: decided ? 100 * wins / decided : null,
+          href: '?' + q, historySource: 'Thống kê người chơi' };
+      })} />
+    </>}
   </StatisticsCard>;
 }
 

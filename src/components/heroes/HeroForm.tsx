@@ -93,8 +93,8 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
   // Khi chọn cơ chế mới, BE tính lại theo tham số mới nhất. Chỉ gửi giá cụ thể nếu ghi đè.
   const submittedSp = form.setupPoints === null && (!hero || traitChanged) ? null : Number(points);
 
-  const priceLocked = !!hero && !canEditPrice;
-  const priceChanged = !hero || (!priceLocked && form.coinPrice !== hero.coinPrice);
+  const priceLocked = !canEditPrice;
+  const priceChanged = !priceLocked && form.coinPrice !== hero?.coinPrice;
   const validate = (): boolean => {
     const next: Partial<Record<keyof FormState, string>> = {};
     const name = form.name.trim();
@@ -132,7 +132,7 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
           isEnabled: form.isEnabled,
           setupPoints: !traitChanged && Number(points) === hero.setupPoints ? undefined : submittedSp,
           isStarter: form.isStarter,
-          isInShop: form.isInShop,
+          isInShop: priceLocked ? undefined : form.isInShop,
           characterId: form.characterId || null,
           traitId: traitChanged ? form.traitId || null : undefined,
           assetKey: form.assetKey.trim(),
@@ -149,9 +149,9 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
           characterId: form.characterId || null,
           traitId: form.traitId || null,
           setupPoints: submittedSp,
-          coinPrice: form.coinPrice,
+          coinPrice: priceLocked ? undefined : form.coinPrice,
           isEnabled: form.isEnabled,
-          isInShop: form.isInShop,
+          isInShop: priceLocked ? undefined : form.isInShop,
           isStarter: form.isStarter,
           assetKey: form.assetKey.trim(),
           description: form.description.trim(),
@@ -224,7 +224,7 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
           {props => <input {...props} type="number" min={form.classCode === 'GENERAL' ? 0 : 1} max={maximumSp} step="1" className="input tabular-nums" value={points} onChange={e => set('setupPoints', e.target.value)} />}
         </Field>
         {hero && Number(points) !== hero.setupPoints && <p role="status" className="rounded border border-gold-600/40 p-3 text-sm text-gold-400">Điểm đội hình: {formatNumber(hero.setupPoints)} → {formatCoin(points)}. Người chơi có thể cần sắp xếp lại đội hình.</p>}
-        <Field label="Giá bán (xu)" required error={errors.coinPrice} hint={priceLocked ? 'Cần quyền quản lý cửa hàng để sửa giá bán.' : heroPriceHint}>
+        <Field label="Giá bán (xu)" required={!priceLocked} error={errors.coinPrice} hint={priceLocked ? 'Cần quyền quản lý cửa hàng để đặt giá hoặc thay đổi trạng thái bán.' : heroPriceHint}>
           {props => <IntegerInput {...props} className="input tabular-nums" value={form.coinPrice} disabled={priceLocked} onValueChange={nextValue => set('coinPrice', nextValue)} />}
         </Field>
 
@@ -235,7 +235,7 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
             Cho phép sử dụng trong đội hình
           </label>
           <label className="flex items-center gap-2 text-sm text-ink">
-            <input type="checkbox" checked={form.isInShop} onChange={event => set('isInShop', event.target.checked)} />
+            <input type="checkbox" disabled={priceLocked} checked={form.isInShop} onChange={event => set('isInShop', event.target.checked)} />
             Hiển thị trong cửa hàng
           </label>
           <label className="flex items-center gap-2 text-sm text-ink">

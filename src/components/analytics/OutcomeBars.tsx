@@ -1,3 +1,4 @@
+import { StatisticsTable } from './StatisticsTable';
 import { sampleLabel } from '../../lib/trends';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -9,6 +10,8 @@ export interface OutcomeRow {
   href?: string;
   historySource?: string;
   label: string;
+  uid?: string;
+  decided?: number;
   wins: number;
   draws: number;
   losses: number;
@@ -23,22 +26,25 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
   view: 'chart' | 'table';
 }) {
   if (!rows.length) return <EmptyState title="Chưa có kết quả trong khoảng thời gian này" />;
+  const faction = group === 'Phe';
+  const scope = faction ? 'factions' : group === 'Người chơi' ? 'players' : 'bot';
   if (view === 'table') return (
-    <div className="table-scroll">
-      <table className="data-table">
-        <thead><tr><th>{group}</th><th className="text-right">Số trận</th>
-          {labels.map(label => <th key={label} className="text-right">{label}</th>)}
-          <th className="text-right">Tỷ lệ {labels[0].toLocaleLowerCase('vi')}</th></tr></thead>
-        <tbody>{rows.map(row => <tr key={row.key}>
-          <th scope="row">{row.href ? <Link to={row.href} className="text-gold-500 hover:underline"
-            state={{ previousHistory: { name: row.historySource ?? 'Phe và kỹ năng', steps: 1, visit: row.href } }}>{row.label}</Link> : row.label}</th>
+    <StatisticsTable rows={rows} scope={scope} title={group} search={r => r.label + ' ' + (r.uid ?? '')}
+      minimum={[faction ? 'Số đội hình tối thiểu' : 'Số trận tối thiểu', r => r.matches]}
+      columns={[
+        [group, r => r.label], [faction ? 'Số đội hình' : 'Số trận', r => r.matches],
+        [labels[0], r => r.wins], [labels[1], r => r.draws], [labels[2], r => r.losses],
+        ['Tỷ lệ ' + labels[0].toLocaleLowerCase('vi'), r => r.winRate]
+      ]}>
+        {row => <tr key={row.key}>
+          <td className="font-bold">{row.href ? <Link to={row.href} className="text-gold-500 hover:underline"
+            state={{ previousHistory: { name: row.historySource ?? 'Phe và kỹ năng', steps: 1, visit: row.href } }}>{row.label}</Link> : row.label}{row.uid && <small className="block font-normal text-ink-muted">{row.uid}</small>}</td>
           {[row.matches, row.wins, row.draws, row.losses].map((value, index) => (
             <td key={index} className="text-right tabular-nums">{formatNumber(value)}</td>
           ))}
-          <td className="text-right tabular-nums">{formatPercent(row.winRate)}<small className="block text-ink-muted">{sampleLabel(row.matches)}</small></td>
-        </tr>)}</tbody>
-      </table>
-    </div>
+          <td className="text-right tabular-nums">{formatPercent(row.winRate)}<small className="block text-ink-muted">{sampleLabel(row.decided ?? row.matches)}</small></td>
+        </tr>}
+    </StatisticsTable>
   );
 
   const colors = ['bg-[#168064]', 'bg-[#aea79c]', 'bg-[#cd5943]'];
