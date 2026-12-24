@@ -3,7 +3,7 @@ import { IntegerInput } from '../components/ui/IntegerInput';
 // Thao tác nhạy cảm đều qua hộp thoại xác nhận và bắt buộc có `reason`.
 
 import { useCallback, useState } from 'react';
-import { Ban, Search, UserCheck, Users, Wallet } from 'lucide-react';
+import { Coins, Eye, Lock, LockOpen, Search } from 'lucide-react';
 import { ApiError, api, buildQuery } from '../lib/api';
 import { useAppliedFilters, usePagedResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
@@ -145,12 +145,7 @@ export function PlayersPage() {
   return (
     <div className="space-y-5">
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Users size={18} className="text-gold-500" />
-            Danh sách người chơi
-          </span>
-        }
+        title="Danh sách người chơi"
         filters={
           <>
             <div className="relative">
@@ -169,7 +164,7 @@ export function PlayersPage() {
               value={filters.status}
               onChange={event => setFilters(current => ({ ...current, status: event.target.value as Filters['status'] }))}
             >
-              <option value="">Mọi trạng thái</option>
+              <option value="">Trạng thái</option>
               <option value="active">Đang hoạt động</option>
               <option value="disabled">Đã khóa</option>
             </select>
@@ -197,12 +192,12 @@ export function PlayersPage() {
                 <thead>
                   <tr>
                     <th>Người chơi</th>
-                    <th className="text-right">Điểm xếp hạng (Elo)</th>
-                    <th className="text-right">Số trận</th>
-                    <th className="text-right">Số dư xu</th>
-                    <th className="text-right">Tướng</th>
+                    <th>Điểm xếp hạng (Elo)</th>
+                    <th>Số trận</th>
+                    <th>Số dư xu</th>
+                    <th>Tướng</th>
                     <th>Trạng thái</th>
-                    <th className="text-right">Thao tác</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -218,32 +213,27 @@ export function PlayersPage() {
                         </button>
                         <p className="text-xs text-ink-dim">{player.email ?? '—'}</p>
                       </td>
-                      <td className="text-right tabular-nums text-ink-muted">{formatNumber(player.elo)}</td>
-                      <td className="text-right tabular-nums text-ink-muted">
+                      <td className="tabular-nums text-ink-muted">{formatNumber(player.elo)}</td>
+                      <td className="tabular-nums text-ink-muted">
                         {formatNumber(player.wins)}/{formatNumber(player.draws)}/{formatNumber(player.losses)}
                       </td>
-                      <td className="text-right tabular-nums text-ink">{formatCoin(player.coinBalance)}</td>
-                      <td className="text-right tabular-nums text-ink-muted">{formatNumber(player.ownedHeroes)}</td>
+                      <td className="tabular-nums text-ink">{formatCoin(player.coinBalance)}</td>
+                      <td className="tabular-nums text-ink-muted">{formatNumber(player.ownedHeroes)}</td>
                       <td>
                         <Badge tone={statusTone(player.status)}>{player.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'}</Badge>
                       </td>
-                      <td className="text-right">
-                        <div className="flex justify-end gap-1.5">
-                          <Button variant="ghost" onClick={() => setSelectedId(player.id)}>
-                            Chi tiết
-                          </Button>
+                      <td>
+                        <div className="-ml-2 flex gap-0.5">
+                          <Button variant="ghost" title="Chi tiết" icon={<Eye size={16} />} onClick={() => setSelectedId(player.id)} />
                           {writable && (
                             <>
-                              <Button variant="secondary" icon={<Wallet size={14} />} onClick={() => openCoins(player)}>
-                                Cộng xu
-                              </Button>
+                              <Button variant="secondary" title="Cộng xu" icon={<Coins size={16} />} onClick={() => openCoins(player)} />
                               <Button
                                 variant={player.status === 'disabled' ? 'secondary' : 'danger'}
-                                icon={player.status === 'disabled' ? <UserCheck size={14} /> : <Ban size={14} />}
+                                title={player.status === 'disabled' ? 'Mở khóa' : 'Khóa'}
+                                icon={player.status === 'disabled' ? <LockOpen size={16} /> : <Lock size={16} />}
                                 onClick={() => openBan(player)}
-                              >
-                                {player.status === 'disabled' ? 'Mở khóa' : 'Khóa'}
-                              </Button>
+                              />
                             </>
                           )}
                         </div>

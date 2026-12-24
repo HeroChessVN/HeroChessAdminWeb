@@ -3,7 +3,7 @@ import { matchLabel } from '../lib/matchLabels';
 // Mọi thao tác ghi đều gửi `reason` bắt buộc và có hộp thoại xác nhận.
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Plus, Search, Swords } from 'lucide-react';
+import { Pencil, Plus, Power, PowerOff, Search } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { loadChessClasses } from '../lib/chessClasses';
 import { useAppliedFilters, usePagedResource, useResource } from '../lib/useResource';
@@ -122,12 +122,7 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
   return (
     <div className="space-y-5">
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Swords size={18} className="text-gold-500" />
-            Danh mục tướng
-          </span>
-        }
+        title="Danh mục tướng"
         tabs={tabs}
         filters={
           <>
@@ -142,7 +137,7 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
               />
             </div>
             <select id="hero-class" aria-label="Loại quân" className="input" value={filters.classCode} onChange={event => setFilters(current => ({ ...current, classCode: event.target.value }))}>
-              <option value="">Mọi loại quân</option>
+              <option value="">Loại quân</option>
               {classCodes.map(code => (
                 <option key={code} value={code}>
                   {classLabel(code, classes.data)}
@@ -150,20 +145,20 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
               ))}
             </select>
             <select id="hero-faction" aria-label="Phe" className="input" value={filters.factionCode} onChange={event => setFilters(current => ({ ...current, factionCode: event.target.value }))}>
-              <option value="">Mọi phe</option>
+              <option value="">Phe</option>
               {(factions.data ?? []).map(faction => (
                 <option key={faction.id} value={faction.code}>
-                  {faction.name} ({faction.code})
+                  {faction.name}
                 </option>
               ))}
             </select>
             <select id="hero-enabled" aria-label="Trạng thái" className="input" value={filters.enabled} onChange={event => setFilters(current => ({ ...current, enabled: event.target.value as Filters['enabled'] }))}>
-              <option value="">Mọi trạng thái</option>
+              <option value="">Trạng thái</option>
               <option value="true">Đã bật</option>
               <option value="false">Đã tắt</option>
             </select>
             <select id="hero-listing" aria-label="Cửa hàng" className="input" value={filters.inShop} onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}>
-              <option value="">Cửa hàng: tất cả</option>
+              <option value="">Cửa hàng</option>
               <option value="true">Hiện cửa hàng</option>
               <option value="false">Ẩn cửa hàng</option>
             </select>
@@ -202,11 +197,11 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
                     <th>Tướng</th>
                     <th>Loại quân</th>
                     <th>Phe</th>
-                    <th className="text-right">Điểm đội hình</th>
-                    <th className="text-right">Giá (xu)</th>
+                    <th>Điểm đội hình</th>
+                    <th>Giá (xu)</th>
                     <th>Trạng thái sử dụng</th>
                     <th>Cửa hàng</th>
-                    <th className="text-right">Thao tác</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -216,12 +211,11 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
                         <button type="button" onClick={() => setSelectedId(hero.id)} aria-label={`Xem chi tiết ${hero.name}`} className="text-left font-semibold text-ink hover:text-gold-400 hover:underline">
                           {hero.name}
                         </button>
-                        <p className="font-mono text-xs text-ink-dim">{hero.code}</p>
                       </td>
                       <td className="text-ink-muted">{classLabel(hero.classCode, classes.data)}</td>
                       <td className="text-ink-muted">{hero.factionCodes.length > 0 ? hero.factionCodes.map(code => matchLabel('faction', code)).join(', ') : '—'}</td>
-                      <td className="text-right tabular-nums text-ink-muted">{formatNumber(hero.setupPoints)}</td>
-                      <td className="text-right tabular-nums text-ink">{formatCoin(hero.coinPrice)}</td>
+                      <td className="tabular-nums text-ink-muted">{formatNumber(hero.setupPoints)}</td>
+                      <td className="tabular-nums text-ink">{formatCoin(hero.coinPrice)}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
                           <Badge tone={hero.isEnabled ? 'ok' : 'danger'}>{hero.isEnabled ? 'Đã bật' : 'Đã tắt'}</Badge>
@@ -232,17 +226,13 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
                       <td>
                         <Badge tone={hero.isInShop ? 'gold' : 'neutral'}>{hero.isInShop ? 'Đang hiện' : 'Đang ẩn'}</Badge>
                       </td>
-                      <td className="text-right">
-                        <div className="flex justify-end gap-1.5 whitespace-nowrap">
+                      <td>
+                        <div className="-ml-2 flex gap-0.5">
                           {writable && (
-                            <Button variant="secondary" onClick={() => setEditing(hero)}>
-                              Chỉnh sửa
-                            </Button>
+                            <Button variant="secondary" title="Chỉnh sửa" icon={<Pencil size={16} />} onClick={() => setEditing(hero)} />
                           )}
                           {writable && (
-                            <Button variant={hero.isEnabled ? 'danger' : 'secondary'} onClick={() => setToggling(hero)}>
-                              {hero.isEnabled ? 'Tắt' : 'Bật'}
-                            </Button>
+                            <Button variant={hero.isEnabled ? 'danger' : 'secondary'} title={hero.isEnabled ? 'Tắt' : 'Bật'} icon={hero.isEnabled ? <PowerOff size={16} /> : <Power size={16} />} onClick={() => setToggling(hero)} />
                           )}
                         </div>
                       </td>

@@ -7,7 +7,7 @@ import { loadChessClasses } from '../lib/chessClasses';
 import { matchLabel } from '../lib/matchLabels';
 import { useAuth } from '../auth/AuthContext';
 import { hasPermission, PERMISSION_HERO } from '../lib/permissions';
-import { BarChart3, Bot, TrendingUp } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
@@ -80,12 +80,7 @@ export function AnalyticsPage() {
       ) : balance.data ? (
         <>
           <Card
-            title={
-              <span className="flex items-center gap-2">
-                <TrendingUp size={17} className="text-gold-500" />
-                Tổng quan · {matchLabel('mode', mode)}
-              </span>
-            }
+            title={`Tổng quan · ${matchLabel('mode', mode)}`}
             description={`${formatNumber(balance.data.matchCount)} trận · ${formatNumber(balance.data.playerMatchCount)} lượt thi đấu của người chơi.`}
           >
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -125,7 +120,7 @@ export function AnalyticsPage() {
                     <tr>
                       <th>Kỹ năng</th>
                       <th>Mã</th>
-                      <th className="text-right">Số lượt dùng</th>
+                      <th>Số lượt dùng</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -133,7 +128,7 @@ export function AnalyticsPage() {
                       <tr key={skill.skillId}>
                         <td className="text-ink">{skill.skillName}</td>
                         <td className="font-mono text-xs text-ink-dim">{skill.skillCode}</td>
-                        <td className="text-right tabular-nums text-ink">{formatNumber(skill.uses)}</td>
+                        <td className="tabular-nums text-ink">{formatNumber(skill.uses)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -145,12 +140,7 @@ export function AnalyticsPage() {
       ) : null}
 
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Bot size={17} className="text-gold-500" />
-            Kết quả đấu với máy
-          </span>
-        }
+        title="Kết quả đấu với máy"
         description="Kết quả từ góc nhìn của máy."
       >
         {bot.error ? (

@@ -295,8 +295,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                     <tr>
                       <th>Thời điểm</th>
                       <th>Loại</th>
-                      <th className="text-right">Thay đổi</th>
-                      <th className="text-right">Số dư sau giao dịch</th>
+                      <th>Thay đổi</th>
+                      <th>Số dư sau giao dịch</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -304,11 +304,11 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                       <tr key={row.id}>
                         <td className="whitespace-nowrap text-ink-muted">{formatDateTime(row.createdAt)}</td>
                         <td className="text-ink-muted">{matchLabel('wallet', row.kind)}</td>
-                        <td className={`text-right tabular-nums ${row.amount >= 0 ? 'text-ok' : 'text-danger'}`}>
+                        <td className={`tabular-nums ${row.amount >= 0 ? 'text-ok' : 'text-danger'}`}>
                           {row.amount >= 0 ? '+' : ''}
                           {formatCoin(row.amount)}
                         </td>
-                        <td className="text-right tabular-nums text-ink">{formatCoin(row.balanceAfter)}</td>
+                        <td className="tabular-nums text-ink">{formatCoin(row.balanceAfter)}</td>
                       </tr>
                     ))}
                   </tbody>

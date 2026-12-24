@@ -104,12 +104,7 @@ export function AdminAccountsPage() {
   return (
     <div className="space-y-5">
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <ShieldCheck size={18} className="text-gold-500" />
-            Tài khoản quản trị
-          </span>
-        }
+        title="Tài khoản quản trị"
         actions={
           writable && (
             <Button variant="primary" icon={<UserPlus size={16} />} onClick={() => setCreating(true)}>
@@ -133,7 +128,7 @@ export function AdminAccountsPage() {
                   <th>Email</th>
                   <th>Quyền</th>
                   <th>Trạng thái</th>
-                  <th className="text-right">Thao tác</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -160,17 +155,17 @@ export function AdminAccountsPage() {
                     <td>
                       <Badge tone={statusTone(account.status)}>{account.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'}</Badge>
                     </td>
-                    <td className="text-right">
+                    <td>
                       {writable && (
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <Button variant="secondary" icon={<Pencil size={14} />} onClick={() => setModifying(account)}>Sửa</Button>
-                          <Button variant="secondary" icon={<ShieldCheck size={14} />} onClick={() => openPermissions(account)}>Phân quyền</Button>
-                          <Button variant="secondary" icon={<KeyRound size={14} />} onClick={() => {
+                        <div className="-ml-2 flex gap-0.5">
+                          <Button variant="secondary" title="Sửa" icon={<Pencil size={16} />} onClick={() => setModifying(account)} />
+                          <Button variant="secondary" title="Phân quyền" icon={<ShieldCheck size={16} />} onClick={() => openPermissions(account)} />
+                          <Button variant="secondary" title="Đổi mật khẩu" icon={<KeyRound size={16} />} onClick={() => {
                             setReason(''); setNewPassword(''); setConfirmPassword(''); setPasswordTarget(account);
-                          }}>Đổi mật khẩu</Button>
-                          <Button variant="danger" icon={<Trash2 size={14} />} disabled={account.id === user?.userId}
+                          }} />
+                          <Button variant="danger" icon={<Trash2 size={16} />} disabled={account.id === user?.userId}
                             title={account.id === user?.userId ? 'Bạn không thể xóa tài khoản mình đang dùng' : 'Xóa tài khoản'}
-                            onClick={() => { setReason(''); setDeleteTarget(account); }}>Xóa</Button>
+                            onClick={() => { setReason(''); setDeleteTarget(account); }} />
                         </div>
                       )}
                     </td>

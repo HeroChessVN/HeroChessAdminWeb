@@ -25,7 +25,7 @@ interface BadgeProps {
 export function Badge({ tone = 'neutral', children, className = '' }: BadgeProps) {
   const Icon = tone === 'ok' || tone === 'warn' || tone === 'danger' ? statusIcons[tone] : null;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[tone]} ${className}`}>
       {Icon && <Icon size={12} aria-hidden />}
       {children}
     </span>

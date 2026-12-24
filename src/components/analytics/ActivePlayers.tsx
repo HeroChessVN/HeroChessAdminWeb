@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Search, Users, Gamepad2, BadgeCheck, Clock } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Clock, Eye, Gamepad2, Search, Users } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { api, buildQuery } from '../../lib/api';
 import { formatDateTime, formatNumber, formatPercent, formatDecimal, initials } from '../../lib/format';
@@ -165,18 +165,18 @@ function Roster({ day, indicator }: { day: Day; indicator: RosterKind }) {
         <Button onClick={() => setPage(1)}>Về trang đầu</Button> : !rows.length ?
         <p className="py-6 text-center text-sm text-ink-muted">{search ? 'Không tìm thấy người chơi phù hợp.' : 'Không có người chơi thuộc nhóm này trong ngày đã chọn.'}</p> : <>
         <div className="table-scroll"><table className="data-table">
-          <thead><tr><th>Người chơi</th><th className="text-right">Lượt đăng nhập</th><th className="text-right">Trận hoàn tất</th>
-            {indicator === 'duration' && <th className="text-right">Số phiên</th>}<th className="text-right">Thời lượng</th><th className="text-right">Hoạt động gần nhất</th></tr></thead>
+          <thead><tr><th>Người chơi</th><th>Lượt đăng nhập</th><th>Trận hoàn tất</th>
+            {indicator === 'duration' && <th>Số phiên</th>}<th>Thời lượng</th><th>Hoạt động gần nhất</th></tr></thead>
           <tbody>{rows.map(row => <tr key={row.playerId} className="group relative focus-within:bg-surface-2">
             <td><button onClick={() => setProfile(row.playerId)} className="flex items-center gap-3 text-left after:absolute after:inset-0 group-hover:text-gold-500">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 font-bold text-gold-500">{initials(row.displayName)}</span>
               <span className="min-w-28 break-words font-semibold">{row.displayName}
                 <span className="block font-mono text-xs font-normal text-ink-muted">Mã · {row.uid}</span></span>
             </button></td>
-            <td className="text-right">{formatNumber(row.logins)}</td><td className="text-right">{formatNumber(row.matches)}</td>
-            {indicator === 'duration' && <td className="text-right">{formatNumber(row.sessions)}</td>}
-            <td className="whitespace-nowrap text-right">{duration(row.seconds)}</td>
-            <td><span className="flex items-center justify-end gap-3">{formatDateTime(row.lastActivity).split(' ')[0]}<ArrowRight size={16} className="text-gold-500" /></span></td>
+            <td>{formatNumber(row.logins)}</td><td>{formatNumber(row.matches)}</td>
+            {indicator === 'duration' && <td>{formatNumber(row.sessions)}</td>}
+            <td className="whitespace-nowrap">{duration(row.seconds)}</td>
+            <td><span className="flex items-center gap-3">{formatDateTime(row.lastActivity).split(' ')[0]}<ArrowRight size={16} className="text-gold-500" /></span></td>
           </tr>)}</tbody>
         </table></div>
         <p className="my-3 text-xs text-ink-muted">Thời lượng là tổng thời gian chơi của những lần kết nối kết thúc trong ngày. Dấu gạch ngang nghĩa là chưa ghi nhận phiên.</p>
@@ -206,8 +206,8 @@ function CompletedGames({ day }: { day: Day }) {
           <tbody>{rows.map(row => <tr key={row.id} className="relative focus-within:bg-surface-2">
             <td>{formatDateTime(row.endedAt).split(' ')[0]}</td><td>{matchLabel('mode', row.mode)}</td>
             <td>{row.red ?? '—'}</td><td>{row.black ?? '—'}</td><td>{matchLabel('result', row.result)}</td>
-            <td><button className="flex items-center gap-2 whitespace-nowrap font-semibold text-gold-500 after:absolute after:inset-0"
-              onClick={() => setMatchId(row.id)}>Chi tiết <ArrowRight size={15} /></button></td>
+            <td><button title="Chi tiết" aria-label="Chi tiết" className="text-gold-500 after:absolute after:inset-0"
+              onClick={() => setMatchId(row.id)}><Eye size={16} aria-hidden /></button></td>
           </tr>)}</tbody>
         </table></div>
         <Pager page={page} pages={Math.ceil(total / 10)} go={setPage} />

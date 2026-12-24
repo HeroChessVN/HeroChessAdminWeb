@@ -2,13 +2,12 @@
 // snapshot bộ luật và nhật ký hành động dạng JSON.
 // Admin xem nhật ký hành động và các trận liên quan khi có dấu hiệu dàn xếp.
 
+import { Eye } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { buckets, TrendPlot, useTrendUnit } from '../components/analytics/TrendPlot';
 import { dateSpan } from '../lib/trends';
 import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
-import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
 import { useCallback, useMemo, useState } from 'react';
-import { Swords } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminMatchPageDto } from '../lib/types';
@@ -75,21 +74,23 @@ export function MatchesPage() {
   return (
     <div className="space-y-5">
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Swords size={18} className="text-gold-500" />
-            Danh sách trận đấu
-          </span>
-        }
+        title="Danh sách trận đấu"
         filters={
           <>
+            <select id="match-period" aria-label="Thời gian" className="input" value={period === 'all' ? '' : period}
+              onChange={event => setPeriod((event.target.value || 'all') as AnalyticsPeriod)}>
+              <option value="">Thời gian</option>
+              <option value="7">7 ngày</option>
+              <option value="30">30 ngày</option>
+              <option value="90">90 ngày</option>
+            </select>
             <select
               id="match-mode" aria-label="Chế độ"
               className="input"
               value={filters.mode}
               onChange={event => setFilters(current => ({ ...current, mode: event.target.value as Filters['mode'] }))}
             >
-              <option value="">Mọi chế độ</option>
+              <option value="">Chế độ</option>
               <option value="ranked">{matchLabel('mode', 'ranked')}</option>
               <option value="bot">{matchLabel('mode', 'bot')}</option>
               <option value="custom">{matchLabel('mode', 'custom')}</option>
@@ -100,7 +101,7 @@ export function MatchesPage() {
               value={filters.status}
               onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
             >
-              <option value="">Mọi trạng thái</option>
+              <option value="">Trạng thái</option>
               <option value="active">{matchLabel('status', 'active')}</option>
               <option value="completed">{matchLabel('status', 'completed')}</option>
               <option value="selecting">{matchLabel('status', 'selecting')}</option>
@@ -108,18 +109,17 @@ export function MatchesPage() {
             </select>
           </>
         }
+        actions={
+          <Button title="Chỉ hiện trận xếp hạng cần kiểm tra" aria-pressed={filters.flaggedOnly}
+            className={filters.flaggedOnly ? 'border-gold-500 bg-gold-500/15 text-gold-500' : ''}
+            onClick={() => setFilters(current => ({ ...current, flaggedOnly: !current.flaggedOnly }))}>
+            Cần kiểm tra
+          </Button>
+        }
       >
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <AnalyticsPeriodSelect value={period} onChange={setPeriod} />
-          {since && until && range.from === since && <Button variant="ghost" onClick={() => setPeriod(period)}>
-            {dateSpan(since, until)} · Xem cả kỳ
-          </Button>}
-          <label className="flex items-center gap-2 text-sm sm:ml-auto">
-            <input type="checkbox" checked={filters.flaggedOnly}
-              onChange={event => setFilters(current => ({ ...current, flaggedOnly: event.target.checked }))} />
-            Chỉ hiện trận xếp hạng cần kiểm tra
-          </label>
-        </div>
+        {since && until && range.from === since && <Button variant="ghost" className="mb-4" onClick={() => setPeriod(period)}>
+          {dateSpan(since, until)} · Xem cả kỳ
+        </Button>}
         {matches.error ? (
           <ErrorState error={matches.error} onRetry={matches.reload} />
         ) : matches.loading ? (
@@ -140,8 +140,8 @@ export function MatchesPage() {
                     <th>Chế độ</th>
                     <th>Hai bên thi đấu</th>
                     <th>Trạng thái</th>
-                    <th className="text-right">Hành động</th>
-                    <th className="text-right">Thao tác</th>
+                    <th>Hành động</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -183,11 +183,9 @@ export function MatchesPage() {
                         )}
                         {match.result && <p className="mt-0.5 text-xs text-ink-dim">{matchLabel('result', match.result)}</p>}
                       </td>
-                      <td className="text-right tabular-nums text-ink-muted">{formatNumber(match.actionCount)}</td>
-                      <td className="text-right">
-                        <Button variant="ghost" onClick={() => setSelectedId(match.id)}>
-                          Chi tiết
-                        </Button>
+                      <td className="tabular-nums text-ink-muted">{formatNumber(match.actionCount)}</td>
+                      <td>
+                        <Button variant="ghost" className="-ml-2" title="Chi tiết" icon={<Eye size={16} />} onClick={() => setSelectedId(match.id)} />
                       </td>
                     </tr>
                   ))}

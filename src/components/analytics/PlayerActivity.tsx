@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Users } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { classLabel } from '../../lib/classLabel';
 import { formatCoin, formatDateTime, formatNumber } from '../../lib/format';
@@ -71,10 +70,10 @@ function ActivityChart({ points, period, metric }: { points: Point[]; period: Pe
         <div className="table-scroll mt-3">
           <table className="data-table">
             <thead><tr><th>{period === 'day' ? 'Giờ' : period === 'year' ? 'Tháng' : 'Ngày'}</th>
-              {metrics.map(key => <th key={key} className="text-right">{metricLabels[key]}</th>)}</tr></thead>
+              {metrics.map(key => <th key={key}>{metricLabels[key]}</th>)}</tr></thead>
             <tbody>{points.map(point => <tr key={point.date}>
               <th scope="row">{bucketLabel(point, period)}</th>
-              {metrics.map(key => <td key={key} className="text-right tabular-nums">{displayValue(point[key], key)}</td>)}
+              {metrics.map(key => <td key={key} className="tabular-nums">{displayValue(point[key], key)}</td>)}
             </tr>)}</tbody>
           </table>
         </div>
@@ -99,7 +98,7 @@ export function PlayerActivity() {
     coinSpent: sum.coinSpent + BigInt(point.coinSpent)
   }), { logins: null as number | null, newPlayers: 0, matches: 0, coinSpent: 0n });
 
-  return <Card title={<span className="flex items-center gap-2"><Users size={18} className="text-gold-500" /> Hoạt động người chơi</span>}>
+  return <Card title="Hoạt động người chơi">
     <div className="mb-4 flex flex-wrap items-end gap-3">
       <label><span className="field-label">Xem theo</span>
         <select className="input" value={period} onChange={event => setSelection(current => ({ ...current, period: event.target.value as Period }))}>
@@ -147,10 +146,10 @@ export function PlayerActivity() {
             <p className="text-xs text-ink-muted">Theo lượt xuất hiện trong đội hình của người chơi, tính trên trận đã hoàn tất và loại trừ quân Tốt.</p>
             {data.favoriteHeroes.length === 0 ? <EmptyState title="Chưa ghi nhận lượt chọn quân trong kỳ này" />
               : <div className="table-scroll"><table className="data-table">
-                <thead><tr><th>Tướng</th><th>Loại quân</th><th className="text-right">Lượt chọn</th></tr></thead>
+                <thead><tr><th>Tướng</th><th>Loại quân</th><th>Lượt chọn</th></tr></thead>
                 <tbody>{data.favoriteHeroes.map(hero => <tr key={hero.heroId}>
                   <th scope="row">{hero.heroName}</th><td>{classLabel(hero.classCode)}</td>
-                  <td className="text-right tabular-nums">{formatNumber(hero.picks)}</td>
+                  <td className="tabular-nums">{formatNumber(hero.picks)}</td>
                 </tr>)}</tbody>
               </table></div>}
           </section>

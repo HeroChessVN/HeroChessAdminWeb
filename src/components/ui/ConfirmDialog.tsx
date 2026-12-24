@@ -34,7 +34,8 @@ export function ConfirmDialog({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel();
+      // Esc khi dropdown đang mở (focus ở option) chỉ đóng dropdown.
+      if (event.key === 'Escape' && !(event.target instanceof HTMLOptionElement)) onCancel();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

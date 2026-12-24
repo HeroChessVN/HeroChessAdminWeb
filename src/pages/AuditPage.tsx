@@ -2,7 +2,7 @@
 // định danh đối tượng / người thực hiện / khoảng thời gian.
 
 import { useCallback, useState } from 'react';
-import { Filter, ScrollText, Search } from 'lucide-react';
+import { Eye, Filter, Search } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminAuditDto, AdminAuditPageDto } from '../lib/types';
@@ -66,12 +66,7 @@ export function AuditPage() {
   return (
     <div className="space-y-5">
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <ScrollText size={18} className="text-gold-500" />
-            Nhật ký thao tác quản trị
-          </span>
-        }
+        title="Nhật ký thao tác quản trị"
       >
         <form
           className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
@@ -211,7 +206,7 @@ export function AuditPage() {
                     <th scope="col">Thao tác</th>
                     <th scope="col">Mục đã thay đổi</th>
                     <th scope="col">Nội dung thay đổi</th>
-                    <th scope="col" className="text-right">Chi tiết</th>
+                    <th scope="col">Chi tiết</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -243,10 +238,8 @@ export function AuditPage() {
                             <p className="text-xs text-ink-muted">+{formatNumber(details.changes.length - preview.length)} mục</p>
                           )}
                         </td>
-                        <td className="text-right">
-                          <Button variant="ghost" className="whitespace-nowrap" onClick={() => setSelected(row)}>
-                            Xem chi tiết
-                          </Button>
+                        <td>
+                          <Button variant="ghost" className="-ml-2" title="Xem chi tiết" icon={<Eye size={16} />} onClick={() => setSelected(row)} />
                         </td>
                       </tr>
                     );

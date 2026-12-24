@@ -18,7 +18,8 @@ export function Drawer({ open, title, subtitle, onClose, children, footer, width
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      // Esc khi dropdown đang mở (focus ở option) chỉ đóng dropdown.
+      if (event.key === 'Escape' && !(event.target instanceof HTMLOptionElement)) onClose();
     };
     window.addEventListener('keydown', onKey);
     // Khoá cuộn nền khi drawer mở để tránh cuộn trang phía sau.

@@ -75,14 +75,14 @@ export function HeroRanking({ heroes, catalog, classes, view, onShowTable, group
         <div className="table-scroll">
           <table className="data-table">
             <thead><tr><th>Tướng</th><th>Loại quân</th><th>Phe</th>
-              {['Lượt chọn', 'Số trận', 'Thắng', 'Hòa', 'Thua', 'Tỷ lệ chọn', 'Tỷ lệ thắng'].map(label => <th key={label} className="text-right">{label}</th>)}
+              {['Lượt chọn', 'Số trận', 'Thắng', 'Hòa', 'Thua', 'Tỷ lệ chọn', 'Tỷ lệ thắng'].map(label => <th key={label}>{label}</th>)}
             </tr></thead>
             <tbody>{ranked.map(row => <tr key={row.heroId}>
               <td><button type="button" className="min-w-24 text-left font-semibold hover:underline" onClick={() => setSelectedId(row.heroId)}>{row.heroName}</button></td>
               <td>{className(row.classCode)}</td><td>{matchLabel('faction', row.factionCode)}</td>
-              {[row.picks, row.matches, row.wins, row.draws, row.losses].map((value, index) => <td key={index} className="text-right tabular-nums">{formatNumber(value)}</td>)}
-              <td className="text-right tabular-nums">{formatPercent(row.pickRate)}</td>
-              <td className="text-right tabular-nums">{formatPercent(row.winRate)}</td>
+              {[row.picks, row.matches, row.wins, row.draws, row.losses].map((value, index) => <td key={index} className="tabular-nums">{formatNumber(value)}</td>)}
+              <td className="tabular-nums">{formatPercent(row.pickRate)}</td>
+              <td className="tabular-nums">{formatPercent(row.winRate)}</td>
             </tr>)}</tbody>
           </table>
         </div>

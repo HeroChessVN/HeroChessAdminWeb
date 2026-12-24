@@ -125,7 +125,7 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
                       <option value="">— Bỏ phe —</option>
                       {factions.map(faction => (
                         <option key={faction.id} value={faction.id}>
-                          {faction.name} ({faction.code}) · {formatNumber(faction.heroCount)} tướng
+                          {faction.name} · {formatNumber(faction.heroCount)} tướng
                         </option>
                       ))}
                     </select>
