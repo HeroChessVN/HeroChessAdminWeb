@@ -1,7 +1,7 @@
 import { formatNumber } from '../lib/format';
 import { loadHeroCatalog } from '../lib/adminHeroCatalog';
 import { useState } from 'react';
-import { BookOpen, Clock3, Pencil, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { BookOpen, Clock3, Pencil, Search, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
 import type { AdminHeroDto, AdminSkillDto } from '../lib/types';
 import { matchLabel } from '../lib/matchLabels';
@@ -116,43 +116,38 @@ export function SkillsPage() {
     finally { setSaving(false); }
   }
   return <div className="space-y-5">
-    <Card title="Thông số kỹ năng" description="Mỗi khi một bên đi xong, hệ thống tính một lượt chung. Ví dụ, Đỏ và Đen mỗi bên đi xong một lượt thì tính là hai lượt chung. Hồi chiêu và thời gian hiệu lực chưa giảm ở lượt kích hoạt."
-      actions={<Button variant="secondary" onClick={reload}>Làm mới</Button>}>
-      <p className="mb-4 rounded-lg border border-gold-600/40 bg-gold-700/10 p-3 text-sm">Trận đã chốt đội hình vẫn dùng thông số cũ. Để áp dụng thay đổi cho trận mới, hãy sao chép danh mục vào bản nháp ở trang Phiên bản luật rồi phát hành.</p>
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Loại kỹ năng">
-        {(['team', 'hero'] as const).map(kind => <button key={kind} role="tab" aria-selected={tab === kind} className={`rounded-lg border border-border px-4 py-2 text-sm ${tab === kind ? 'bg-gold-500/15 text-gold-400' : 'text-ink-muted'}`} onClick={() => { setTab(kind); setFaction(''); }}>{kind === 'team' ? 'Kỹ năng đội và phe' : 'Nội tại tướng'}</button>)}
-      </div>
-      <div className="mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3"><input aria-label="Tìm kỹ năng" className="input" placeholder="Tìm tên kỹ năng hoặc tướng…" value={search} onChange={e => setSearch(e.target.value)} />
-        {tab === 'team' && <select aria-label="Lọc phe" className="input" value={faction} onChange={e => setFaction(e.target.value)}><option value="">Tất cả</option><option value="command">Kỹ năng dùng chung</option>{factions.map(f => <option key={f} value={f}>{matchLabel('faction', f)}</option>)}</select>}
-        {tab === 'hero' && <>
-          <div>
-            <label className="field-label" htmlFor="trait-filter">Trạng thái nội tại</label>
-            <select id="trait-filter" className="input" value={traitFilter} onChange={event => setTraitFilter(event.target.value as TraitFilter)}>
-              <option value="">Tất cả tướng</option>
-              <option value="assigned">Có nội tại</option>
-              <option value="unassigned">Chưa có nội tại</option>
-            </select>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="trait-order">Sắp xếp</label>
-            <select id="trait-order" className="input" value={traitOrder} onChange={event => setTraitOrder(event.target.value as TraitOrder)}>
-              <option value="name">Tên tướng (A–Z)</option>
-              <option value="trait">Tên nội tại (A–Z)</option>
-              <option value="sp-asc">Điểm đội hình (thấp đến cao)</option>
-              <option value="sp-desc">Điểm đội hình (cao đến thấp)</option>
-              <option value="assigned">Có nội tại trước</option>
-              <option value="unassigned">Chưa có nội tại trước</option>
-            </select>
-          </div>
-        </>}
-        {tab === 'team' && <div>
-          <label className="field-label" htmlFor="team-order">Sắp xếp</label>
-          <select id="team-order" className="input" value={teamOrder} onChange={event => setTeamOrder(event.target.value as 'asc' | 'desc')}>
+    <Card title="Thông số kỹ năng"
+      tabs={<div className="page-tabs" role="tablist" aria-label="Loại kỹ năng">
+        {([['team', 'Kỹ năng đội và phe'], ['hero', 'Nội tại tướng']] as const).map(([kind, label]) =>
+          <button key={kind} type="button" role="tab" className="page-tab" aria-selected={tab === kind} onClick={() => { setTab(kind); setFaction(''); }}>{label}</button>)}
+      </div>}
+      filters={<>
+        <div className="relative">
+          <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
+          <input aria-label="Tìm kiếm" className="input pl-8" placeholder="Tên kỹ năng hoặc tướng" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        {tab === 'team' ? <>
+          <select aria-label="Phe" className="input" value={faction} onChange={e => setFaction(e.target.value)}><option value="">Mọi phe</option><option value="command">Kỹ năng dùng chung</option>{factions.map(f => <option key={f} value={f}>{matchLabel('faction', f)}</option>)}</select>
+          <select aria-label="Sắp xếp" className="input" value={teamOrder} onChange={event => setTeamOrder(event.target.value as 'asc' | 'desc')}>
             <option value="asc">Tên kỹ năng (A–Z)</option>
             <option value="desc">Tên kỹ năng (Z–A)</option>
           </select>
-        </div>}
-      </div>
+        </> : <>
+          <select aria-label="Trạng thái nội tại" className="input" value={traitFilter} onChange={event => setTraitFilter(event.target.value as TraitFilter)}>
+            <option value="">Tất cả tướng</option>
+            <option value="assigned">Có nội tại</option>
+            <option value="unassigned">Chưa có nội tại</option>
+          </select>
+          <select aria-label="Sắp xếp" className="input" value={traitOrder} onChange={event => setTraitOrder(event.target.value as TraitOrder)}>
+            <option value="name">Tên tướng (A–Z)</option>
+            <option value="trait">Tên nội tại (A–Z)</option>
+            <option value="sp-asc">Điểm đội hình (thấp đến cao)</option>
+            <option value="sp-desc">Điểm đội hình (cao đến thấp)</option>
+            <option value="assigned">Có nội tại trước</option>
+            <option value="unassigned">Chưa có nội tại trước</option>
+          </select>
+        </>}
+      </>}>
       {tab === 'hero' ? (
         catalog.error || resource.error ? <ErrorState error={catalog.error || resource.error} onRetry={reload} />
           : catalog.loading || resource.loading ? <p role="status">Đang tải danh mục tướng…</p>

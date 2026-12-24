@@ -8,7 +8,7 @@ import { dateSpan } from '../lib/trends';
 import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
 import { useCallback, useMemo, useState } from 'react';
-import { Filter, RefreshCw, Swords } from 'lucide-react';
+import { Swords } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminMatchPageDto } from '../lib/types';
@@ -32,7 +32,6 @@ const emptyFilters: Filters = { mode: '', status: '', flaggedOnly: false };
 
 export function MatchesPage() {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [applied, setApplied] = useState<Filters>(emptyFilters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [params, setParams] = useSearchParams();
@@ -41,9 +40,8 @@ export function MatchesPage() {
   const { unit, controls } = useTrendUnit(period);
   const since = params.get('since');
   const until = params.get('until');
-  const [refresh, setRefresh] = useState(0);
   const range = useMemo(() => since && until && Date.parse(since) <= Date.parse(until)
-    ? { from: since, to: until } : periodQuery(period), [since, until, period, refresh]);
+    ? { from: since, to: until } : periodQuery(period), [since, until, period]);
   const [days, setDays] = useState<AdminMatchPageDto['trend']>();
   function setPeriod(value: AnalyticsPeriod) {
     const q = new URLSearchParams(params);
@@ -57,9 +55,9 @@ export function MatchesPage() {
       const page = await api.get<AdminMatchPageDto>(
         `/admin/matches${buildQuery({
           ...range,
-          mode: applied.mode === '' ? undefined : applied.mode,
-          status: applied.status === '' ? undefined : applied.status,
-          flaggedOnly: applied.flaggedOnly || undefined,
+          mode: filters.mode === '' ? undefined : filters.mode,
+          status: filters.status === '' ? undefined : filters.status,
+          flaggedOnly: filters.flaggedOnly || undefined,
           cursor: cursor ?? undefined,
           limit: 50
         })}`,
@@ -68,12 +66,11 @@ export function MatchesPage() {
       if (!cursor && !signal.aborted) setDays(page.trend);
       return page;
     },
-    [applied, range]
+    [filters, range]
   );
 
-  const matches = usePagedResource(load, [applied, range]);
+  const matches = usePagedResource(load, [filters, range]);
   const points = buckets((days ?? []).map(d => ({ ...d, wins: 0, decided: 0 })), unit, range.from, range.to);
-  const total = days?.reduce((sum, d) => sum + d.matches, 0) ?? matches.total;
 
   return (
     <div className="space-y-5">
@@ -84,11 +81,32 @@ export function MatchesPage() {
             Danh sách trận đấu
           </span>
         }
-        description={`${matches.loading ? 'Đang tải danh sách…' : formatNumber(total) + ' trận.'} Lọc theo giờ Việt Nam. Trận hoàn tất tính theo lúc kết thúc, các trận khác tính theo lúc tạo. Danh sách gồm cả trận đã hủy nếu chọn tất cả trạng thái. Nhãn “Cần kiểm tra” giúp bạn tìm các trận ngắn lặp lại giữa cùng hai người chơi.`}
-        actions={
-          <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={() => setRefresh(n => n + 1)}>
-            Làm mới
-          </Button>
+        filters={
+          <>
+            <select
+              id="match-mode" aria-label="Chế độ"
+              className="input"
+              value={filters.mode}
+              onChange={event => setFilters(current => ({ ...current, mode: event.target.value as Filters['mode'] }))}
+            >
+              <option value="">Mọi chế độ</option>
+              <option value="ranked">{matchLabel('mode', 'ranked')}</option>
+              <option value="bot">{matchLabel('mode', 'bot')}</option>
+              <option value="custom">{matchLabel('mode', 'custom')}</option>
+            </select>
+            <select
+              id="match-status" aria-label="Trạng thái"
+              className="input"
+              value={filters.status}
+              onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
+            >
+              <option value="">Mọi trạng thái</option>
+              <option value="active">{matchLabel('status', 'active')}</option>
+              <option value="completed">{matchLabel('status', 'completed')}</option>
+              <option value="selecting">{matchLabel('status', 'selecting')}</option>
+              <option value="cancelled">{matchLabel('status', 'cancelled')}</option>
+            </select>
+          </>
         }
       >
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -96,70 +114,12 @@ export function MatchesPage() {
           {since && until && range.from === since && <Button variant="ghost" onClick={() => setPeriod(period)}>
             {dateSpan(since, until)} · Xem cả kỳ
           </Button>}
-        </div>
-        <form
-          className="mb-4 grid gap-3 sm:grid-cols-3"
-          onSubmit={event => {
-            event.preventDefault();
-            setApplied(filters);
-          }}
-        >
-          <div>
-            <label className="field-label" htmlFor="match-mode">
-              Chế độ
-            </label>
-            <select
-              id="match-mode"
-              className="input"
-              value={filters.mode}
-              onChange={event => setFilters(current => ({ ...current, mode: event.target.value as Filters['mode'] }))}
-            >
-              <option value="">Tất cả</option>
-              <option value="ranked">{matchLabel('mode', 'ranked')}</option>
-              <option value="bot">{matchLabel('mode', 'bot')}</option>
-              <option value="custom">{matchLabel('mode', 'custom')}</option>
-            </select>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="match-status">
-              Trạng thái
-            </label>
-            <select
-              id="match-status"
-              className="input"
-              value={filters.status}
-              onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
-            >
-              <option value="">Tất cả</option>
-              <option value="active">{matchLabel('status', 'active')}</option>
-              <option value="completed">{matchLabel('status', 'completed')}</option>
-              <option value="selecting">{matchLabel('status', 'selecting')}</option>
-              <option value="cancelled">{matchLabel('status', 'cancelled')}</option>
-            </select>
-          </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="primary" icon={<Filter size={15} />} className="flex-1">
-              Áp dụng bộ lọc
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setFilters(emptyFilters);
-                setApplied(emptyFilters);
-                setPeriod('all');
-              }}
-            >
-              Đặt lại
-            </Button>
-          </div>
-          <label className="flex items-center gap-2 text-sm sm:col-span-3">
+          <label className="flex items-center gap-2 text-sm sm:ml-auto">
             <input type="checkbox" checked={filters.flaggedOnly}
               onChange={event => setFilters(current => ({ ...current, flaggedOnly: event.target.checked }))} />
             Chỉ hiện trận xếp hạng cần kiểm tra
           </label>
-        </form>
-
+        </div>
         {matches.error ? (
           <ErrorState error={matches.error} onRetry={matches.reload} />
         ) : matches.loading ? (

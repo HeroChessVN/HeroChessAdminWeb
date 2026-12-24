@@ -2,7 +2,7 @@
 // định danh đối tượng / người thực hiện / khoảng thời gian.
 
 import { useCallback, useState } from 'react';
-import { Filter, RefreshCw, ScrollText, Search } from 'lucide-react';
+import { Filter, ScrollText, Search } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminAuditDto, AdminAuditPageDto } from '../lib/types';
@@ -71,12 +71,6 @@ export function AuditPage() {
             <ScrollText size={18} className="text-gold-500" />
             Nhật ký thao tác quản trị
           </span>
-        }
-        description="Chọn nhóm thao tác hoặc khoảng thời gian rồi bấm “Áp dụng bộ lọc”. Mở “Xem chi tiết” để biết ai đã sửa, lý do và nội dung trước và sau khi sửa."
-        actions={
-          <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={audit.reload}>
-            Làm mới
-          </Button>
         }
       >
         <form
@@ -185,7 +179,7 @@ export function AuditPage() {
           </div>
           <div className="flex items-end gap-2">
             <Button type="submit" variant="primary" icon={<Filter size={15} />} className="flex-1">
-              Áp dụng bộ lọc
+              Lọc
             </Button>
             <Button
               type="button"
@@ -195,7 +189,7 @@ export function AuditPage() {
                 setApplied(emptyFilters);
               }}
             >
-              Đặt lại
+              Xóa bộ lọc
             </Button>
           </div>
         </form>

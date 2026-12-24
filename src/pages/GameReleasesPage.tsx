@@ -71,12 +71,12 @@ export function GameReleasesPage() {
   const invalid = !metadata.data || issues.length > 0;
   return <div className="space-y-6">
     <div><h1 className="text-2xl font-semibold text-ink">Phiên bản luật</h1>
-      <p className="mt-2 text-sm text-ink-muted">Đang áp dụng: {current.data?.version ?? 'Luật cũ'}. Tạo bản nháp để chỉnh luật. Chỉ sau khi phát hành, các trận mới bắt đầu dùng luật này.</p></div>
+      <p className="mt-2 text-sm text-ink-muted">Đang áp dụng: {current.data?.version ?? 'Luật cũ'}.</p></div>
     {failure != null && gameReleaseIssues(failure, labels, editing?.heroes).length > 0 && <div role="alert" className="rounded border border-danger/40 bg-danger-bg p-4 text-sm text-ink">
       <p className="font-semibold">Kiểm tra các mục sau rồi lưu lại</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">{gameReleaseIssues(failure, labels, editing?.heroes).map((issue, i) => <li key={i}>{issue}</li>)}</ul>
     </div>}
-    <Card title="Các phiên bản" description="Chọn một phiên bản để xem chi tiết. Bạn chỉ có thể sửa bản nháp. Trận đã tạo vẫn dùng luật và phần thưởng cũ.">
+    <Card title="Các phiên bản">
       {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : list.loading ? <p role="status">Đang tải…</p> : <div className="flex flex-wrap gap-2">
         {list.data?.map(row => <Button key={row.release.id} variant="secondary" disabled={busy || dirty || pendingHeroSp} onClick={() => { setEditing(structuredClone(row)); setHeroSp({}); setBalance(null); setFailure(null); }}>
           {row.release.version} · {row.status === 'draft' ? 'Nháp' : 'Đã phát hành'}
@@ -86,7 +86,7 @@ export function GameReleasesPage() {
         <Button type="submit" disabled={busy || dirty || pendingHeroSp}>Tạo bản nháp</Button></form>}
     </Card>
     {editing && <>
-      <Card title={`Thông số phiên bản ${editing.release.version}`} description="Cột “Giá trị” là số sẽ dùng khi phát hành. Đặt mức tối thiểu và tối đa trong giới hạn hệ thống ghi dưới tên từng thông số.">
+      <Card title={`Thông số phiên bản ${editing.release.version}`}>
         <form onSubmit={e => { e.preventDefault(); if (invalid || locked || pendingHeroSp || !dirty) return; void mutate(() => api.put(`/admin/game-releases/${editing.release.id}`, {
           expectedRevision: editing.revision, configuration: editing.release.configuration, parameterPolicy: editing.parameterPolicy,
           changelogTitle: editing.release.changelogTitle, changelogBody: editing.release.changelogBody, minClientVersion: editing.release.minClientVersion
@@ -127,7 +127,7 @@ export function GameReleasesPage() {
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Tướng</th><th>Loại quân</th><th>Đang áp dụng</th><th>Bản đang xem</th></tr></thead>
         <tbody>{spChanges.map(h => <tr key={h.id}><td>{h.name}</td><td>{classLabel(h.classCode)}</td><td>{published?.heroes.find(old => old.id === h.id)?.setupPoints.toLocaleString('vi-VN') ?? 'Mới'}</td><td>{formatNumber(h.setupPoints)}</td></tr>)}</tbody></table></div>
       </Card>}
-      <Card title="Danh mục trong phiên bản" description="Xem toàn bộ tướng, nội tại, kỹ năng và phe đã sao chép vào bản này trước khi phát hành.">
+      <Card title="Danh mục trong phiên bản">
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" disabled={busy} onClick={() => { void api.get<unknown>(`/admin/game-releases/${editing.release.id}/balance`).then(data => setBalance({ releaseId: editing.release.id, data })).catch(e => notify(e instanceof Error ? e.message : 'Không tải được danh mục.', 'danger')); }}>Xem danh mục của phiên bản</Button>
           <Button variant="secondary" disabled={locked || dirty || pendingHeroSp} onClick={() => setImportConfirm(true)}>Sao chép danh mục hiện tại vào bản nháp</Button>

@@ -2,11 +2,12 @@ import { IntegerInput } from '../components/ui/IntegerInput';
 // Vai trò file: Màn Cửa hàng — danh sách hero bán, đổi giá, bật/tắt bán, đổi giá hàng loạt và lịch sử mua.
 // Mọi thao tác ghi đều cần `reason` và có hộp thoại xác nhận (theo ADMIN_API_GUIDE).
 
-import { useCallback, useMemo, useState } from 'react';
-import { Filter, Palette, Percent, Receipt, RefreshCw, Search, ShoppingBag } from 'lucide-react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Percent, Search, ShoppingBag } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, errorLabel, buildQuery } from '../lib/api';
-import { usePagedResource } from '../lib/useResource';
+import { useAppliedFilters, usePagedResource } from '../lib/useResource';
+import { useTabFocus } from '../lib/useTabFocus';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_SHOP } from '../lib/permissions';
 import type {
@@ -37,48 +38,34 @@ export function ShopPage() {
   const [searchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab === 'cosmetics' || requestedTab === 'purchases' ? requestedTab : 'heroes';
-  const tabs = [
-    { id: 'heroes', label: 'Tướng', icon: ShoppingBag },
-    { id: 'cosmetics', label: 'Vật phẩm trang trí', icon: Palette },
-    { id: 'purchases', label: 'Lịch sử mua', icon: Receipt }
-  ];
-
-  return (
-    <div className="space-y-5">
-      <nav className="flex flex-wrap gap-2 rounded-xl border border-border bg-panel p-2" aria-label="Nội dung cửa hàng">
-        {tabs.map(tab => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <Link
-              key={tab.id}
-              id={`shop-tab-${tab.id}`}
-              to={tab.id === 'heroes' ? '/shop' : `/shop?tab=${tab.id}`}
-              aria-current={active ? 'page' : undefined}
-              className={`flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm transition-colors ${
-                active ? 'bg-gold-500/15 font-semibold text-gold-400' : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
-              }`}
-            >
-              <Icon size={17} aria-hidden="true" />
-              {tab.label}
-            </Link>
-          );
-        })}
-      </nav>
-      <section aria-labelledby={`shop-tab-${activeTab}`}>
-        {activeTab === 'heroes' ? <ShopHeroes /> : activeTab === 'cosmetics' ? <ShopCosmetics /> : <PurchaseHistoryPage />}
-      </section>
-    </div>
+  const nav = useTabFocus(activeTab);
+  const tabs = (
+    <nav ref={nav} className="page-tabs" aria-label="Nội dung cửa hàng">
+      {[['heroes', 'Tướng'], ['cosmetics', 'Vật phẩm trang trí'], ['purchases', 'Lịch sử mua']].map(([id, label]) => (
+        <Link
+          key={id}
+          to={id === 'heroes' ? '/shop' : `/shop?tab=${id}`}
+          aria-current={activeTab === id ? 'page' : undefined}
+          className="page-tab"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
   );
+
+  if (activeTab === 'cosmetics') return <ShopCosmetics tabs={tabs} />;
+  if (activeTab === 'purchases') return <PurchaseHistoryPage tabs={tabs} />;
+  return <ShopHeroes tabs={tabs} />;
 }
 
-function ShopHeroes() {
+function ShopHeroes({ tabs }: { tabs: ReactNode }) {
   const { permissions } = useAuth();
   const writable = canWrite(permissions, PERMISSION_SHOP);
   const { notify } = useToast();
 
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [applied, setApplied] = useState<Filters>(emptyFilters);
+  const applied = useAppliedFilters(filters);
 
   // Đối tượng đang sửa giá / bật-tắt bán.
   const [editing, setEditing] = useState<AdminShopHeroDto | null>(null);
@@ -203,88 +190,53 @@ function ShopHeroes() {
             Danh sách tướng trong cửa hàng
           </span>
         }
-        description={`${formatNumber(heroes.total)} tướng. Chọn “Sửa giá” để đổi giá một tướng. Để đổi giá nhiều tướng, đánh dấu các tướng rồi chọn “Đổi giá hàng loạt”.`}
-        actions={
+        tabs={tabs}
+        filters={
           <>
-            <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
-              Làm mới
-            </Button>
-            {writable && (
-              <Button
-                variant="primary"
-                icon={<Percent size={15} />}
-                onClick={() => {
-                  setBulkResults(null);
-                  setBulkReason('');
-                  setBulkOpen(true);
-                }}
-              >
-                Đổi giá hàng loạt{selectedCount > 0 ? ` (${selectedCount})` : ''}
-              </Button>
-            )}
-          </>
-        }
-      >
-        <form
-          className="mb-4 grid gap-3 sm:grid-cols-3"
-          onSubmit={event => {
-            event.preventDefault();
-            setApplied(filters);
-          }}
-        >
-          <div>
-            <label className="field-label" htmlFor="shop-search">
-              Tìm kiếm
-            </label>
             <div className="relative">
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
               <input
-                id="shop-search"
+                id="shop-search" aria-label="Tìm kiếm"
                 className="input pl-8"
                 placeholder="Tên hoặc mã tướng"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
             </div>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="shop-in-shop">
-              Hiển thị trong cửa hàng
-            </label>
             <select
-              id="shop-in-shop"
+              id="shop-in-shop" aria-label="Hiển thị trong cửa hàng"
               className="input"
               value={filters.inShop}
               onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}
             >
-              <option value="">Tất cả</option>
+              <option value="">Hiện và ẩn</option>
               <option value="true">Đang hiện</option>
               <option value="false">Đang ẩn</option>
             </select>
-          </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="primary" icon={<Filter size={15} />} className="flex-1">
-              Lọc
-            </Button>
+          </>
+        }
+        actions={
+          writable && (
             <Button
-              type="button"
-              variant="ghost"
+              variant="primary"
+              icon={<Percent size={15} />}
               onClick={() => {
-                setFilters(emptyFilters);
-                setApplied(emptyFilters);
+                setBulkResults(null);
+                setBulkReason('');
+                setBulkOpen(true);
               }}
             >
-              Xóa bộ lọc
+              Đổi giá hàng loạt{selectedCount > 0 ? ` (${selectedCount})` : ''}
             </Button>
-          </div>
-        </form>
-
+          )
+        }
+      >
         {heroes.error ? (
           <ErrorState error={heroes.error} onRetry={heroes.reload} />
         ) : heroes.loading ? (
           <TableSkeleton rows={6} columns={6} />
         ) : heroes.items.length === 0 ? (
-          <EmptyState title="Không có tướng nào khớp bộ lọc" description="Thử xóa bộ lọc để xem toàn bộ danh mục tướng." />
+          <EmptyState title="Không có tướng nào khớp bộ lọc" description="Thử đổi từ khóa hoặc chọn lại bộ lọc." />
         ) : (
           <>
             <div className="table-scroll">
