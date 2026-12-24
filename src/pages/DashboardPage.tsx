@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PlayerDetailDrawer } from '../components/players/PlayerDetailDrawer';
 import { HeroDetailDrawer } from '../components/heroes/HeroDetailDrawer';
 import { Pager, StatisticsCard, StatisticsHeading } from '../components/analytics/StatisticsUI';
-import { ArrowRight, BarChart3, ChevronDown, Download, LayoutGrid, Store, Clock, Coins, Crown, LogIn, MousePointer2, RefreshCw, ShieldX, ShoppingBag, Swords, Trophy, Target, Users } from 'lucide-react';
+import { ArrowRight, BarChart3, ChevronDown, Download, LayoutGrid, Store, Clock, Coins, Crown, LogIn, MousePointer2, ShieldX, ShoppingBag, Swords, Trophy, Target, Users } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
@@ -220,8 +220,6 @@ function Overview() {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <AnalyticsPeriodSelect value={period} onChange={value => setParams({ period: value, group })} />
-        <Button aria-label="Làm mới" title="Làm mới" disabled={resource.loading || telemetry.loading}
-          onClick={() => { resource.reload(); telemetry.reload(); }}><RefreshCw size={16} /></Button>
         <Button variant="primary" icon={<Download size={16} />} disabled={resource.loading || telemetry.loading || !!resource.error || !!telemetry.error || (!visible.length && !daily.length)}
           onClick={() => exportCsv(visible, daily, period)}>Tải báo cáo (.csv)</Button>
       </div>
@@ -303,10 +301,6 @@ export function RankingsPage() {
         onChange={event => setParams({ ...query, metric: event.target.value })}>
         {metrics.map(item => <option key={item.key} value={item.key}>{item.title}</option>)}
       </select>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-
-        <Button icon={<RefreshCw size={15} />} onClick={resource.reload} disabled={resource.loading}>Làm mới</Button>
       </div>
     </div>
     <p className="my-4 text-sm text-ink-muted">{metric.note} Không tính tài khoản khách.</p>

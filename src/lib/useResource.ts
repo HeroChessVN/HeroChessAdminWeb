@@ -133,3 +133,14 @@ export function usePagedResource<T>(loader: (cursor: string | null, signal: Abor
 
   return { items, nextCursor, total, error, loading, loadingMore, reload, loadMore };
 }
+
+// useAppliedFilters: Lọc ngay khi đổi lựa chọn; riêng ô tìm kiếm chờ ngừng gõ 300 ms để không gọi API theo từng phím.
+export function useAppliedFilters<T extends { query: string }>(filters: T): T {
+  const [applied, setApplied] = useState(filters);
+  useEffect(() => {
+    const typing = filters.query !== '' && filters.query !== applied.query;
+    const timer = setTimeout(() => setApplied(filters), typing ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [filters, applied.query]);
+  return applied;
+}

@@ -3,7 +3,7 @@ import { permissionLabel } from '../lib/permissions';
 // Đổi quyền thay toàn bộ danh sách quyền; luôn có hộp thoại xác nhận trước khi ghi.
 
 import { useState } from 'react';
-import { KeyRound, Pencil, RefreshCw, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { KeyRound, Pencil, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
@@ -110,18 +110,12 @@ export function AdminAccountsPage() {
             Tài khoản quản trị
           </span>
         }
-        description="Tạo, cập nhật, phân quyền và đổi mật khẩu tài khoản quản trị. Bạn không thể xóa tài khoản mình đang dùng."
         actions={
-          <>
-            <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={accounts.reload}>
-              Làm mới
+          writable && (
+            <Button variant="primary" icon={<UserPlus size={16} />} onClick={() => setCreating(true)}>
+              Tạo tài khoản
             </Button>
-            {writable && (
-              <Button variant="primary" icon={<UserPlus size={16} />} onClick={() => setCreating(true)}>
-                Tạo tài khoản
-              </Button>
-            )}
-          </>
+          )
         }
       >
         {accounts.error ? (

@@ -3,9 +3,9 @@ import { IntegerInput } from '../components/ui/IntegerInput';
 // Thao tác nhạy cảm đều qua hộp thoại xác nhận và bắt buộc có `reason`.
 
 import { useCallback, useState } from 'react';
-import { Ban, Filter, RefreshCw, Search, UserCheck, Users, Wallet } from 'lucide-react';
+import { Ban, Search, UserCheck, Users, Wallet } from 'lucide-react';
 import { ApiError, api, buildQuery } from '../lib/api';
-import { usePagedResource } from '../lib/useResource';
+import { useAppliedFilters, usePagedResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_PLAYER } from '../lib/permissions';
 import type { AdminPlayerDetailDto, AdminPlayerDto, AdminPlayerPageDto } from '../lib/types';
@@ -36,7 +36,7 @@ export function PlayersPage() {
   const { notify } = useToast();
 
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [applied, setApplied] = useState<Filters>(emptyFilters);
+  const applied = useAppliedFilters(filters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [dialog, setDialog] = useState<DialogKind>(null);
@@ -151,67 +151,31 @@ export function PlayersPage() {
             Danh sách người chơi
           </span>
         }
-        description={`${formatNumber(players.total)} tài khoản. Tìm theo mã, tên hoặc email. Mở “Chi tiết” để xem lịch sử giao dịch và quản lý tướng.`}
-        actions={
-          <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={players.reload}>
-            Làm mới
-          </Button>
-        }
-      >
-        <form
-          className="mb-4 grid gap-3 sm:grid-cols-3"
-          onSubmit={event => {
-            event.preventDefault();
-            setApplied(filters);
-          }}
-        >
-          <div>
-            <label className="field-label" htmlFor="player-search">
-              Tìm kiếm
-            </label>
+        filters={
+          <>
             <div className="relative">
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
               <input
-                id="player-search"
+                id="player-search" aria-label="Tìm kiếm"
                 className="input pl-8"
                 placeholder="Mã, tên hiển thị hoặc email"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
             </div>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="player-status">
-              Trạng thái
-            </label>
             <select
-              id="player-status"
+              id="player-status" aria-label="Trạng thái"
               className="input"
               value={filters.status}
               onChange={event => setFilters(current => ({ ...current, status: event.target.value as Filters['status'] }))}
             >
-              <option value="">Tất cả</option>
+              <option value="">Mọi trạng thái</option>
               <option value="active">Đang hoạt động</option>
               <option value="disabled">Đã khóa</option>
             </select>
-          </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="primary" icon={<Filter size={15} />} className="flex-1">
-              Lọc
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setFilters(emptyFilters);
-                setApplied(emptyFilters);
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
-          </div>
-        </form>
-
+          </>
+        }
+      >
         {players.error ? (
           <ErrorState error={players.error} onRetry={players.reload} />
         ) : players.loading ? (
@@ -222,7 +186,7 @@ export function PlayersPage() {
             title={applied.query || applied.status ? 'Không có người chơi nào khớp bộ lọc' : 'Chưa có người chơi'}
             description={
               applied.query || applied.status
-                ? 'Thử xóa bộ lọc để xem toàn bộ người chơi.'
+                ? 'Thử đổi từ khóa hoặc chọn lại bộ lọc.'
                 : 'Chưa có tài khoản người chơi nào.'
             }
           />
