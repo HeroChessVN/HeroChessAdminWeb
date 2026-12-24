@@ -370,6 +370,10 @@
     vertical-align: middle;
   }
 
+  .data-table tr > :is(th, td) + :is(th, td) {
+    border-inline-start: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
+  }
+
   .data-table tbody tr:hover {
     background: var(--color-panel-2);
   }

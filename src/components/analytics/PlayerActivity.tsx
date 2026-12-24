@@ -18,7 +18,7 @@ interface Point {
   matches: number;
   coinSpent: string;
 }
-interface Activity {
+export interface Activity {
   timeZone: string;
   period: Period;
   from: string;
