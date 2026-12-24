@@ -1,5 +1,4 @@
 import { useCallback, type ReactNode } from 'react';
-import { Receipt } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminPurchasePageDto } from '../lib/types';
@@ -22,12 +21,7 @@ export function PurchaseHistoryPage({ tabs }: { tabs: ReactNode }) {
 
   return (
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Receipt size={18} className="text-gold-500" />
-            Lịch sử mua
-          </span>
-        }
+        title="Lịch sử mua"
         tabs={tabs}
       >
         {purchases.error ? (
@@ -45,7 +39,7 @@ export function PurchaseHistoryPage({ tabs }: { tabs: ReactNode }) {
                     <th>Thời gian mua</th>
                     <th>Người chơi</th>
                     <th>Tướng</th>
-                    <th className="text-right">Số xu đã trả</th>
+                    <th>Số xu đã trả</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -54,7 +48,7 @@ export function PurchaseHistoryPage({ tabs }: { tabs: ReactNode }) {
                       <td className="whitespace-nowrap text-ink-muted">{formatDateTime(row.createdAt)}</td>
                       <td className="text-ink">{row.playerDisplayName ?? '—'}</td>
                       <td className="font-mono text-xs text-ink-muted">{row.heroCode ?? '—'}</td>
-                      <td className="text-right tabular-nums text-ink">{formatCoin(row.amount)}</td>
+                      <td className="tabular-nums text-ink">{formatCoin(row.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

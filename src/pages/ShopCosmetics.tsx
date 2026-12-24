@@ -1,3 +1,4 @@
+import { Tag } from 'lucide-react';
 import { IntegerInput } from '../components/ui/IntegerInput';
 import { useState, type ReactNode } from 'react';
 import { api } from '../lib/api';
@@ -71,21 +72,21 @@ export function ShopCosmetics({ tabs }: { tabs: ReactNode }) {
           : (
             <div className="table-scroll">
               <table className="data-table">
-                <thead><tr><th>Vật phẩm trang trí</th><th>Loại</th><th className="text-right">Giá bán (xu)</th><th>Trạng thái</th><th className="text-right">Thao tác</th></tr></thead>
+                <thead><tr><th>Vật phẩm trang trí</th><th>Loại</th><th>Giá bán (xu)</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                 <tbody>
                   {cosmetics.data.map(item => (
                     <tr key={`${item.kind}-${item.id}`}>
-                      <td><p className="font-medium text-ink">{item.name}</p><p className="font-mono text-xs text-ink-dim">{item.code}</p></td>
+                      <td><p className="font-medium text-ink">{item.name}</p></td>
                       <td>{item.kind === 'board' ? 'Bàn cờ' : 'Bộ quân'}</td>
-                      <td className="text-right tabular-nums text-ink">{formatCoin(item.coinPrice)}</td>
+                      <td className="tabular-nums text-ink">{formatCoin(item.coinPrice)}</td>
                       <td><Badge tone={item.isEnabled ? 'ok' : 'neutral'}>{item.isEnabled ? 'Đang mở bán' : 'Đã ngừng bán'}</Badge></td>
-                      <td className="text-right">
+                      <td>
                         {item.code === 'mac-dinh' ? <span className="text-xs text-ink-muted">Mặc định · miễn phí</span>
-                          : writable && <Button variant="secondary" aria-label={`Sửa giá ${item.name}`} onClick={() => {
+                          : writable && <Button variant="secondary" className="-ml-2" title="Sửa giá" aria-label={`Sửa giá ${item.name}`} icon={<Tag size={16} />} onClick={() => {
                             setEditing(item);
                             setPrice(item.coinPrice);
                             setReason('');
-                          }}>Sửa giá</Button>}
+                          }} />}
                       </td>
                     </tr>
                   ))}

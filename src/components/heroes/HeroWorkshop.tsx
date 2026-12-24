@@ -3,7 +3,7 @@ import { formatNumber } from '../../lib/format';
 import { useState, type ReactNode } from 'react';
 import { api } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
-import { Plus, Search } from 'lucide-react';
+import { Copy, Pencil, Plus, Search } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ErrorState } from '../ui/ErrorState';
@@ -50,16 +50,16 @@ export function HeroWorkshop({ tab, tabs, writable }: { tab: string; tabs: React
         <td>{formatNumber(h.setupPoints)} điểm đội hình · {!h.hasModel ? 'Thiếu mô hình' : !h.isEnabled ? 'Đã tắt' : 'Đã bật'}</td><td>{h.publishedSp == null ? 'Chưa phát hành' : formatNumber(h.publishedSp)}</td>
         <td className={h.estimate && h.estimate.suggested !== h.setupPoints ? 'text-gold-500' : ''}>{formatNumber(h.estimate?.suggested)}</td>
         <td>{h.estimate ? breakdown(h.estimate) : 'Chưa có công thức'}</td></tr>)}</tbody></table>
-    : <table className="data-table"><thead><tr><th>Tên và mã</th><th>{trait ? 'Cơ chế' : 'Tiểu sử'}</th><th>Tướng đang dùng</th>{writable && <th>Thao tác</th>}</tr></thead>
+    : <table className="data-table"><thead><tr><th>Tên</th><th>{trait ? 'Cơ chế' : 'Tiểu sử'}</th><th>Tướng đang dùng</th>{writable && <th>Thao tác</th>}</tr></thead>
       <tbody>{(trait ? data.traits : data.characters).map((item: Partial<Trait> & Entry) => {
         const template = data.templates.find(t => t.key === item.implementationKey);
         const used = data.heroes.filter(h => (trait ? h.traitId : h.characterId) === item.id);
         if (!matches([item.name, item.code, template?.classCode, item.implementationKey, ...used.map(h => h.name + ' ' + classLabel(h.classCode))].join(' '))) return null;
-        return <tr key={item.id}><td>{item.name}<div className="font-mono text-xs text-ink-muted">{item.code}</div></td>
+        return <tr key={item.id}><td>{item.name}</td>
           <td className="max-w-sm"><div className="line-clamp-2">{trait ? template?.label ?? item.implementationKey : item.description ?? '—'}</div>{template && classLabel(template.classCode)}</td>
           <td>{used.map(h => h.name + ' · ' + classLabel(h.classCode)).join(', ') || 'Chưa gán cho tướng'}</td>
-          {writable && <td><div className="flex gap-2"><Button variant="secondary" onClick={() => setEdit(item)}>Sửa</Button>
-          {trait && template && <Button variant="ghost" onClick={() => setEdit({ implementationKey: item.implementationKey, parameters: item.parameters, description: item.description })}>Sao chép</Button>}</div></td>}</tr>;
+          {writable && <td><div className="-ml-2 flex gap-0.5"><Button variant="secondary" title="Sửa" icon={<Pencil size={16} />} onClick={() => setEdit(item)} />
+          {trait && template && <Button variant="ghost" title="Sao chép" icon={<Copy size={16} />} onClick={() => setEdit({ implementationKey: item.implementationKey, parameters: item.parameters, description: item.description })} />}</div></td>}</tr>;
       })}</tbody></table>}
     </div>
     {edit && writable && <Editor item={edit} trait={trait} data={data} close={() => setEdit(null)} reload={resource.reload} />}

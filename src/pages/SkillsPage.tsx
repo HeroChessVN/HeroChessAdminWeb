@@ -1,7 +1,7 @@
 import { formatNumber } from '../lib/format';
 import { loadHeroCatalog } from '../lib/adminHeroCatalog';
 import { useState } from 'react';
-import { BookOpen, Clock3, Pencil, Search, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { BookOpen, Clock3, Eye, Pencil, Search, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
 import type { AdminHeroDto, AdminSkillDto } from '../lib/types';
 import { matchLabel } from '../lib/matchLabels';
@@ -82,7 +82,7 @@ export function SkillsPage() {
       : <span className="text-ink-muted">Không có thông số thời gian để chỉnh</span>;
   }
   function renderEdit(skill: SkillTiming) {
-    return writable && skill.timers.length > 0 && <Button variant="secondary" onClick={() => edit(skill)}>Chỉnh thông số</Button>;
+    return writable && skill.timers.length > 0 && <Button variant="secondary" title="Chỉnh thông số" icon={<SlidersHorizontal size={16} />} onClick={() => edit(skill)} />;
   }
   function edit(skill: SkillTiming) {
     setEditing(skill); setValues(Object.fromEntries(skill.timers.map(t => [t.key, t.value?.toString() ?? ''])));
@@ -127,14 +127,14 @@ export function SkillsPage() {
           <input aria-label="Tìm kiếm" className="input pl-8" placeholder="Tên kỹ năng hoặc tướng" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         {tab === 'team' ? <>
-          <select aria-label="Phe" className="input" value={faction} onChange={e => setFaction(e.target.value)}><option value="">Mọi phe</option><option value="command">Kỹ năng dùng chung</option>{factions.map(f => <option key={f} value={f}>{matchLabel('faction', f)}</option>)}</select>
+          <select aria-label="Phe" className="input" value={faction} onChange={e => setFaction(e.target.value)}><option value="">Phe</option><option value="command">Kỹ năng dùng chung</option>{factions.map(f => <option key={f} value={f}>{matchLabel('faction', f)}</option>)}</select>
           <select aria-label="Sắp xếp" className="input" value={teamOrder} onChange={event => setTeamOrder(event.target.value as 'asc' | 'desc')}>
             <option value="asc">Tên kỹ năng (A–Z)</option>
             <option value="desc">Tên kỹ năng (Z–A)</option>
           </select>
         </> : <>
           <select aria-label="Trạng thái nội tại" className="input" value={traitFilter} onChange={event => setTraitFilter(event.target.value as TraitFilter)}>
-            <option value="">Tất cả tướng</option>
+            <option value="">Nội tại</option>
             <option value="assigned">Có nội tại</option>
             <option value="unassigned">Chưa có nội tại</option>
           </select>
@@ -161,8 +161,8 @@ export function SkillsPage() {
                     <td>{trait?.name ?? hero.traitCode ?? (hero.traitId ? 'Đã gán nội tại' : 'Chưa có nội tại')}</td>
                     <td className="tabular-nums">{formatNumber(hero.setupPoints)} điểm đội hình</td>
                     <td>{trait ? renderTimers(trait) : <span className="text-ink-muted">{hero.traitId ? 'Chưa có dữ liệu thông số' : '—'}</span>}</td>
-                    <td><div className="flex flex-wrap gap-1.5">
-                      {hero.traitId && <Button variant="ghost" onClick={() => setDetails({ id: hero.traitId!, name: trait?.name ?? descriptions.data?.find(item => item.id === hero.traitId)?.name ?? 'Nội tại tướng', skill: trait, hero })}>Xem chi tiết</Button>}
+                    <td><div className="-ml-2 flex gap-0.5">
+                      {hero.traitId && <Button variant="ghost" title="Xem chi tiết" icon={<Eye size={16} />} onClick={() => setDetails({ id: hero.traitId!, name: trait?.name ?? descriptions.data?.find(item => item.id === hero.traitId)?.name ?? 'Nội tại tướng', skill: trait, hero })} />}
                       {trait && renderEdit(trait)}
                     </div></td>
                   </tr>
@@ -171,10 +171,10 @@ export function SkillsPage() {
             </div>
       ) : resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> : resource.loading ? <p role="status">Đang tải kỹ năng…</p> : !rows.length ? <p>Không có kỹ năng phù hợp.</p> :
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Kỹ năng</th><th>Tướng / Phe</th><th>Thông số</th><th>Thao tác</th></tr></thead><tbody>{rows.map(s => <tr key={s.kind + s.id}>
-          <td><p className="font-semibold text-ink">{s.name}</p><small className="text-ink-muted">{s.code}</small></td><td>{s.factionCode ? matchLabel('faction', s.factionCode) : s.heroes.join(', ') || 'Dùng chung'}</td>
+          <td><p className="font-semibold text-ink">{s.name}</p></td><td>{s.factionCode ? matchLabel('faction', s.factionCode) : s.heroes.join(', ') || 'Dùng chung'}</td>
           <td>{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value == null ? 'Chưa đặt giá trị' : formatNumber(t.value)} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có thông số thời gian để chỉnh</span>}</td>
-          <td><div className="flex flex-wrap gap-1.5">
-            <Button variant="ghost" onClick={() => setDetails({ id: s.id, name: s.name, skill: s })}>Xem chi tiết</Button>
+          <td><div className="-ml-2 flex gap-0.5">
+            <Button variant="ghost" title="Xem chi tiết" icon={<Eye size={16} />} onClick={() => setDetails({ id: s.id, name: s.name, skill: s })} />
             {renderEdit(s)}
           </div></td></tr>)}</tbody></table></div>}
     </Card>

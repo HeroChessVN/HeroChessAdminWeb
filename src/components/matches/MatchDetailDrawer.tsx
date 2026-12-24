@@ -132,25 +132,25 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
                       <table className="data-table">
                         <thead>
                           <tr>
-                            <th className="text-right">Vị trí</th>
+                            <th>Vị trí</th>
                             <th>Tướng</th>
                             <th>Loại quân</th>
                             <th>Phe</th>
-                            <th className="text-right">Điểm đội hình</th>
-                            <th className="text-right">Tọa độ trên bàn cờ</th>
+                            <th>Điểm đội hình</th>
+                            <th>Tọa độ trên bàn cờ</th>
                           </tr>
                         </thead>
                         <tbody>
                           {lineup.heroes.map(hero => (
                             <tr key={`${lineup.side}-${hero.slotNo}`}>
-                              <td className="text-right tabular-nums text-ink-dim">{hero.slotNo}</td>
+                              <td className="tabular-nums text-ink-dim">{hero.slotNo}</td>
                               <td className="text-ink">
                                 {hero.heroName ?? hero.heroCode ?? '—'}
                               </td>
                               <td className="text-ink-muted">{classLabel(hero.classCode, classes)}</td>
                               <td className="text-ink-muted">{matchLabel('faction', hero.factionCode)}</td>
-                              <td className="text-right tabular-nums text-ink-muted">{formatNumber(hero.setupPoints)}</td>
-                              <td className="text-right tabular-nums text-ink-dim">
+                              <td className="tabular-nums text-ink-muted">{formatNumber(hero.setupPoints)}</td>
+                              <td className="tabular-nums text-ink-dim">
                                 ({hero.startX}; {hero.startY})
                               </td>
                             </tr>

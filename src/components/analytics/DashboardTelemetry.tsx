@@ -155,7 +155,7 @@ export function DailyActivity() {
         resource.loading ? <Skeleton className="h-60 w-full" /> : !data.length ? <p>Chưa có dữ liệu trong kỳ</p> :
         <div className="table-scroll mb-4"><table className="data-table">
           <thead><tr><th>Ngày</th>{columns.map(({ key, label }) =>
-            <th key={key} className="text-right">{label}</th>)}</tr></thead>
+            <th key={key}>{label}</th>)}</tr></thead>
           <tbody>{data.slice((page - 1) * 10, page * 10).map(day => {
             const values = summarize([day]);
             const query = new URLSearchParams(params);
@@ -170,7 +170,7 @@ export function DailyActivity() {
               {columns.map(({ key }) => {
                 const value = values[key];
                 query.set('indicator', key);
-                return <td key={key} className="text-right">
+                return <td key={key}>
                   {value === null ? '—' : <Link to={'?' + query} aria-label={day.day + ' · ' + indicators.find(i => i.key === key)?.label}
                     className="inline-block rounded-md px-2 py-1 font-semibold text-gold-500 hover:bg-surface-2 hover:underline">
                     {key === 'retention' ? formatPercent(value) : key === 'duration' ? formatDecimal(value) + ' phút' : formatNumber(value)}

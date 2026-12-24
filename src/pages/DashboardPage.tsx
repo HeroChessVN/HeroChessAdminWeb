@@ -309,7 +309,7 @@ export function RankingsPage() {
       : rows.length ? <div className="table-scroll mb-4">
         <table className="data-table">
           <thead><tr><th>Hạng</th><th>{player ? 'Người chơi' : 'Tướng'}</th>
-            <th className="text-right">Kết quả</th></tr></thead>
+            <th>Kết quả</th></tr></thead>
           <tbody>{rows.map((row, index) => <tr key={row.entityId ?? index} className="relative focus-within:bg-surface-2">
             <td className="w-20"><span className={'inline-flex min-w-9 justify-center rounded-lg px-2 py-1 font-bold tabular-nums ' +
               (row.rank === 1 ? 'bg-gold-500 text-white' : row.rank <= 3 ? 'bg-[#ffefd3] text-[#765300]' : 'text-ink-muted')}>#{formatNumber(row.rank)}</span></td><td>{canInspect && row.entityId ?
@@ -317,7 +317,7 @@ export function RankingsPage() {
                 className="flex items-center gap-3 text-left after:absolute after:inset-0 hover:text-gold-500">
                 <span><LeaderName row={row} /></span><ArrowRight size={15} className="shrink-0 text-gold-500" aria-hidden />
               </button> : <LeaderName row={row} />}</td>
-            <td className="text-right font-semibold tabular-nums">{scoreLabel(metric, row.score)}
+            <td className="font-semibold tabular-nums">{scoreLabel(metric, row.score)}
               {winRecord(row) && <span className="block text-xs font-normal text-ink-muted">{winRecord(row)}</span>}
             </td>
           </tr>)}</tbody>

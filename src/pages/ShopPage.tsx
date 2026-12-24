@@ -3,7 +3,7 @@ import { IntegerInput } from '../components/ui/IntegerInput';
 // Mọi thao tác ghi đều cần `reason` và có hộp thoại xác nhận (theo ADMIN_API_GUIDE).
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Percent, Search, ShoppingBag } from 'lucide-react';
+import { Eye, EyeOff, Percent, Search, Tag } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, errorLabel, buildQuery } from '../lib/api';
 import { useAppliedFilters, usePagedResource } from '../lib/useResource';
@@ -184,12 +184,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
   return (
     <div className="space-y-5">
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <ShoppingBag size={18} className="text-gold-500" />
-            Danh sách tướng trong cửa hàng
-          </span>
-        }
+        title="Danh sách tướng trong cửa hàng"
         tabs={tabs}
         filters={
           <>
@@ -209,7 +204,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
               value={filters.inShop}
               onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}
             >
-              <option value="">Hiện và ẩn</option>
+              <option value="">Hiển thị</option>
               <option value="true">Đang hiện</option>
               <option value="false">Đang ẩn</option>
             </select>
@@ -245,10 +240,10 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
                   <tr>
                     {writable && <th className="w-10">Chọn</th>}
                     <th>Tướng</th>
-                    <th className="text-right">Giá</th>
-                    <th className="text-right">Lượt mua</th>
+                    <th>Giá</th>
+                    <th>Lượt mua</th>
                     <th>Trạng thái</th>
-                    <th className="text-right">Thao tác</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -273,10 +268,9 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
                       )}
                       <td>
                         <p className="font-medium text-ink">{item.hero.name}</p>
-                        <p className="font-mono text-xs text-ink-dim">{item.hero.code}</p>
                       </td>
-                      <td className="text-right tabular-nums text-ink">{formatCoin(item.hero.coinPrice)}</td>
-                      <td className="text-right tabular-nums text-ink-muted">{formatNumber(item.purchaseCount)}</td>
+                      <td className="tabular-nums text-ink">{formatCoin(item.hero.coinPrice)}</td>
+                      <td className="tabular-nums text-ink-muted">{formatNumber(item.purchaseCount)}</td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
                           <Badge tone={item.hero.isInShop ? 'gold' : 'neutral'}>{item.hero.isInShop ? 'Đang hiện' : 'Đang ẩn'}</Badge>
@@ -284,15 +278,11 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
                           {!item.hero.isEnabled && <Badge tone="danger">Tướng đã tắt</Badge>}
                         </div>
                       </td>
-                      <td className="text-right">
+                      <td>
                         {writable && (
-                          <div className="flex justify-end gap-1.5">
-                            <Button variant="secondary" onClick={() => openEdit(item)}>
-                              Sửa giá
-                            </Button>
-                            <Button variant={item.hero.isInShop ? 'danger' : 'ghost'} onClick={() => toggleInShop(item)}>
-                              {item.hero.isInShop ? 'Ẩn khỏi cửa hàng' : 'Hiện trong cửa hàng'}
-                            </Button>
+                          <div className="-ml-2 flex gap-0.5">
+                            <Button variant="secondary" title="Sửa giá" icon={<Tag size={16} />} onClick={() => openEdit(item)} />
+                            <Button variant={item.hero.isInShop ? 'danger' : 'ghost'} title={item.hero.isInShop ? 'Ẩn khỏi cửa hàng' : 'Hiện trong cửa hàng'} icon={item.hero.isInShop ? <EyeOff size={16} /> : <Eye size={16} />} onClick={() => toggleInShop(item)} />
                           </div>
                         )}
                       </td>

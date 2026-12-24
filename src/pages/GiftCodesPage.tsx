@@ -4,7 +4,7 @@ import { IntegerInput } from '../components/ui/IntegerInput';
 // Mã để trống thì backend tự sinh 12 ký tự; mọi thao tác ghi đều cần `reason`.
 
 import { useCallback, useEffect, useState } from 'react';
-import { Copy, Gift, Plus, Search, Ticket } from 'lucide-react';
+import { CalendarClock, Copy, History, Plus, Power, PowerOff, Search, Ticket } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { useAppliedFilters, usePagedResource, useResource } from '../lib/useResource';
 import { optionalLimit, positiveInteger, giftState, rewardSummary } from '../lib/giftCodes';
@@ -113,12 +113,7 @@ export function GiftCodesPage() {
   return (
     <div className="space-y-5">
       <Card
-        title={
-          <span className="flex items-center gap-2">
-            <Gift size={18} className="text-gold-500" />
-            Danh sách mã quà tặng
-          </span>
-        }
+        title="Danh sách mã quà tặng"
         filters={
           <>
             <div className="relative">
@@ -137,7 +132,7 @@ export function GiftCodesPage() {
               value={filters.active}
               onChange={event => setFilters(current => ({ ...current, active: event.target.value as Filters['active'] }))}
             >
-              <option value="">Mọi trạng thái</option>
+              <option value="">Trạng thái</option>
               <option value="true">Đã kích hoạt</option>
               <option value="false">Đã ngừng sử dụng</option>
             </select>
@@ -175,11 +170,11 @@ export function GiftCodesPage() {
                   <tr>
                     <th>Mã</th>
                     <th>Phần thưởng</th>
-                    <th scope="col" className="text-right whitespace-nowrap">Lượt nhận quà</th>
-                    <th>Người nhận / Cách dùng</th>
+                    <th scope="col" className="whitespace-nowrap">Lượt nhận quà</th>
+                    <th>Người nhận</th>
                     <th>Hạn dùng</th>
                     <th>Trạng thái</th>
-                    <th className="text-right">Thao tác</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -189,7 +184,7 @@ export function GiftCodesPage() {
                       <td className="text-ink-muted">
                         {rewardSummary(code)}
                       </td>
-                      <td className="text-right tabular-nums text-ink">
+                      <td className="whitespace-nowrap tabular-nums text-ink">
                         {formatNumber(code.redemptionCount)}/{code.maxRedemptions === null ? 'Không giới hạn' : formatNumber(code.maxRedemptions)}
                       </td>
                       <td className="text-sm text-ink-muted"><p>{code.audience === 'selected' ? `${code.recipients?.length ?? 0} tài khoản được chọn` : 'Tất cả người chơi'}</p><small>{code.usageMode === 'single_use' ? 'Chỉ một tài khoản được nhận' : 'Mỗi tài khoản một lần'}</small></td>
@@ -201,27 +196,23 @@ export function GiftCodesPage() {
                           {giftState(code)}
                         </Badge>
                       </td>
-                      <td className="text-right">
-                        <div className="flex flex-wrap justify-end gap-1.5 whitespace-nowrap">
-                          <Button variant="ghost" onClick={() => setRedemptionsFor(code)}>
-                            Lịch sử
-                          </Button>
+                      <td>
+                        <div className="-ml-2 flex gap-0.5">
+                          <Button variant="ghost" title="Lịch sử" icon={<History size={16} />} onClick={() => setRedemptionsFor(code)} />
                           {writable && (
                             <>
                               <Button
                                 variant="secondary"
+                                title="Hạn dùng"
+                                icon={<CalendarClock size={16} />}
                                 onClick={() => {
                                   setEditingLimits(code);
                                   setMaxRedemptions(code.maxRedemptions === null ? '' : String(code.maxRedemptions));
                                   setEditExpiresAt(vietnamDateTimeInput(code.expiresAt)); setEditNoExpiry(code.expiresAt === null);
                                   setReason('');
                                 }}
-                              >
-                                Hạn dùng
-                              </Button>
-                              <Button variant={code.isActive ? 'danger' : 'secondary'} onClick={() => setToggling(code)}>
-                                {code.isActive ? 'Ngừng sử dụng' : 'Kích hoạt'}
-                              </Button>
+                              />
+                              <Button variant={code.isActive ? 'danger' : 'secondary'} title={code.isActive ? 'Ngừng sử dụng' : 'Kích hoạt'} icon={code.isActive ? <PowerOff size={16} /> : <Power size={16} />} onClick={() => setToggling(code)} />
                             </>
                           )}
                         </div>
@@ -359,7 +350,7 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
           {heroes.error ? <ErrorState error={heroes.error} onRetry={heroes.reload} /> : heroes.loading ? <p role="status">Đang tải tướng…</p> :
             <div className="max-h-64 overflow-y-auto">{visibleHeroes.map(h => <label key={h.id} className="flex cursor-pointer items-center gap-3 border-b border-border py-2 text-sm">
               <input type="checkbox" checked={heroIds.includes(h.id)} disabled={!heroIds.includes(h.id) && heroIds.length >= 50} onChange={() => setHeroIds(ids => ids.includes(h.id) ? ids.filter(id => id !== h.id) : [...ids, h.id])} />
-              <span>{h.name}<small className="block text-ink-muted">{classLabel(h.classCode)} · {h.code}</small></span></label>)}{!visibleHeroes.length && <p className="text-sm text-ink-muted">Không tìm thấy tướng.</p>}</div>}
+              <span>{h.name}<small className="block text-ink-muted">{classLabel(h.classCode)}</small></span></label>)}{!visibleHeroes.length && <p className="text-sm text-ink-muted">Không tìm thấy tướng.</p>}</div>}
         </div>}
         <p className="text-xs text-ink-muted">Có thể tặng xu và nhiều tướng trong cùng một mã. Nếu người chơi đã có tất cả tướng được tặng và mã không tặng xu, họ không mất lượt nhận.</p>
       </section>

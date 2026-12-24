@@ -251,11 +251,11 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
       {h => <tr key={h.heroId} className="relative hover:bg-surface-2 focus-within:bg-surface-2">
         <td className="whitespace-nowrap"><Link className="inline-flex items-center gap-1 font-bold text-gold-500 after:absolute after:inset-0"
           to={'?' + params + '&hero=' + h.heroId} aria-label={'Xem trận đấu của ' + h.heroName}>{h.heroName}<ArrowRight size={14} /></Link><div className="text-xs text-ink-muted">{classLabel(h.classCode)}</div></td>
-        <td className="text-right">{num(h.playerCount)}</td><td className="text-right">{num(h.picks)}</td>
-        <td className="text-right">{pct(ratio(h.picks, data.playerMatchCount))}</td>
+        <td>{num(h.playerCount)}</td><td>{num(h.picks)}</td>
+        <td>{pct(ratio(h.picks, data.playerMatchCount))}</td>
         {[h.exclusiveMatches, h.exclusiveWins, h.exclusiveDraws, h.exclusiveMatches - h.exclusiveWins - h.exclusiveDraws].map((n, i) =>
-          <td key={i} className="text-right tabular-nums">{num(n)}</td>)}
-        <td className="text-right font-bold">{pct(rate(h))}<div className={'whitespace-normal text-xs font-normal ' + (qualifies(h) ? 'text-ink-muted' : 'text-gold-500')}>{missingForComparison(h) || sampleLabel(h.exclusiveMatches)}</div></td>
+          <td key={i} className="tabular-nums">{num(n)}</td>)}
+        <td className="font-bold">{pct(rate(h))}<div className={'whitespace-normal text-xs font-normal ' + (qualifies(h) ? 'text-ink-muted' : 'text-gold-500')}>{missingForComparison(h) || sampleLabel(h.exclusiveMatches)}</div></td>
       </tr>}
       </StatisticsTable>}
   </Card>;
@@ -299,12 +299,12 @@ function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Ret
             <td><Link {...skillLink(s.skillId)} className="inline-flex items-center gap-2 font-bold text-gold-500 hover:underline">
               {s.skillName}<ArrowRight size={15} aria-hidden />
             </Link></td>
-            <td className="text-right"><Link {...skillLink(s.skillId, true)} aria-label={'Trận trang bị ' + s.skillName}
+            <td><Link {...skillLink(s.skillId, true)} aria-label={'Trận trang bị ' + s.skillName}
               className="block py-2 text-[#326484] hover:underline"><Magnitude value={s.matches} max={maximum} color="blue" label={num(s.matches)} /></Link></td>
-            <td className="text-right"><Link {...skillLink(s.skillId)} className="font-semibold text-gold-500 hover:underline">
+            <td><Link {...skillLink(s.skillId)} className="font-semibold text-gold-500 hover:underline">
               {num(s.activated)}
             </Link></td>
-            <td className="text-right"><Link {...skillLink(s.skillId)} aria-label={'Trận kích hoạt ' + s.skillName}
+            <td><Link {...skillLink(s.skillId)} aria-label={'Trận kích hoạt ' + s.skillName}
               className="block py-2 text-gold-500 hover:underline"><Magnitude value={s.uses} max={maximum} color="gold" label={num(s.uses)} /></Link></td>
           </tr>}
       </StatisticsTable>}

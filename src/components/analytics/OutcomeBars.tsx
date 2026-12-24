@@ -40,9 +40,9 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
           <td className="font-bold">{row.href ? <Link to={row.href} className="text-gold-500 hover:underline"
             state={{ previousHistory: { name: row.historySource ?? 'Phe và kỹ năng', steps: 1, visit: row.href } }}>{row.label}</Link> : row.label}{row.uid && <small className="block font-normal text-ink-muted">{row.uid}</small>}</td>
           {[row.matches, row.wins, row.draws, row.losses].map((value, index) => (
-            <td key={index} className="text-right tabular-nums">{formatNumber(value)}</td>
+            <td key={index} className="tabular-nums">{formatNumber(value)}</td>
           ))}
-          <td className="text-right tabular-nums">{formatPercent(row.winRate)}<small className="block text-ink-muted">{sampleLabel(row.decided ?? row.matches)}</small></td>
+          <td className="tabular-nums">{formatPercent(row.winRate)}<small className="block text-ink-muted">{sampleLabel(row.decided ?? row.matches)}</small></td>
         </tr>}
     </StatisticsTable>
   );

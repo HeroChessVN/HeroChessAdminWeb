@@ -1,5 +1,5 @@
 import { useAuth } from '../auth/AuthContext';
-import { ArrowRight, Gift, ShoppingBag, Store } from 'lucide-react';
+import { ArrowRight, Store } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { StatisticsCard, StatisticsHeading } from '../components/analytics/StatisticsUI';
 import { ErrorState } from '../components/ui/ErrorState';
@@ -25,7 +25,7 @@ export function CommerceStatisticsPage() {
         description="Xem năm mục mới nhất trong mỗi danh sách." />
       <div className={canShop && canGift ? 'grid gap-5 lg:grid-cols-2' : 'grid'}>
         {canShop && <StatisticsCard
-          title={<span className="flex items-center gap-2"><ShoppingBag size={19} className="text-gold-500" /> Giao dịch gần đây</span>}
+          title="Giao dịch gần đây"
           description={purchases.data && `${formatNumber(purchases.data.total)} giao dịch mua tướng`}
           actions={<Link to="/shop?tab=purchases" className="inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline">Lịch sử mua <ArrowRight size={16} /></Link>}>
             {purchases.error ? <ErrorState error={purchases.error} onRetry={purchases.reload} />
@@ -40,7 +40,7 @@ export function CommerceStatisticsPage() {
                 </ul> : <p className="text-sm text-ink-muted">Chưa có giao dịch.</p>}
         </StatisticsCard>}
         {canGift && <StatisticsCard
-          title={<span className="flex items-center gap-2"><Gift size={19} className="text-gold-500" /> Mã quà tặng gần đây</span>}
+          title="Mã quà tặng gần đây"
           description={gifts.data && `${formatNumber(gifts.data.total)} mã quà tặng`}
           actions={<Link to="/gift-codes" className="inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline">Xem tất cả <ArrowRight size={16} /></Link>}>
             {gifts.error ? <ErrorState error={gifts.error} onRetry={gifts.reload} /> : gifts.loading ? <Skeleton className="h-20 w-full" />
