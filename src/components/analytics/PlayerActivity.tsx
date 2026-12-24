@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { RefreshCw, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { classLabel } from '../../lib/classLabel';
 import { formatCoin, formatDateTime, formatNumber } from '../../lib/format';
 import { useResource } from '../../lib/useResource';
-import { Button } from '../ui/Button';
 import { StatisticsCard as Card } from './StatisticsUI';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
@@ -100,8 +99,7 @@ export function PlayerActivity() {
     coinSpent: sum.coinSpent + BigInt(point.coinSpent)
   }), { logins: null as number | null, newPlayers: 0, matches: 0, coinSpent: 0n });
 
-  return <Card title={<span className="flex items-center gap-2"><Users size={18} className="text-gold-500" /> Hoạt động người chơi</span>}
-    actions={<Button variant="secondary" icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>}>
+  return <Card title={<span className="flex items-center gap-2"><Users size={18} className="text-gold-500" /> Hoạt động người chơi</span>}>
     <div className="mb-4 flex flex-wrap items-end gap-3">
       <label><span className="field-label">Xem theo</span>
         <select className="input" value={period} onChange={event => setSelection(current => ({ ...current, period: event.target.value as Period }))}>

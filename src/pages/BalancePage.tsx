@@ -6,13 +6,12 @@ import { HeroScatter, HeroBars, Magnitude, comparisonRule, missingForComparison,
 import { balanceLink, balanceParams, useBalanceScroll } from '../lib/balanceNavigation';
 import { HeroHistory } from '../components/analytics/HeroHistory';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Bot, ChartColumn, RefreshCw, Scale, Swords, Users, UserRound } from 'lucide-react';
+import { ArrowRight, Bot, ChartColumn, Scale, Swords, Users, UserRound } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { hasPermission, PERMISSION_ANALYTICS, PERMISSION_READ } from '../lib/permissions';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
 import { Metric, StatisticsCard as Card, StatisticsHeading } from '../components/analytics/StatisticsUI';
 import { OutcomeBars } from '../components/analytics/OutcomeBars';
-import { Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Skeleton } from '../components/ui/Skeleton';
 import { periodQuery, playerBatch, type AnalyticsPeriod } from '../lib/analyticsPeriod';
@@ -23,12 +22,12 @@ import { matchLabel } from '../lib/matchLabels';
 import type { AdminBalanceAnalyticsDto, AdminBotAnalyticsDto, AdminHeroWinRateDto } from '../lib/types';
 import { useResource } from '../lib/useResource';
 
-const pageInfo = {
-  overview: ['Cân bằng trò chơi', 'Xem lợi thế đi trước và tìm những tướng cần kiểm tra thêm trong các trận xếp hạng.'],
-  heroes: ['Thống kê tướng', 'So sánh tỷ lệ thắng và tỷ lệ chọn trong các trận xếp hạng. Bấm tên tướng trong bảng để xem lịch sử đấu.'],
-  teams: ['Thống kê phe và kỹ năng', 'So sánh các phe hoặc kỹ năng trong trận xếp hạng. Chọn một mục trong phần kết quả để xem các trận liên quan.'],
-  bot: ['Thống kê đấu với máy', 'So sánh tỷ lệ thắng của người chơi ở từng độ khó. Bấm vào một độ khó để xem lịch sử đấu.'],
-  players: ['Thống kê người chơi', 'So sánh tỷ lệ thắng và số trận của từng người chơi theo thời gian, chế độ và kết quả.']
+const pageTitles = {
+  overview: 'Cân bằng trò chơi',
+  heroes: 'Thống kê tướng',
+  teams: 'Thống kê phe và kỹ năng',
+  bot: 'Thống kê đấu với máy',
+  players: 'Thống kê người chơi'
 } as const;
 
 const tabs = [
@@ -42,7 +41,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   const value = params.get('period');
   const period: AnalyticsPeriod = value === '7' || value === '90' || value === 'all' ? value : '30';
   const section = overview ? 'overview' : tabs.find(([key]) => key === params.get('section'))?.[0] ?? 'heroes';
-  const [pageTitle, pageDescription] = pageInfo[section];
+  const pageTitle = pageTitles[section];
   const vsBot = section === 'bot';
   const allowed = hasPermission(permissions, PERMISSION_ANALYTICS);
   const account = params.get('account');
@@ -88,9 +87,8 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   })) : [];
   return <div className="mx-auto max-w-7xl space-y-5">
     <StatisticsHeading icon={tabs.find(([key]) => key === section)?.[2] ?? Scale} title={pageTitle}
-      description={pageDescription + ' Thống kê theo ngày kết thúc trận (giờ Việt Nam).'}>
+      description="Theo ngày kết thúc trận, giờ Việt Nam.">
       <AnalyticsPeriodSelect value={period} onChange={next => setParams(balanceParams(params, section, next))} />
-      <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>
     <nav aria-label="Phân tích cân bằng" className="flex flex-wrap gap-1 rounded-xl border border-[#d1c5b3] bg-panel p-2">
       {hasPermission(permissions, PERMISSION_READ) && <Link to={balanceLink(params, 'overview')} aria-current={overview ? 'page' : undefined}

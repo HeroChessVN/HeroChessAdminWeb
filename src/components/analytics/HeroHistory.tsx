@@ -5,7 +5,7 @@ import { balanceParams, balanceLink, useBalanceScroll } from '../../lib/balanceN
 import { useAuth } from '../../auth/AuthContext';
 import { hasPermission, PERMISSION_READ } from '../../lib/permissions';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, RefreshCw, Search, Swords, Trophy, ShieldX, Equal, Percent } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Search, Swords, Trophy, ShieldX, Equal, Percent } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
 import { periodQuery, type AnalyticsPeriod } from '../../lib/analyticsPeriod';
@@ -273,7 +273,6 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
         ranked ? 'Trận xếp hạng được lọc theo ngày kết thúc.' : personal ? (data?.playerUid ? 'Mã ' + data.playerUid + ' · ' : '') + 'Thống kê theo ngày kết thúc trận.' :
         'Lọc trận xếp hạng theo ngày kết thúc. Trận cả hai bên cùng chọn được tính một lần.'}>
       <AnalyticsPeriodSelect value={period} onChange={value => change(1, value)} />
-      <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>
     {focused && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 p-3 text-sm">
       <strong>Ngày tạo trận · {dateSpan(focused.from, focused.to)} (giờ Việt Nam)</strong>

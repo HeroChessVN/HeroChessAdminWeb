@@ -1,16 +1,16 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { Receipt } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { usePagedResource } from '../lib/useResource';
 import type { AdminPurchasePageDto } from '../lib/types';
-import { formatCoin, formatDateTime, formatNumber } from '../lib/format';
+import { formatCoin, formatDateTime } from '../lib/format';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/ErrorState';
 import { EmptyState } from '../components/ui/EmptyState';
 import { TableSkeleton } from '../components/ui/Skeleton';
 
-export function PurchaseHistoryPage() {
+export function PurchaseHistoryPage({ tabs }: { tabs: ReactNode }) {
   const purchases = usePagedResource(
     useCallback(
       (cursor: string | null, signal: AbortSignal) =>
@@ -28,7 +28,7 @@ export function PurchaseHistoryPage() {
             Lịch sử mua
           </span>
         }
-        description={`${formatNumber(purchases.total)} giao dịch mua tướng của người chơi.`}
+        tabs={tabs}
       >
         {purchases.error ? (
           <ErrorState error={purchases.error} onRetry={purchases.reload} />

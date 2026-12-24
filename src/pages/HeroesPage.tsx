@@ -2,11 +2,12 @@ import { matchLabel } from '../lib/matchLabels';
 // Vai trò file: Trang quản lý Hero — danh sách, tìm kiếm, lọc, phân trang cursor, tạo/sửa/bật-tắt/gán phe.
 // Mọi thao tác ghi đều gửi `reason` bắt buộc và có hộp thoại xác nhận.
 
-import { useCallback, useMemo, useState } from 'react';
-import { Filter, Plus, RefreshCw, Search, Swords } from 'lucide-react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Plus, Search, Swords } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { loadChessClasses } from '../lib/chessClasses';
-import { usePagedResource, useResource } from '../lib/useResource';
+import { useAppliedFilters, usePagedResource, useResource } from '../lib/useResource';
+import { useTabFocus } from '../lib/useTabFocus';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_HERO, PERMISSION_SHOP } from '../lib/permissions';
 import type { AdminFactionDto, AdminHeroDto, AdminHeroPageDto, ChessClassDto } from '../lib/types';
@@ -34,25 +35,33 @@ interface Filters {
 
 const emptyFilters: Filters = { query: '', classCode: '', factionCode: '', enabled: '', inShop: '' };
 
+const tabs = ['Tướng', 'Nhân vật lịch sử', 'Nội tại tướng', 'Bảng điểm đội hình'];
+
 export function HeroesPage() {
   const [tab, setTab] = useState('Tướng');
   const { permissions } = useAuth();
-  return <div className="space-y-4">
-    <nav className="flex flex-wrap gap-2" aria-label="Danh mục tướng">
-      {['Tướng', 'Nhân vật lịch sử', 'Nội tại tướng', 'Bảng điểm đội hình'].map(t =>
-        <Button key={t} aria-pressed={t === tab} variant={t === tab ? 'primary' : 'secondary'} onClick={() => setTab(t)}>{t}</Button>)}
+  const nav = useTabFocus(tab);
+  const tabNav = (
+    <nav ref={nav} className="page-tabs" aria-label="Danh mục tướng">
+      {tabs.map(label => (
+        <button key={label} type="button" className="page-tab" aria-pressed={label === tab} onClick={() => setTab(label)}>
+          {label}
+        </button>
+      ))}
     </nav>
-    {tab === 'Tướng' ? <HeroList /> : <HeroWorkshop key={tab} tab={tab} writable={canWrite(permissions, PERMISSION_HERO)} />}
-  </div>;
+  );
+  return tab === 'Tướng'
+    ? <HeroList tabs={tabNav} />
+    : <HeroWorkshop key={tab} tab={tab} tabs={tabNav} writable={canWrite(permissions, PERMISSION_HERO)} />;
 }
 
-function HeroList() {
+function HeroList({ tabs }: { tabs: ReactNode }) {
   const { permissions } = useAuth();
   const writable = canWrite(permissions, PERMISSION_HERO);
   const { notify } = useToast();
 
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [applied, setApplied] = useState<Filters>(emptyFilters);
+  const applied = useAppliedFilters(filters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminHeroDto | 'new' | null>(null);
   const [toggling, setToggling] = useState<AdminHeroDto | null>(null);
@@ -119,103 +128,55 @@ function HeroList() {
             Danh mục tướng
           </span>
         }
-        description={`${formatNumber(heroes.total)} tướng. Tìm theo tên hoặc mã, lọc theo loại quân, phe và trạng thái. Mở chi tiết tướng để gán phe.`}
-        actions={
+        tabs={tabs}
+        filters={
           <>
-            <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={heroes.reload}>
-              Làm mới
-            </Button>
-            {writable && (
-              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing('new')}>
-                Thêm tướng
-              </Button>
-            )}
-          </>
-        }
-      >
-        <form
-          className="mb-5 grid gap-3 rounded-lg border border-border bg-surface-2 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
-          onSubmit={event => {
-            event.preventDefault();
-            setApplied(filters);
-          }}
-        >
-          <div className="sm:col-span-2 xl:col-span-1">
-            <label className="field-label" htmlFor="hero-search">
-              Tìm kiếm
-            </label>
             <div className="relative">
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
               <input
-                id="hero-search"
+                id="hero-search" aria-label="Tìm kiếm"
                 className="input pl-8"
                 placeholder="Tên hoặc mã tướng"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
             </div>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="hero-class">
-              Loại quân
-            </label>
-            <select id="hero-class" className="input" value={filters.classCode} onChange={event => setFilters(current => ({ ...current, classCode: event.target.value }))}>
-              <option value="">Tất cả</option>
+            <select id="hero-class" aria-label="Loại quân" className="input" value={filters.classCode} onChange={event => setFilters(current => ({ ...current, classCode: event.target.value }))}>
+              <option value="">Mọi loại quân</option>
               {classCodes.map(code => (
                 <option key={code} value={code}>
                   {classLabel(code, classes.data)}
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="hero-faction">
-              Phe
-            </label>
-            <select id="hero-faction" className="input" value={filters.factionCode} onChange={event => setFilters(current => ({ ...current, factionCode: event.target.value }))}>
-              <option value="">Tất cả</option>
+            <select id="hero-faction" aria-label="Phe" className="input" value={filters.factionCode} onChange={event => setFilters(current => ({ ...current, factionCode: event.target.value }))}>
+              <option value="">Mọi phe</option>
               {(factions.data ?? []).map(faction => (
                 <option key={faction.id} value={faction.code}>
                   {faction.name} ({faction.code})
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="hero-enabled">
-              Trạng thái sử dụng
-            </label>
-            <select id="hero-enabled" className="input" value={filters.enabled} onChange={event => setFilters(current => ({ ...current, enabled: event.target.value as Filters['enabled'] }))}>
-              <option value="">Tất cả</option>
+            <select id="hero-enabled" aria-label="Trạng thái" className="input" value={filters.enabled} onChange={event => setFilters(current => ({ ...current, enabled: event.target.value as Filters['enabled'] }))}>
+              <option value="">Mọi trạng thái</option>
               <option value="true">Đã bật</option>
               <option value="false">Đã tắt</option>
             </select>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="hero-listing">Hiển thị trong cửa hàng</label>
-            <select id="hero-listing" className="input" value={filters.inShop} onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}>
-              <option value="">Tất cả</option>
-              <option value="true">Đang hiện</option>
-              <option value="false">Đang ẩn</option>
+            <select id="hero-listing" aria-label="Cửa hàng" className="input" value={filters.inShop} onChange={event => setFilters(current => ({ ...current, inShop: event.target.value as Filters['inShop'] }))}>
+              <option value="">Cửa hàng: tất cả</option>
+              <option value="true">Hiện cửa hàng</option>
+              <option value="false">Ẩn cửa hàng</option>
             </select>
-          </div>
-          <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 xl:col-span-5">
-            <Button type="submit" variant="secondary" icon={<Filter size={15} />}>
-              Áp dụng bộ lọc
+          </>
+        }
+        actions={
+          writable && (
+            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing('new')}>
+              Thêm tướng
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setFilters(emptyFilters);
-                setApplied(emptyFilters);
-              }}
-            >
-              Đặt lại
-            </Button>
-          </div>
-        </form>
-
+          )
+        }
+      >
         {heroes.error ? (
           <ErrorState error={heroes.error} onRetry={heroes.reload} />
         ) : heroes.loading ? (
@@ -223,7 +184,7 @@ function HeroList() {
         ) : heroes.items.length === 0 ? (
           <EmptyState
             title={hasAppliedFilters ? "Không tìm thấy tướng phù hợp" : "Danh mục chưa có tướng"}
-            description={hasAppliedFilters ? "Thay đổi từ khóa hoặc đặt lại bộ lọc." : undefined}
+            description={hasAppliedFilters ? "Thử đổi từ khóa hoặc chọn lại bộ lọc." : undefined}
             action={
               writable ? (
                 <Button variant="secondary" icon={<Plus size={15} />} onClick={() => setEditing('new')}>

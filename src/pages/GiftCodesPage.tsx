@@ -4,9 +4,9 @@ import { IntegerInput } from '../components/ui/IntegerInput';
 // Mã để trống thì backend tự sinh 12 ký tự; mọi thao tác ghi đều cần `reason`.
 
 import { useCallback, useEffect, useState } from 'react';
-import { Copy, Gift, Plus, RefreshCw, Search, Ticket } from 'lucide-react';
+import { Copy, Gift, Plus, Search, Ticket } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
-import { usePagedResource, useResource } from '../lib/useResource';
+import { useAppliedFilters, usePagedResource, useResource } from '../lib/useResource';
 import { optionalLimit, positiveInteger, giftState, rewardSummary } from '../lib/giftCodes';
 import { useAuth } from '../auth/AuthContext';
 import { canWrite, PERMISSION_GIFTCODE } from '../lib/permissions';
@@ -43,7 +43,8 @@ export function GiftCodesPage() {
   const { notify } = useToast();
 
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [applied, setApplied] = useState<Filters>(emptyFilters);
+  const applied = useAppliedFilters(filters);
+  const hasFilters = Object.values(filters).some(Boolean);
 
   const [creating, setCreating] = useState(false);
   const [toggling, setToggling] = useState<AdminGiftCodeDto | null>(null);
@@ -118,82 +119,46 @@ export function GiftCodesPage() {
             Danh sách mã quà tặng
           </span>
         }
-        description={`${formatNumber(codes.total)} mã. Bấm “Lịch sử” để xem ai đã nhận quà. Khi tạo mã mới, để trống ô mã để hệ thống tạo mã gồm 12 ký tự.`}
-        actions={
+        filters={
           <>
-            <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={codes.reload}>
-              Làm mới
-            </Button>
-            {writable && (
-              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)}>
-                Tạo mã quà tặng
-              </Button>
-            )}
-          </>
-        }
-      >
-        <form
-          className="mb-4 grid gap-3 sm:grid-cols-3"
-          onSubmit={event => {
-            event.preventDefault();
-            setApplied(filters);
-          }}
-        >
-          <div>
-            <label className="field-label" htmlFor="gift-search">
-              Tìm kiếm
-            </label>
             <div className="relative">
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
               <input
-                id="gift-search"
+                id="gift-search" aria-label="Tìm kiếm"
                 className="input pl-8 font-mono"
                 placeholder="Mã quà tặng"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}
               />
             </div>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="gift-active">
-              Trạng thái kích hoạt
-            </label>
             <select
-              id="gift-active"
+              id="gift-active" aria-label="Trạng thái kích hoạt"
               className="input"
               value={filters.active}
               onChange={event => setFilters(current => ({ ...current, active: event.target.value as Filters['active'] }))}
             >
-              <option value="">Tất cả</option>
+              <option value="">Mọi trạng thái</option>
               <option value="true">Đã kích hoạt</option>
               <option value="false">Đã ngừng sử dụng</option>
             </select>
-          </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="primary" className="flex-1">
-              Lọc
+          </>
+        }
+        actions={
+          writable && (
+            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)}>
+              Tạo mã quà tặng
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setFilters(emptyFilters);
-                setApplied(emptyFilters);
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
-          </div>
-        </form>
-
+          )
+        }
+      >
         {codes.error ? (
           <ErrorState error={codes.error} onRetry={codes.reload} />
         ) : codes.loading ? (
           <TableSkeleton rows={6} columns={6} />
         ) : codes.items.length === 0 ? (
           <EmptyState
-            title="Chưa có mã quà tặng nào"
-            description="Tạo mã đầu tiên để phát thưởng cho người chơi."
+            title={hasFilters ? 'Không có mã quà tặng nào khớp bộ lọc' : 'Chưa có mã quà tặng nào'}
+            description={hasFilters ? 'Thử đổi từ khóa hoặc chọn lại bộ lọc.' : 'Tạo mã đầu tiên để phát thưởng cho người chơi.'}
             action={
               writable ? (
                 <Button variant="secondary" icon={<Plus size={15} />} onClick={() => setCreating(true)}>

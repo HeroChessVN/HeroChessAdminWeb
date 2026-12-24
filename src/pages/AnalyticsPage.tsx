@@ -7,7 +7,7 @@ import { loadChessClasses } from '../lib/chessClasses';
 import { matchLabel } from '../lib/matchLabels';
 import { useAuth } from '../auth/AuthContext';
 import { hasPermission, PERMISSION_HERO } from '../lib/permissions';
-import { BarChart3, Bot, RefreshCw, TrendingUp } from 'lucide-react';
+import { BarChart3, Bot, TrendingUp } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { periodQuery, type AnalyticsPeriod } from '../lib/analyticsPeriod';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
@@ -67,18 +67,6 @@ export function AnalyticsPage() {
               </Button>
             ))}
           </div>
-          <Button
-            variant="secondary"
-            icon={<RefreshCw size={15} />}
-            onClick={() => {
-              balance.reload();
-              bot.reload();
-              catalog.reload();
-              classes.reload();
-            }}
-          >
-            Làm mới
-          </Button>
       </div>
 
       {balance.error ? (

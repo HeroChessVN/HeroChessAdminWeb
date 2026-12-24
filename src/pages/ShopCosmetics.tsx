@@ -1,6 +1,5 @@
 import { IntegerInput } from '../components/ui/IntegerInput';
-import { useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
@@ -24,7 +23,7 @@ interface ShopCosmetic {
   isEnabled: boolean;
 }
 
-export function ShopCosmetics() {
+export function ShopCosmetics({ tabs }: { tabs: ReactNode }) {
   const { permissions } = useAuth();
   const writable = canWrite(permissions, PERMISSION_SHOP);
   const { notify } = useToast();
@@ -64,8 +63,7 @@ export function ShopCosmetics() {
     <>
       <Card
         title="Giá bàn cờ và bộ quân"
-        description="Giá mới áp dụng cho các lượt mua tiếp theo. Bàn cờ và bộ quân mặc định luôn miễn phí."
-        actions={<Button variant="secondary" icon={<RefreshCw size={15} />} onClick={cosmetics.reload}>Làm mới</Button>}
+        tabs={tabs}
       >
         {cosmetics.error ? <ErrorState error={cosmetics.error} onRetry={cosmetics.reload} />
           : cosmetics.loading ? <TableSkeleton rows={4} columns={5} />

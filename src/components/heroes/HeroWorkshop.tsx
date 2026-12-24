@@ -1,8 +1,9 @@
 import { classLabel } from '../../lib/classLabel';
 import { formatNumber } from '../../lib/format';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
+import { Plus, Search } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ErrorState } from '../ui/ErrorState';
@@ -26,21 +27,22 @@ function breakdown(e: Estimate) {
     e.raw > e.suggested ? 'Giới hạn ' + formatNumber(e.suggested) : ''].filter(Boolean).join(' · ');
 }
 
-export function HeroWorkshop({ tab, writable }: { tab: string; writable: boolean }) {
+export function HeroWorkshop({ tab, tabs, writable }: { tab: string; tabs: ReactNode; writable: boolean }) {
   const resource = useWorkshop();
   const [filter, setFilter] = useState('');
   const [edit, setEdit] = useState<Partial<Trait> | null>(null);
   const { data } = resource;
-  if (resource.error) return <ErrorState error={resource.error} onRetry={resource.reload} />;
-  if (!data) return <p role="status">Đang tải danh mục…</p>;
+  if (resource.error) return <Card title={tab} tabs={tabs}><ErrorState error={resource.error} onRetry={resource.reload} /></Card>;
+  if (!data) return <Card title={tab} tabs={tabs}><p role="status">Đang tải danh mục…</p></Card>;
   const sp = tab === 'Bảng điểm đội hình';
   const trait = tab === 'Nội tại tướng';
   const matches = (s: string) => s.toLowerCase().includes(filter.trim().toLowerCase());
-  return <Card title={tab} description={sp ? 'Tạo tướng hoặc đổi nội tại sẽ tự tính điểm đội hình. Mức nhập tay được giữ đến khi đổi nội tại hoặc chỉnh các tham số tính điểm. Giới hạn hiện tại là ' + formatNumber(data.maximum) + ' điểm đội hình.'
-    : trait ? 'Nội tại là khả năng riêng của tướng. Mỗi nội tại chỉ gán cho một tướng. Chọn “Sao chép” để tạo nội tại tương tự cho tướng khác.'
-    : 'Tạo nhân vật trước, sau đó chọn nhân vật trong mục Thêm tướng. Có thể lưu tướng chưa có mô hình ở trạng thái tắt.'}
-    actions={!sp && writable && <Button onClick={() => setEdit({})}>Thêm {trait ? 'nội tại' : 'nhân vật'}</Button>}>
-    <input className="input mb-4" type="search" aria-label="Tìm trong danh mục" placeholder="Tìm theo tên, mã hoặc loại quân" value={filter} onChange={e => setFilter(e.target.value)} />
+  return <Card title={tab} tabs={tabs} description={sp && 'Tối đa ' + formatNumber(data.maximum) + ' điểm đội hình.'}
+    filters={<div className="relative">
+      <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
+      <input className="input pl-8" type="search" aria-label="Tìm trong danh mục" placeholder="Tìm theo tên, mã hoặc loại quân" value={filter} onChange={e => setFilter(e.target.value)} />
+    </div>}
+    actions={!sp && writable && <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEdit({})}>Thêm {trait ? 'nội tại' : 'nhân vật'}</Button>}>
     <div className="table-scroll">
     {sp ? <table className="data-table"><thead><tr><th>Tướng</th><th>Đang soạn</th><th>Điểm đội hình đã phát hành</th><th>Theo công thức</th><th>Cách tính</th></tr></thead>
       <tbody>{data.heroes.filter(h => matches([h.name, h.classCode, classLabel(h.classCode)].join(' '))).map(h => <tr key={h.id}>
