@@ -10,7 +10,9 @@ export function balanceParams(source: URLSearchParams, section: string, period =
     if (value && (key !== 'page' || period === (source.get('period') || '30'))) query.set(key, value);
   }
   if (section === 'players') {
-    for (const key of ['comparePlayers', 'mode', 'outcome', 'trendUnit']) {
+    if (period === (source.get('period') || '30') && source.has('playerBatch'))
+      query.set('playerBatch', source.get('playerBatch')!);
+    for (const key of ['comparePlayers', 'playerSearch', 'mode', 'outcome', 'trendUnit']) {
       const value = source.get(key);
       if (value) query.set(key, value);
     }
@@ -26,6 +28,11 @@ export function balanceParams(source: URLSearchParams, section: string, period =
   if (section === 'overview' && source.get('points') === 'all') query.set('points', 'all');
   if (section === 'overview' && source.get('focusHero')) query.set('focusHero', source.get('focusHero')!);
   if (period !== (source.get('period') || '30')) query.delete('trendUnit');
+  source.forEach((value, key) => {
+    if (!key.startsWith('table.')) return;
+    if (key.endsWith('.page') && period !== (source.get('period') || '30')) return;
+    query.set(key, value);
+  });
   return query;
 }
 
@@ -38,6 +45,10 @@ export function useBalanceScroll(ready: boolean, visit = '') {
   const positions = useOutletContext<Map<string, number>>();
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
+  // Sorting or typing in a table must not scroll back to the page heading.
+  for (const key of [...params.keys()]) {
+    if (key.startsWith('table.') || key === 'page') params.delete(key);
+  }
   params.delete('match');
   params.delete('trendUnit');
   params.delete('metric');

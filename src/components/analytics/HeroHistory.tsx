@@ -269,9 +269,9 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
       {data && <span aria-current="page" className="inline-flex items-center gap-2 text-ink-muted"><ArrowRight size={14} />{title}</span>}
     </nav>
     <StatisticsHeading icon={Swords} title={team || ranked || bot ? title : data ? 'Trận đấu của ' + title : personal ? 'Lịch sử người chơi' : 'Trận đấu theo tướng'}
-      description={bot ? 'Các trận đấu với máy đã kết thúc, tính theo ngày tạo trận.' : team ? 'Mỗi trận xếp hạng đã kết thúc chỉ tính một lần, kể cả khi hai bên cùng dùng phe hoặc kỹ năng đang xem.' : firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
-        ranked ? 'Tất cả trận xếp hạng đã kết thúc, lọc theo ngày tạo trận.' : personal ? (data?.playerUid ? 'Mã ' + data.playerUid + ' · ' : '') + 'Các trận đã kết thúc trong kỳ, tính theo ngày tạo trận.' :
-        'Trận xếp hạng đã kết thúc, lọc theo ngày tạo trận. Trận cả hai bên cùng chọn được tính một lần.'}>
+      description={bot ? 'Trận đấu với máy được tính theo ngày kết thúc.' : team ? 'Mỗi trận xếp hạng đã kết thúc chỉ tính một lần, kể cả khi hai bên cùng dùng phe hoặc kỹ năng đang xem.' : firstMove ? 'Chỉ tính trận xếp hạng có hai người chơi và xác định được bên đi trước. Chọn thẻ kết quả để lọc theo bên đó.' :
+        ranked ? 'Trận xếp hạng được lọc theo ngày kết thúc.' : personal ? (data?.playerUid ? 'Mã ' + data.playerUid + ' · ' : '') + 'Thống kê theo ngày kết thúc trận.' :
+        'Lọc trận xếp hạng theo ngày kết thúc. Trận cả hai bên cùng chọn được tính một lần.'}>
       <AnalyticsPeriodSelect value={period} onChange={value => change(1, value)} />
       <Button icon={<RefreshCw size={15} />} onClick={resource.reload}>Làm mới</Button>
     </StatisticsHeading>

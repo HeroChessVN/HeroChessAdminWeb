@@ -19,7 +19,7 @@ export function HeroTrendChart({ rows, period, range, usage }: {
   const points = buckets(rows, unit, range.from, range.to);
   const hasTotals = rows.some(row => row.matches != null);
   return <StatisticsCard title="Diễn biến theo thời gian"
-    description={'Tính tất cả trận khớp bộ lọc theo ngày tạo trận (giờ Việt Nam). ' +
+    description={'Tính tất cả trận khớp bộ lọc theo ngày kết thúc (giờ Việt Nam). ' +
       (ranked ? 'Thắng, thua và hòa tính theo bên đi trước. Số trận đấu gồm cả trận chưa xác định bên đi trước.' :
         showMatches ? 'Tỷ lệ thắng tính cả trận hòa.' : usageLabel + ' = ' + description.toLowerCase() + ' / tổng số đội hình phù hợp.')}>
     <TrendPlot key={unit} range={range} unit={unit} controls={controls} wins={winLabel}

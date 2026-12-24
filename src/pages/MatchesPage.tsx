@@ -84,7 +84,7 @@ export function MatchesPage() {
             Danh sách trận đấu
           </span>
         }
-        description={`${matches.loading ? 'Đang tải danh sách…' : formatNumber(total) + ' trận.'} Lọc theo thời gian tạo trận (giờ Việt Nam). Danh sách gồm cả trận đã hủy nếu chọn tất cả trạng thái. Nhãn “Cần kiểm tra” giúp bạn tìm các trận ngắn lặp lại giữa cùng hai người chơi.`}
+        description={`${matches.loading ? 'Đang tải danh sách…' : formatNumber(total) + ' trận.'} Lọc theo giờ Việt Nam. Trận hoàn tất tính theo lúc kết thúc, các trận khác tính theo lúc tạo. Danh sách gồm cả trận đã hủy nếu chọn tất cả trạng thái. Nhãn “Cần kiểm tra” giúp bạn tìm các trận ngắn lặp lại giữa cùng hai người chơi.`}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={() => setRefresh(n => n + 1)}>
             Làm mới
@@ -176,7 +176,7 @@ export function MatchesPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Thời gian tạo trận</th>
+                    <th>Thời gian trận</th>
                     <th>Chế độ</th>
                     <th>Hai bên thi đấu</th>
                     <th>Trạng thái</th>
@@ -187,7 +187,10 @@ export function MatchesPage() {
                 <tbody>
                   {matches.items.map(match => (
                     <tr key={match.id}>
-                      <td className="whitespace-nowrap text-ink-muted">{formatDateTime(match.createdAt)}</td>
+                      <td className="whitespace-nowrap text-ink-muted">
+                        <div>Tạo lúc {formatDateTime(match.createdAt)}</div>
+                        {match.endedAt && <div>Kết thúc lúc {formatDateTime(match.endedAt)}</div>}
+                      </td>
                       <td>
                         <Badge tone={match.mode === 'ranked' ? 'gold' : 'info'}>{matchLabel('mode', match.mode)}</Badge>
                       </td>

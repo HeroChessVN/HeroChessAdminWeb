@@ -42,7 +42,7 @@ export function AnalyticsPage() {
   return (
     <div className="space-y-5">
       <StatisticsHeading icon={BarChart3} title="Kết quả trận và cân bằng"
-        description="Dữ liệu từ các trận đã kết thúc, lọc theo ngày tạo trận.">
+        description="Lọc theo ngày kết thúc trận (giờ Việt Nam).">
         <AnalyticsPeriodSelect value={period} onChange={setPeriod} />
       </StatisticsHeading>
       <div className="flex flex-wrap items-center gap-3">
