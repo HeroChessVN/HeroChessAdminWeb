@@ -1,4 +1,6 @@
 export const ruleLabels: Record<string, string> = {
+  maxRooks: 'Xe tối đa', maxCannons: 'Pháo tối đa', maxHorses: 'Mã tối đa', maxElephants: 'Tượng tối đa',
+  minSoldiers: 'Tốt tối thiểu', maxSoldiers: 'Tốt tối đa',
   minArmyPieces: 'Số quân tối thiểu', maxArmyPieces: 'Số quân tối đa',
   minMajorAndSupportPieces: 'Tổng Xe, Pháo, Mã và Tượng tối thiểu',
   setupBudget: 'Giới hạn tổng điểm đội hình', heroSpMaximum: 'Điểm đội hình tối đa mỗi tướng', turnSeconds: 'Thời gian mỗi lượt (giây)',
@@ -19,6 +21,9 @@ export function validateConfiguration(values: Record<string, number>, policies: 
     else if (value === undefined || !Number.isSafeInteger(value) || value < p.minimum || value > p.maximum || (value - p.minimum) % p.step !== 0)
       errors[key] = 'VALUE_OUTSIDE_POLICY';
   }
+  if (values.minSoldiers! > values.maxSoldiers!) errors.minSoldiers = 'INVALID_PIECE_RANGE';
+  if (values.minArmyPieces! > 3 + values.maxSoldiers! + values.maxRooks! + values.maxCannons! + values.maxHorses! + values.maxElephants!)
+    errors.minArmyPieces = 'INSUFFICIENT_CAPACITY';
   if (values.drawCoinReward! > values.winnerCoinReward!) errors.drawCoinReward = 'DRAW_EXCEEDS_WINNER_REWARD';
   if (!metadata.eloKFactors.includes(values.eloKFactor!)) errors.eloKFactor = 'UNSUPPORTED_K_FACTOR';
   return errors;
@@ -35,7 +40,7 @@ export function gameReleaseIssues(details: unknown, labels: Record<string, strin
   const reasons: Record<string, string> = {
     REQUIRED: 'Hãy nhập giá trị cho thông số này.', POLICY_REQUIRED: 'Hãy nhập mức tối thiểu, tối đa và mức tăng mỗi bước.', UNKNOWN_PARAMETER: 'Thông số không được hỗ trợ.',
     INVALID_POLICY: 'Kiểm tra mức tối thiểu, tối đa và mức tăng mỗi bước theo giới hạn hệ thống.', VALUE_OUTSIDE_POLICY: 'Nhập số trong khoảng cho phép và đúng mức tăng mỗi bước.',
-    DRAW_EXCEEDS_WINNER_REWARD: 'Xu thưởng hòa không được lớn hơn thưởng thắng.', UNSUPPORTED_K_FACTOR: 'Hệ số K chỉ nhận 16, 24, 32, 40 hoặc 48.'
+    INVALID_PIECE_RANGE: 'Số Tốt tối thiểu vượt số tối đa.', INSUFFICIENT_CAPACITY: 'Tổng giới hạn các hệ không đủ số quân tối thiểu.', DRAW_EXCEEDS_WINNER_REWARD: 'Xu thưởng hòa không được lớn hơn thưởng thắng.', UNSUPPORTED_K_FACTOR: 'Hệ số K chỉ nhận 16, 24, 32, 40 hoặc 48.'
   };
   const errors = value.errors && typeof value.errors === 'object' && !Array.isArray(value.errors) ? value.errors as Record<string, unknown> : value;
   const result = Object.entries(errors).filter(([, reason]) => typeof reason === 'string')
@@ -46,7 +51,7 @@ export function gameReleaseIssues(details: unknown, labels: Record<string, strin
   const balance: Record<string, string> = { UNSUPPORTED_COMMAND: 'Kỹ năng chỉ huy chưa được máy chủ hỗ trợ',
     SP_BASELINE_REQUIRED: 'Bản nháp này dùng danh mục cũ. Ghi lại các điểm đã chỉnh riêng rồi sao chép danh mục hiện tại vào bản nháp',
     SP_CATALOG_CHANGED: 'Danh mục tướng đã thay đổi. Kiểm tra điểm đội hình và nội tại trước khi sao chép lại danh mục vào bản nháp',
-    MISSING_SUPPORT_HEROES: 'Chưa đủ nhân vật thuộc nhóm Xe, Pháo, Mã và Tượng để tạo đội hình hợp lệ.',
+    MISSING_SUPPORT_HEROES: 'Không lập được đội hợp lệ. Kiểm tra nhân vật đang bật, số quân từng hệ và ngân sách SP.',
     UNSUPPORTED_HERO_TRAIT: 'Năng lực tướng chưa được hỗ trợ', HERO_TIMING: 'Thời gian hiệu lực tướng không hợp lệ', HERO_PARAMETERS: 'Tham số tướng không hợp lệ',
     HERO_TRAIT_CLASS: 'Năng lực không phù hợp loại quân', HERO_CLASS: 'Loại quân không hợp lệ', HERO_FACTION: 'Kiểm tra lại phe đã gán cho tướng',
     SKILL_TIMING: 'Thời gian hiệu lực kỹ năng không hợp lệ', MISSING_REQUIRED_HERO_CLASSES: 'Hãy kiểm tra xem đã bật quân Tướng, hai quân Sĩ thuộc hai nhân vật khác nhau và quân Tốt chưa',

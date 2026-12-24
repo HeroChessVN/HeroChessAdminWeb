@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameReleaseIssues, validHeroSp, validateConfiguration } from './gameReleases.ts';
+test('Giới hạn số quân từng hệ', () => {
+  const limits = { minimum: 2, maximum: 8, step: 1 };
+  const metadata = { technicalLimits: { maxHorses: limits }, eloKFactors: [32] };
+  const config = { maxHorses: 6, minSoldiers: 3, maxSoldiers: 9, eloKFactor: 32 };
+  const check = (maxHorses: number) => validateConfiguration({ ...config, maxHorses }, metadata.technicalLimits, metadata);
+  assert.deepEqual(check(6), {});
+  for (const n of [1, 6.5, 9]) assert.equal(check(n).maxHorses, 'VALUE_OUTSIDE_POLICY');
+});
+
 test('Kiểm miền kỹ thuật, bước, hệ số K và quan hệ thưởng Xu', () => {
   const p = { minimum: 0, maximum: 100, step: 1 };
   const policies = { winnerCoinReward: p, drawCoinReward: p, eloKFactor: p };

@@ -242,6 +242,7 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
             <input type="checkbox" checked={form.isStarter} onChange={event => set('isStarter', event.target.checked)} />
             Cấp tướng khi đăng ký
           </label>
+          {form.isStarter && <p className="text-sm text-ink">Với luật đội hình phiên bản 2, khi Hero được bật và có trong bản phát hành, người chơi cũ còn thiếu cũng được cấp. Tắt tùy chọn này sẽ giữ nguyên các Hero đã cấp.</p>}
         </div>
 
         <Field label="Mã mô hình tướng" hint="Chọn mô hình đã có trong bản trò chơi và danh sách mô hình của hệ thống. Nếu chưa có mô hình, bỏ chọn “Cho phép sử dụng trong đội hình” để lưu.">
