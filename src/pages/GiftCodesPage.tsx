@@ -210,7 +210,7 @@ export function GiftCodesPage() {
                   <tr>
                     <th>Mã</th>
                     <th>Phần thưởng</th>
-                    <th className="text-right">Lượt nhận quà</th>
+                    <th scope="col" className="text-right whitespace-nowrap">Lượt nhận quà</th>
                     <th>Người nhận / Cách dùng</th>
                     <th>Hạn dùng</th>
                     <th>Trạng thái</th>
@@ -237,7 +237,7 @@ export function GiftCodesPage() {
                         </Badge>
                       </td>
                       <td className="text-right">
-                        <div className="flex justify-end gap-1.5">
+                        <div className="flex flex-wrap justify-end gap-1.5 whitespace-nowrap">
                           <Button variant="ghost" onClick={() => setRedemptionsFor(code)}>
                             Lịch sử
                           </Button>
