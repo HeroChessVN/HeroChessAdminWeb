@@ -15,10 +15,10 @@ import { Field } from '../components/ui/Field';
 import { Drawer } from '../components/ui/Drawer';
 import { ErrorState } from '../components/ui/ErrorState';
 import { useToast } from '../components/ui/Toast';
+import { useSort } from '../components/ui/useSort';
 import { timerValues, type SkillTiming } from '../lib/skillTimings';
 
 type TraitFilter = '' | 'assigned' | 'unassigned';
-type TraitOrder = 'name' | 'trait' | 'sp-asc' | 'sp-desc' | 'assigned' | 'unassigned';
 type TraitMetadata = Pick<AdminSkillDto, 'id' | 'name' | 'description'>;
 interface SkillDetails { id: string; name: string; skill?: SkillTiming; hero?: AdminHeroDto }
 
@@ -29,14 +29,12 @@ export function SkillsPage() {
   const resource = useResource<SkillTiming[]>(signal => api.get('/admin/skill-timings', signal), []);
   const [tab, setTab] = useState<'team' | 'hero'>('team');
   const [search, setSearch] = useState('');
-  const [teamOrder, setTeamOrder] = useState<'asc' | 'desc'>('asc');
   const [details, setDetails] = useState<SkillDetails | null>(null);
   const descriptions = useResource<TraitMetadata[]>(async signal => tab === 'team'
     ? api.get<AdminSkillDto[]>('/admin/skills', signal)
     : (await api.get<{ traits: TraitMetadata[] }>('/catalog', signal)).traits, [tab]);
   const [faction, setFaction] = useState('');
   const [traitFilter, setTraitFilter] = useState<TraitFilter>('');
-  const [traitOrder, setTraitOrder] = useState<TraitOrder>('name');
   const catalog = useResource<AdminHeroDto[]>(signal => tab === 'hero' ? loadHeroCatalog(signal) : Promise.resolve([]), [tab]);
   const [editing, setEditing] = useState<SkillTiming | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -48,7 +46,7 @@ export function SkillsPage() {
   const factions = [...new Set(resource.data?.filter(s => s.kind === 'team' && s.factionCode).map(s => s.factionCode!))];
   const rows = resource.data?.filter(s => s.kind === tab && (!faction || (faction === 'command' ? !s.factionCode : s.factionCode === faction)) &&
     `${s.name} ${s.code} ${s.heroes.join(' ')}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
-    .sort((a, b) => (teamOrder === 'asc' ? 1 : -1) * a.name.localeCompare(b.name, 'vi') || a.code.localeCompare(b.code)) ?? [];
+    .sort((a, b) => a.name.localeCompare(b.name, 'vi') || a.code.localeCompare(b.code)) ?? [];
   const query = search.trim().toLocaleLowerCase('vi');
   const traits = new Map(resource.data?.filter(skill => skill.kind === 'hero').map(skill => [skill.id, skill]));
   const heroRows = (catalog.data ?? [])
@@ -56,17 +54,20 @@ export function SkillsPage() {
     .filter(({ hero, trait }) =>
       (!traitFilter || (traitFilter === 'assigned') === Boolean(hero.traitId)) &&
       [hero.name, hero.code, trait?.name, hero.traitCode].join(' ').toLocaleLowerCase('vi').includes(query))
-    .sort((a, b) => {
-      const assigned = Number(Boolean(b.hero.traitId)) - Number(Boolean(a.hero.traitId));
-      const groupOrder = traitOrder === 'assigned' ? assigned : traitOrder === 'unassigned' ? -assigned : 0;
-      const points = a.hero.setupPoints - b.hero.setupPoints;
-      const pointsOrder = traitOrder === 'sp-asc' ? points : traitOrder === 'sp-desc' ? -points : 0;
-      const traitOrderByName = traitOrder === 'trait'
-        ? Number(!a.hero.traitId) - Number(!b.hero.traitId) ||
-          (a.trait?.name ?? a.hero.traitCode ?? '').localeCompare(b.trait?.name ?? b.hero.traitCode ?? '', 'vi')
-        : 0;
-      return groupOrder || pointsOrder || traitOrderByName || a.hero.name.localeCompare(b.hero.name, 'vi') || a.hero.code.localeCompare(b.hero.code);
-    });
+    .sort((a, b) => a.hero.name.localeCompare(b.hero.name, 'vi') || a.hero.code.localeCompare(b.hero.code));
+  const teamSort = useSort(rows, [
+    ['Kỹ năng', skill => skill.name],
+    ['Tướng / Phe', skill => skill.factionCode ? matchLabel('faction', skill.factionCode) : skill.heroes.join(', ') || 'Dùng chung'],
+    ['Thông số'],
+    ['Thao tác']
+  ]);
+  const heroSort = useSort(heroRows, [
+    ['Tướng', row => row.hero.name],
+    ['Nội tại', row => row.hero.traitId ? row.trait?.name ?? row.hero.traitCode ?? 'Đã gán nội tại' : null],
+    ['Điểm đội hình', row => row.hero.setupPoints],
+    ['Thông số'],
+    ['Thao tác']
+  ]);
   const description = descriptions.data?.find(item => item.id === details?.id)?.description;
   const detailSkill = details ? resource.data?.find(skill => skill.id === details.id &&
     skill.kind === (details.hero ? 'hero' : 'team')) ?? details.skill : undefined;
@@ -126,27 +127,15 @@ export function SkillsPage() {
           <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
           <input aria-label="Tìm kiếm" className="input pl-8" placeholder="Tên kỹ năng hoặc tướng" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        {tab === 'team' ? <>
+        {tab === 'team' ?
           <select aria-label="Phe" className="input" value={faction} onChange={e => setFaction(e.target.value)}><option value="">Phe</option><option value="command">Kỹ năng dùng chung</option>{factions.map(f => <option key={f} value={f}>{matchLabel('faction', f)}</option>)}</select>
-          <select aria-label="Sắp xếp" className="input" value={teamOrder} onChange={event => setTeamOrder(event.target.value as 'asc' | 'desc')}>
-            <option value="asc">Tên kỹ năng (A–Z)</option>
-            <option value="desc">Tên kỹ năng (Z–A)</option>
-          </select>
-        </> : <>
+        :
           <select aria-label="Trạng thái nội tại" className="input" value={traitFilter} onChange={event => setTraitFilter(event.target.value as TraitFilter)}>
             <option value="">Nội tại</option>
             <option value="assigned">Có nội tại</option>
             <option value="unassigned">Chưa có nội tại</option>
           </select>
-          <select aria-label="Sắp xếp" className="input" value={traitOrder} onChange={event => setTraitOrder(event.target.value as TraitOrder)}>
-            <option value="name">Tên tướng (A–Z)</option>
-            <option value="trait">Tên nội tại (A–Z)</option>
-            <option value="sp-asc">Điểm đội hình (thấp đến cao)</option>
-            <option value="sp-desc">Điểm đội hình (cao đến thấp)</option>
-            <option value="assigned">Có nội tại trước</option>
-            <option value="unassigned">Chưa có nội tại trước</option>
-          </select>
-        </>}
+        }
       </>}>
       {tab === 'hero' ? (
         catalog.error || resource.error ? <ErrorState error={catalog.error || resource.error} onRetry={reload} />
@@ -154,8 +143,8 @@ export function SkillsPage() {
           : heroRows.length === 0 ? <p>Không có tướng phù hợp với bộ lọc.</p>
           : <div className="table-scroll">
               <table className="data-table">
-                <thead><tr><th>Tướng</th><th>Nội tại</th><th>Điểm đội hình</th><th>Thông số</th><th>Thao tác</th></tr></thead>
-                <tbody>{heroRows.map(({ hero, trait }) => (
+                <thead><tr>{heroSort.head}</tr></thead>
+                <tbody>{heroSort.sorted.map(({ hero, trait }) => (
                   <tr key={hero.id}>
                     <td className="font-semibold text-ink">{hero.name}</td>
                     <td>{trait?.name ?? hero.traitCode ?? (hero.traitId ? 'Đã gán nội tại' : 'Chưa có nội tại')}</td>
@@ -170,7 +159,7 @@ export function SkillsPage() {
               </table>
             </div>
       ) : resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> : resource.loading ? <p role="status">Đang tải kỹ năng…</p> : !rows.length ? <p>Không có kỹ năng phù hợp.</p> :
-        <div className="table-scroll"><table className="data-table"><thead><tr><th>Kỹ năng</th><th>Tướng / Phe</th><th>Thông số</th><th>Thao tác</th></tr></thead><tbody>{rows.map(s => <tr key={s.kind + s.id}>
+        <div className="table-scroll"><table className="data-table"><thead><tr>{teamSort.head}</tr></thead><tbody>{teamSort.sorted.map(s => <tr key={s.kind + s.id}>
           <td><p className="font-semibold text-ink">{s.name}</p></td><td>{s.factionCode ? matchLabel('faction', s.factionCode) : s.heroes.join(', ') || 'Dùng chung'}</td>
           <td>{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value == null ? 'Chưa đặt giá trị' : formatNumber(t.value)} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có thông số thời gian để chỉnh</span>}</td>
           <td><div className="-ml-2 flex gap-0.5">

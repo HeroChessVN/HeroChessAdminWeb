@@ -14,6 +14,7 @@ import { ErrorState } from '../components/ui/ErrorState';
 import { EmptyState } from '../components/ui/EmptyState';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { useToast } from '../components/ui/Toast';
+import { useSort } from '../components/ui/useSort';
 
 interface ShopCosmetic {
   id: string;
@@ -29,6 +30,13 @@ export function ShopCosmetics({ tabs }: { tabs: ReactNode }) {
   const writable = canWrite(permissions, PERMISSION_SHOP);
   const { notify } = useToast();
   const cosmetics = useResource(signal => api.get<ShopCosmetic[]>('/admin/shop/cosmetics', signal), []);
+  const sort = useSort(cosmetics.data ?? [], [
+    ['Vật phẩm trang trí', item => item.name],
+    ['Loại', item => item.kind === 'board' ? 'Bàn cờ' : 'Bộ quân'],
+    ['Giá bán (xu)', item => Number(item.coinPrice)],
+    ['Trạng thái', item => item.isEnabled ? 'Đang mở bán' : 'Đã ngừng bán'],
+    ['Thao tác']
+  ]);
   const [editing, setEditing] = useState<ShopCosmetic | null>(null);
   const [price, setPrice] = useState('');
   const [reason, setReason] = useState('');
@@ -72,9 +80,9 @@ export function ShopCosmetics({ tabs }: { tabs: ReactNode }) {
           : (
             <div className="table-scroll">
               <table className="data-table">
-                <thead><tr><th>Vật phẩm trang trí</th><th>Loại</th><th>Giá bán (xu)</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <thead><tr>{sort.head}</tr></thead>
                 <tbody>
-                  {cosmetics.data.map(item => (
+                  {sort.sorted.map(item => (
                     <tr key={`${item.kind}-${item.id}`}>
                       <td><p className="font-medium text-ink">{item.name}</p></td>
                       <td>{item.kind === 'board' ? 'Bàn cờ' : 'Bộ quân'}</td>
