@@ -2,7 +2,7 @@ import { IntegerInput } from '../components/ui/IntegerInput';
 // Vai trò file: Màn Cửa hàng — danh sách hero bán, đổi giá, bật/tắt bán, đổi giá hàng loạt và lịch sử mua.
 // Mọi thao tác ghi đều cần `reason` và có hộp thoại xác nhận (theo ADMIN_API_GUIDE).
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Eye, EyeOff, Percent, Search, Tag } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, errorLabel, buildQuery } from '../lib/api';
@@ -24,6 +24,7 @@ import { ErrorState } from '../components/ui/ErrorState';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
+import { useSort } from '../components/ui/useSort';
 import { ShopCosmetics } from './ShopCosmetics';
 import { PurchaseHistoryPage } from './PurchaseHistoryPage';
 
@@ -95,6 +96,19 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
   );
 
   const heroes = usePagedResource(load, [applied]);
+
+  const sort = useSort(heroes.items, [
+    ['Tướng', item => item.hero.name],
+    ['Giá', item => Number(item.hero.coinPrice)],
+    ['Lượt mua', item => item.purchaseCount],
+    ['Trạng thái', item => `${item.hero.isInShop ? 'Đang hiện' : 'Đang ẩn'} ${item.purchasable ? 'Có thể mua' : 'Không thể mua'}`],
+    ['Thao tác']
+  ]);
+  // Sắp xếp chỉ đúng khi đã có đủ dòng, nên tải nốt các trang còn lại.
+  const { loadMore, error: loadError } = heroes;
+  useEffect(() => {
+    if (sort.active && !loadError) loadMore();
+  }, [sort.active, loadError, loadMore]);
 
   const selectedCount = Object.keys(selected).length;
 
@@ -239,15 +253,11 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
                 <thead>
                   <tr>
                     {writable && <th className="w-10">Chọn</th>}
-                    <th>Tướng</th>
-                    <th>Giá</th>
-                    <th>Lượt mua</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
+                    {sort.head}
                   </tr>
                 </thead>
                 <tbody>
-                  {heroes.items.map(item => (
+                  {sort.sorted.map(item => (
                     <tr key={item.hero.id}>
                       {writable && (
                         <td>

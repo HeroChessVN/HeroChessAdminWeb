@@ -20,6 +20,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Drawer } from '../components/ui/Drawer';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
+import { useSort } from '../components/ui/useSort';
 
 export function AdminAccountsPage() {
   const { permissions, user, logout } = useAuth();
@@ -28,6 +29,14 @@ export function AdminAccountsPage() {
 
   const accounts = useResource<AdminAccountPageDto>(signal => api.get('/admin/accounts', signal), []);
   const catalog = useResource<AdminPermissionDto[]>(signal => api.get('/admin/permissions', signal), []);
+  const sort = useSort(accounts.data?.items ?? [], [
+    ['Tài khoản', account => account.displayName],
+    ['Email', account => account.email ?? null],
+    // Theo số quyền; toàn quyền luôn là nhiều nhất.
+    ['Quyền', account => account.permissions.includes(PERMISSION_WILDCARD) ? 999 : account.permissions.length],
+    ['Trạng thái', account => account.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'],
+    ['Thao tác']
+  ]);
 
   const [editing, setEditing] = useState<AdminAccountDto | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -124,15 +133,11 @@ export function AdminAccountsPage() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Tài khoản</th>
-                  <th>Email</th>
-                  <th>Quyền</th>
-                  <th>Trạng thái</th>
-                  <th>Thao tác</th>
+                  {sort.head}
                 </tr>
               </thead>
               <tbody>
-                {accounts.data.items.map(account => (
+                {sort.sorted.map(account => (
                   <tr key={account.id}>
                     <td>
                       <p className="font-medium text-ink">{account.displayName}</p>

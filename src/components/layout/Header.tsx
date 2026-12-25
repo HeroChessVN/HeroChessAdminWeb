@@ -1,9 +1,9 @@
 // Vai trò file: Header trên cùng — tiêu đề trang, thông tin tài khoản admin và nút đăng xuất.
 
 import { useState } from 'react';
-import { LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { ChevronDown, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
-import { initials } from '../../lib/format';
+import adminAvatar from '../../assets/admin-avatar.jpg';
 
 interface HeaderProps {
   title: string;
@@ -31,29 +31,22 @@ export function Header({ title, subtitle, onOpenSidebar }: HeaderProps) {
         <button
           type="button"
           onClick={() => setMenuOpen(current => !current)}
-          className="flex items-center gap-2 rounded-lg border border-border bg-panel px-2.5 py-1.5 transition-colors hover:border-border-strong"
+          className="group flex items-center gap-2.5 rounded-lg p-1"
+          aria-label={`Tài khoản ${user?.displayName ?? 'Quản trị viên'}`}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
         >
-          <span className="grid size-7 place-items-center rounded-full bg-gold-500/20 text-xs font-bold text-gold-400">
-            {initials(user?.displayName ?? 'Quản trị viên')}
+          <img src={adminAvatar} alt="" className="size-9 rounded-full object-cover" />
+          <span className="hidden max-w-40 truncate text-sm font-semibold text-ink sm:block">{user?.displayName ?? 'Quản trị viên'}</span>
+          <span className="grid size-6 place-items-center rounded-md border border-border text-ink-muted transition-colors group-hover:border-border-strong group-hover:text-ink" aria-hidden>
+            <ChevronDown size={14} className={menuOpen ? 'rotate-180' : ''} />
           </span>
-          <span className="hidden max-w-40 truncate text-sm text-ink sm:block">{user?.displayName ?? 'Quản trị viên'}</span>
         </button>
 
         {menuOpen && (
           <>
             <button type="button" className="fixed inset-0 z-10 cursor-default" aria-label="Đóng bảng tài khoản" onClick={() => setMenuOpen(false)} />
-            <div className="absolute right-0 top-full z-20 mt-2 w-60 rounded-lg border border-border bg-panel p-1.5 shadow-sm" role="menu">
-              <div className="border-b border-border px-3 py-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-dim">
-                  <ShieldCheck size={13} /> Quản trị viên
-                </p>
-                <p className="mt-1 truncate text-sm text-ink">{user?.displayName}</p>
-                <p className="truncate text-xs text-ink-muted">
-                  {user?.userId} · {user?.role === 'admin' ? 'Quản trị viên' : 'Người chơi'}
-                </p>
-              </div>
+            <div className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-card border border-border bg-panel p-1 shadow-[0_8px_24px_rgb(29_28_22/14%)]" role="menu">
               <button
                 type="button"
                 role="menuitem"
@@ -61,9 +54,9 @@ export function Header({ title, subtitle, onOpenSidebar }: HeaderProps) {
                   setMenuOpen(false);
                   logout();
                 }}
-                className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink"
+                className="flex min-h-9 w-full items-center gap-2.5 whitespace-nowrap rounded-[5px] px-2.5 text-sm text-ink hover:bg-panel-2"
               >
-                <LogOut size={15} />
+                <LogOut size={16} />
                 Đăng xuất
               </button>
             </div>

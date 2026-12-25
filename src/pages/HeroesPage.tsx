@@ -2,7 +2,7 @@ import { matchLabel } from '../lib/matchLabels';
 // Vai trò file: Trang quản lý Hero — danh sách, tìm kiếm, lọc, phân trang cursor, tạo/sửa/bật-tắt/gán phe.
 // Mọi thao tác ghi đều gửi `reason` bắt buộc và có hộp thoại xác nhận.
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pencil, Plus, Power, PowerOff, Search } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
 import { loadChessClasses } from '../lib/chessClasses';
@@ -23,6 +23,7 @@ import { HeroForm } from '../components/heroes/HeroForm';
 import { HeroDetailDrawer } from '../components/heroes/HeroDetailDrawer';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
+import { useSort } from '../components/ui/useSort';
 import { classLabel } from '../lib/classLabel';
 
 interface Filters {
@@ -95,6 +96,22 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
     for (const hero of heroes.items) codes.add(hero.classCode);
     return [...codes].sort();
   }, [classes.data, heroes.items]);
+
+  const sort = useSort(heroes.items, [
+    ['Tướng', hero => hero.name],
+    ['Loại quân', hero => classLabel(hero.classCode, classes.data)],
+    ['Phe', hero => hero.factionCodes.map(code => matchLabel('faction', code)).join(', ') || null],
+    ['Điểm đội hình', hero => hero.setupPoints],
+    ['Giá (xu)', hero => Number(hero.coinPrice)],
+    ['Trạng thái sử dụng', hero => hero.isEnabled ? 'Đã bật' : 'Đã tắt'],
+    ['Cửa hàng', hero => hero.isInShop ? 'Đang hiện' : 'Đang ẩn'],
+    ['Thao tác']
+  ]);
+  // Sắp xếp chỉ đúng khi đã có đủ dòng, nên tải nốt các trang còn lại.
+  const { loadMore, error: loadError } = heroes;
+  useEffect(() => {
+    if (sort.active && !loadError) loadMore();
+  }, [sort.active, loadError, loadMore]);
 
   const hasAppliedFilters = Object.values(applied).some(Boolean);
 
@@ -194,18 +211,11 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Tướng</th>
-                    <th>Loại quân</th>
-                    <th>Phe</th>
-                    <th>Điểm đội hình</th>
-                    <th>Giá (xu)</th>
-                    <th>Trạng thái sử dụng</th>
-                    <th>Cửa hàng</th>
-                    <th>Thao tác</th>
+                    {sort.head}
                   </tr>
                 </thead>
                 <tbody>
-                  {heroes.items.map(hero => (
+                  {sort.sorted.map(hero => (
                     <tr key={hero.id}>
                       <td>
                         <button type="button" onClick={() => setSelectedId(hero.id)} aria-label={`Xem chi tiết ${hero.name}`} className="text-left font-semibold text-ink hover:text-gold-400 hover:underline">

@@ -229,21 +229,21 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
         </Field>
 
         <p className="text-xs text-ink-muted">Nếu chưa có mô hình, hãy tắt tướng trước khi lưu. Khi có mô hình, bật tướng, sao chép danh mục vào bản nháp luật rồi phát hành để người chơi sử dụng.</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="flex items-center gap-2 text-sm text-ink">
+        <div className="flex flex-wrap gap-x-5 gap-y-3">
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm text-ink">
             <input type="checkbox" checked={form.isEnabled} onChange={event => set('isEnabled', event.target.checked)} />
             Cho phép sử dụng trong đội hình
           </label>
-          <label className="flex items-center gap-2 text-sm text-ink">
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm text-ink">
             <input type="checkbox" disabled={priceLocked} checked={form.isInShop} onChange={event => set('isInShop', event.target.checked)} />
             Hiển thị trong cửa hàng
           </label>
-          <label className="flex items-center gap-2 text-sm text-ink">
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm text-ink">
             <input type="checkbox" checked={form.isStarter} onChange={event => set('isStarter', event.target.checked)} />
             Cấp tướng khi đăng ký
           </label>
-          {form.isStarter && <p className="text-sm text-ink">Với luật đội hình phiên bản 2, khi Hero được bật và có trong bản phát hành, người chơi cũ còn thiếu cũng được cấp. Tắt tùy chọn này sẽ giữ nguyên các Hero đã cấp.</p>}
         </div>
+        {form.isStarter && <p className="text-sm text-ink">Với luật đội hình phiên bản 2, khi Hero được bật và có trong bản phát hành, người chơi cũ còn thiếu cũng được cấp. Tắt tùy chọn này sẽ giữ nguyên các Hero đã cấp.</p>}
 
         <Field label="Mã mô hình tướng" hint="Chọn mô hình đã có trong bản trò chơi và danh sách mô hình của hệ thống. Nếu chưa có mô hình, bỏ chọn “Cho phép sử dụng trong đội hình” để lưu.">
           {props => <input {...props} list="hero-model-keys" className="input font-mono" value={form.assetKey} onChange={event => set('assetKey', event.target.value)} />}
