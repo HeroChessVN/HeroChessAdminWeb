@@ -9,6 +9,7 @@ import type { MeDto } from '../lib/types';
 
 interface AuthContextValue {
   ready: boolean;
+  isSuperAdmin: boolean;
   authenticated: boolean;
   user: MeDto | null;
   permissions: ReturnType<typeof parsePermissions>;
@@ -20,35 +21,25 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>(() => readSession());
+  const [isSuperAdmin, setSuperAdmin] = useState(false);
   const [ready, setReady] = useState(false);
   const refreshInFlight = useRef<Promise<string | null> | null>(null);
 
   const logout = useCallback(() => {
+    setSuperAdmin(false);
     clearSession();
     api.setAccessToken('');
     setSession(readSession());
   }, []);
 
   // loadProfile: Lấy /api/v1/me và quyền của tài khoản.
-  // Quyền lấy từ GET /api/v1/admin/accounts (nguồn duy nhất hiện có) — endpoint cần quyền 'admin',
-  // nên admin bị hạn chế sẽ nhận 403 và quyền được để null (chưa xác định) thay vì chặn cả giao diện.
-  const loadProfile = useCallback(async (accessToken: string): Promise<{ user: MeDto | null; permissions: ReturnType<typeof parsePermissions> }> => {
+  const loadProfile = useCallback(async (accessToken: string) => {
     api.setAccessToken(accessToken);
-    let user: MeDto | null = null;
-    try {
-      user = await api.api.get<MeDto>('/me');
-    } catch {
-      user = null;
-    }
-    let permissions: ReturnType<typeof parsePermissions> = null;
-    try {
-      const accounts = await api.api.get<{ items: { id: string; permissions: string[] }[] }>('/admin/accounts');
-      const mine = accounts.items.find(x => x.id === user?.userId);
-      permissions = parsePermissions(mine?.permissions ?? null);
-    } catch {
-      permissions = null;
-    }
-    return { user, permissions };
+    const user = await api.api.get<MeDto>('/me');
+    const access = await api.api.get<{ permissions: string[]; isSuperAdmin: boolean }>('/admin/me');
+    const permissions = parsePermissions(access.permissions);
+    if (!permissions) throw new Error('Không tải được quyền quản trị. Vui lòng thử lại.');
+    return { user, permissions, isSuperAdmin: access.isSuperAdmin === true };
   }, []);
 
   const refresh = useCallback(async (): Promise<string | null> => {
@@ -96,7 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const profile = await loadProfile(stored.accessToken);
         if (cancelled) return;
-        const next = { ...stored, user: profile.user, permissions: profile.permissions };
+        setSuperAdmin(profile.isSuperAdmin);
+        const next = { ...readSession(), user: profile.user, permissions: profile.permissions };
         writeSession(next);
         setSession(next);
       } catch {
@@ -114,24 +106,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       const tokens = await api.login(email, password);
       api.setAccessToken(tokens.accessToken);
-      const profile = await loadProfile(tokens.accessToken);
+      const profile = await loadProfile(tokens.accessToken).catch(error => {
+        logout();
+        throw error;
+      });
+      setSuperAdmin(profile.isSuperAdmin);
       const next = toSession(tokens, profile.user, profile.permissions);
       writeSession(next);
       setSession(next);
     },
-    [loadProfile]
+    [loadProfile, logout]
   );
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      ready,
+      ready, isSuperAdmin,
       authenticated: session.accessToken !== '',
       user: session.user,
       permissions: session.permissions,
       login: signIn,
       logout
     }),
-    [ready, session, signIn, logout]
+    [ready, isSuperAdmin, session, signIn, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

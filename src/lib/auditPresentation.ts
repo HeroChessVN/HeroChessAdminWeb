@@ -23,6 +23,8 @@ export const auditActions: Readonly<Record<string, string>> = {
   'trait.delete': 'Xóa nội tại tướng',
   'hero.sp.trait': 'Tính lại điểm đội hình khi sửa nội tại',
   'release.create': 'Tạo bản nháp luật',
+  'release.policy.update': 'Cập nhật giới hạn thông số',
+  'admin.owner.bootstrap': 'Thiết lập Super Admin',
   'release.update': 'Cập nhật bản nháp luật',
   'release.import_catalog': 'Sao chép danh mục vào bản nháp',
   'release.publish': 'Phát hành phiên bản luật',
@@ -45,7 +47,7 @@ export const auditActions: Readonly<Record<string, string>> = {
 
 export const auditEntities: Readonly<Record<string, string>> = {
   admin: 'Tài khoản quản trị', player: 'Người chơi', hero: 'Tướng', faction: 'Phe',
-  historical_character: 'Nhân vật lịch sử', game_release: 'Phiên bản luật',
+  historical_character: 'Nhân vật lịch sử', game_release: 'Phiên bản luật', gameplay_parameter_policy: 'Giới hạn thông số',
   gift_code: 'Mã quà tặng', team_skill: 'Kỹ năng đội', hero_trait: 'Nội tại tướng',
   cosmetic: 'Vật phẩm trang trí', board_cosmetic: 'Bàn cờ', piece_cosmetic: 'Bộ quân'
 };
@@ -74,7 +76,7 @@ export function auditActionOptions(group: AuditGroup | '') {
 }
 
 const fieldLabels: Readonly<Record<string, string>> = {
-  ...ruleLabels, rulesetId: 'Mã bộ luật', release: 'Phiên bản luật', heroes: 'Danh sách tướng', characters: 'Nhân vật lịch sử',
+  isSuperAdmin: 'Super Admin', ...ruleLabels, rulesetId: 'Mã bộ luật', release: 'Phiên bản luật', heroes: 'Danh sách tướng', characters: 'Nhân vật lịch sử',
   traits: 'Nội tại tướng', heroTraits: 'Nội tại tướng', teamSkills: 'Kỹ năng đội', skills: 'Kỹ năng',
   parameterPolicy: 'Giới hạn thông số', configuration: 'Thông số luật chơi', balance: 'Số dư',
   balanceSnapshot: 'Danh mục đã chốt', publishedAt: 'Ngày phát hành', createdAt: 'Ngày tạo',
@@ -113,6 +115,12 @@ function snapshot(row: AdminAuditDto, value: unknown): Snapshot {
     return Object.fromEntries(value.map(item => {
       const hero = object(item);
       return ['setupPoints:' + hero.id, hero.setupPoints];
+    }));
+  }
+  if (row.entityType === 'gameplay_parameter_policy') {
+    return Object.fromEntries(Object.entries(object(object(value).policy)).map(([name, limit]) => {
+      const p = object(limit);
+      return [name, String(p.minimum) + '–' + String(p.maximum) + ' (bước ' + String(p.step) + ')'];
     }));
   }
   if (row.entityType === 'game_release' && object(value).release) {

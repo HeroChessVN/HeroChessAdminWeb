@@ -1,8 +1,4 @@
-// Vai trò file: Quyền fine-grained của admin. Nguồn sự thật là backend (HeroChess.Api/Auth/AccountPolicies.cs).
-// Lưu ý: backend KHÔNG có endpoint trả quyền của chính mình — nguồn duy nhất là GET /api/v1/admin/accounts,
-// vốn cần quyền 'admin'. Nếu 403 thì quyền chưa xác định (permissions = null) và UI hiện đầy đủ,
-// còn server vẫn chặn thật. Xem docs/admin/ADMIN_API_GUIDE.md mục 1.2.
-
+// Quyền nghiệp vụ từ /admin/me. Cờ Super Admin độc lập với wildcard.
 export const PERMISSION_READ = 'read';
 export const PERMISSION_HERO = 'hero';
 export const PERMISSION_SHOP = 'shop';
@@ -34,7 +30,7 @@ export type PermissionSet = ReadonlySet<string> | null;
 // hasPermission: quyền ghi của một miền cũng cho đọc miền đó (khớp AccountPolicies.HasPermissionAsync).
 // Với `read`: chỉ mở miền dashboard, KHÔNG mở các miền khác (khớp code backend).
 export function hasPermission(permissions: PermissionSet, domain: string): boolean {
-  if (permissions === null) return true; // chưa xác định → hiển thị, server mới là nơi quyết định
+  if (permissions === null) return false;
   if (permissions.has(PERMISSION_WILDCARD)) return true;
   if (permissions.has(domain)) return true;
   return domain === PERMISSION_READ && permissions.has(PERMISSION_READ);
@@ -43,7 +39,7 @@ export function hasPermission(permissions: PermissionSet, domain: string): boole
 // canWrite: quyền ghi của một miền. Backend không tách read/write trong cùng key,
 // nên nếu có key của miền thì coi như được ghi miền đó (server vẫn kiểm tra lại).
 export function canWrite(permissions: PermissionSet, domain: string): boolean {
-  if (permissions === null) return true;
+  if (permissions === null) return false;
   return permissions.has(PERMISSION_WILDCARD) || permissions.has(domain);
 }
 
@@ -54,7 +50,7 @@ export function parsePermissions(raw: string[] | null | undefined): PermissionSe
 }
 
 const permissionLabels: Record<string, [string, string]> = {
-  '*': ['Toàn quyền', 'Truy cập tất cả chức năng quản trị.'],
+  '*': ['Toàn quyền', 'Quản lý các chức năng thông thường, ngoại trừ quyền riêng của Super Admin.'],
   read: ['Tổng quan', 'Xem trang tổng quan.'],
   hero: ['Tướng', 'Quản lý tướng, nội tại và kỹ năng.'],
   shop: ['Cửa hàng', 'Đổi giá và chọn tướng hiển thị trong cửa hàng.'],

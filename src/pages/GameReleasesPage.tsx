@@ -35,7 +35,9 @@ export function GameReleasesPage() {
   const list = useResource(signal => api.get<Release[]>('/admin/game-releases', signal), []);
   const metadata = useResource(signal => api.get<{ technicalLimits: Record<string, Policy>; eloKFactors: number[] }>('/admin/game-releases/parameter-limits', signal), []);
   const current = useResource(signal => api.get<{ id: string; version: string } | null>('/game-release', signal), []);
-  const { permissions } = useAuth(); const { notify } = useToast();
+  const policy = useResource(signal => api.get<PolicyVersion>('/admin/game-releases/parameter-policy', signal), []);
+  const [limitsOpen, setLimitsOpen] = useState(false);
+  const { permissions, isSuperAdmin } = useAuth(); const { notify } = useToast();
   const writable = canWrite(permissions, PERMISSION_RULESET);
   const [version, setVersion] = useState(''); const [editing, setEditing] = useState<Release | null>(null);
   const [busy, setBusy] = useState(false); const [confirm, setConfirm] = useState(false); const [dirty, setDirty] = useState(false);
@@ -45,23 +47,24 @@ export function GameReleasesPage() {
   const [heroSp, setHeroSp] = useState<Record<string, string>>({});
   const [spReasons, setSpReasons] = useState<Record<string, string>>({});
   const pendingHeroSp = Object.keys(heroSp).length > 0;
-  const locked = !writable || busy || editing?.status !== 'draft';
+  const ranges = editing?.status === 'draft' ? policy.data?.policy : editing?.parameterPolicy;
+  const locked = !policy.data || policy.error != null || policy.loading || !writable || busy || editing?.status !== 'draft';
   async function mutate(action: () => Promise<Release>, savedHero?: string) {
     if (busy) return;
     setBusy(true); setFailure(null);
     try { setEditing(await action()); setDirty(false); setBalance(null);
       setSpReasons(values => { if (!savedHero) return {}; const next = { ...values }; delete next[savedHero]; return next; });
       setHeroSp(values => { if (!savedHero) return {}; const next = { ...values }; delete next[savedHero]; return next; }); list.reload(); current.reload(); notify('Đã lưu thay đổi.'); }
-    catch (error) { setFailure(error instanceof ApiError ? error.details : null); if (error instanceof ApiError && error.status === 409) list.reload(); notify(error instanceof ApiError && gameReleaseIssues(error.details, labels, editing?.heroes).length > 0 ? 'Thông số chưa hợp lệ. Xem lỗi chi tiết ở đầu trang.' : error instanceof Error ? error.message : 'Không lưu được. Hãy tải lại và thử lại.', 'danger'); }
+    catch (error) { setFailure(error instanceof ApiError ? error.details : null); if (error instanceof ApiError && error.status === 409) { list.reload(); policy.reload(); } notify(error instanceof ApiError && gameReleaseIssues(error.details, labels, editing?.heroes).length > 0 ? 'Thông số chưa hợp lệ. Xem lỗi chi tiết ở đầu trang.' : error instanceof Error ? error.message : 'Không lưu được. Hãy tải lại và thử lại.', 'danger'); }
     finally { setBusy(false); setConfirm(false); }
   }
   function change(update: (value: Release) => Release) { if (editing) { setEditing(update(editing)); setDirty(true); } }
   const published = list.data?.find(row => row.release.id === current.data?.id);
   const configChanges = editing ? Object.entries(editing.release.configuration).filter(([key, value]) => value !== published?.release.configuration[key]) : [];
   const spChanges = editing?.heroes.filter(hero => hero.setupPoints !== published?.heroes.find(h => h.id === hero.id)?.setupPoints) ?? [];
-  const issues = editing && metadata.data
-    ? gameReleaseIssues(validateConfiguration(editing.release.configuration, editing.parameterPolicy, metadata.data), labels)
-    : [];
+  const fieldErrors = editing && ranges && metadata.data
+    ? validateConfiguration(editing.release.configuration, ranges, metadata.data) : {};
+  const issues = gameReleaseIssues(fieldErrors, labels);
   if (editing && dirty) {
     const { changelogTitle, changelogBody, minClientVersion } = editing.release;
     if (!changelogTitle.trim() || !changelogBody.trim()) issues.push('Cần nhập tiêu đề và nội dung cập nhật.');
@@ -72,6 +75,20 @@ export function GameReleasesPage() {
   return <div className="space-y-6">
     <div><h1 className="text-2xl font-semibold text-ink">Phiên bản luật</h1>
       <p className="mt-2 text-sm text-ink-muted">Đang áp dụng: {current.data?.version ?? 'Luật cũ'}.</p></div>
+    {isSuperAdmin && <div className="flex gap-2">
+      <Button variant={!limitsOpen ? 'primary' : 'secondary'} aria-pressed={!limitsOpen} disabled={busy} onClick={() => setLimitsOpen(false)}>Phiên bản luật</Button>
+      <Button variant={limitsOpen ? 'primary' : 'secondary'} aria-pressed={limitsOpen} disabled={busy} onClick={() => setLimitsOpen(true)}>Giới hạn thông số</Button>
+    </div>}
+    {policy.error != null && <ErrorState error={policy.error} onRetry={policy.reload} />}
+    {limitsOpen && isSuperAdmin ? <>
+      {metadata.error != null && <ErrorState error={metadata.error} onRetry={metadata.reload} />}
+      {policy.data && metadata.data && <PolicyEditor key={policy.data.revision} initial={policy.data}
+        limits={metadata.data} rows={list.data ?? []} currentId={current.data?.id}
+        disabled={busy || policy.loading || policy.error != null || list.loading || list.error != null || current.loading || current.error != null}
+        onBusy={setBusy} reload={policy.reload} onSaved={() => { policy.reload(); list.reload(); setLimitsOpen(false); }} />}
+      {list.error != null && <ErrorState error={list.error} onRetry={list.reload} />}
+      {current.error != null && <ErrorState error={current.error} onRetry={current.reload} />}
+    </> : <>
     {failure != null && gameReleaseIssues(failure, labels, editing?.heroes).length > 0 && <div role="alert" className="rounded border border-danger/40 bg-danger-bg p-4 text-sm text-ink">
       <p className="font-semibold">Kiểm tra các mục sau rồi lưu lại</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">{gameReleaseIssues(failure, labels, editing?.heroes).map((issue, i) => <li key={i}>{issue}</li>)}</ul>
@@ -88,19 +105,23 @@ export function GameReleasesPage() {
     {editing && <>
       <Card title={`Thông số phiên bản ${editing.release.version}`}>
         <form onSubmit={e => { e.preventDefault(); if (invalid || locked || pendingHeroSp || !dirty) return; void mutate(() => api.put(`/admin/game-releases/${editing.release.id}`, {
-          expectedRevision: editing.revision, configuration: editing.release.configuration, parameterPolicy: editing.parameterPolicy,
+          expectedRevision: editing.revision, configuration: editing.release.configuration, expectedPolicyRevision: policy.data?.revision,
           changelogTitle: editing.release.changelogTitle, changelogBody: editing.release.changelogBody, minClientVersion: editing.release.minClientVersion
         })); }}>
           <fieldset className="min-w-0" disabled={locked || pendingHeroSp}>
             {metadata.error != null && <ErrorState error={metadata.error} onRetry={metadata.reload} />}
             <p className="mb-3 text-sm text-ink-muted">“Mức tăng mỗi bước” là khoảng cách giữa hai giá trị được phép. Ví dụ, nếu mức tối thiểu là 10 và mỗi bước tăng 5, bạn có thể nhập 10, 15, 20… Hệ số K quyết định mức thay đổi điểm xếp hạng sau trận và chỉ nhận 16, 24, 32, 40 hoặc 48.</p>
-            <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Giá trị</th><th>Tối thiểu</th><th>Tối đa</th><th>Mức tăng mỗi bước</th></tr></thead><tbody>
+            <div className="table-scroll"><table className="data-table"><thead><tr><th>Thông số</th><th>Đang áp dụng</th><th>Giá trị phiên bản</th><th>Phạm vi Admin được đặt</th><th>Bước tăng</th></tr></thead><tbody>
               {editing.release.configuration.maxHorses != null && <tr><td colSpan={5}>Mỗi đội có 1 Tướng và 2 Sĩ cố định. Xe ở hàng 1–2, Pháo, Mã và Tượng ở hàng 1–3, Tốt ở hàng 4. Chỉ Tốt được lặp. Trong Ranked và phòng riêng, Đen đi trước khi dùng ít hơn Đỏ trên 3 SP.</td></tr>}
               {Object.entries(editing.release.configuration).map(([key, value]) => <tr key={key}>
-                <th scope="row">{labels[key] ?? key}<span className="mt-1 block text-xs font-normal text-ink-muted">Giới hạn hệ thống: {formatNumber(metadata.data?.technicalLimits[key]?.minimum)}–{formatNumber(metadata.data?.technicalLimits[key]?.maximum)}</span></th><td><input aria-label={`${labels[key]} — giá trị`} className="input w-28" type="number" min={editing.parameterPolicy[key]?.minimum} max={editing.parameterPolicy[key]?.maximum} step={editing.parameterPolicy[key]?.step ?? 1} required value={Number.isNaN(value) ? '' : value}
+                <th scope="row">{labels[key] ?? key}{key === 'maxRooks' && !fieldErrors[key] && <span className="mt-1 block text-xs font-normal normal-case">Người chơi có thể xếp từ 0 đến {Number.isFinite(value) ? value : '…'} Xe.</span>}</th>
+                <td>{published?.release.configuration[key] ?? '—'}</td><td><input aria-invalid={!!fieldErrors[key]} aria-label={`${labels[key]} — giá trị`} className="input w-28" type="number" min={ranges?.[key]?.minimum} max={ranges?.[key]?.maximum} step={ranges?.[key]?.step ?? 1} required value={Number.isNaN(value) ? '' : value}
                   onChange={e => change(x => ({ ...x, release: { ...x.release, configuration: { ...x.release.configuration, [key]: e.target.valueAsNumber } } }))} /></td>
-                {(['minimum', 'maximum', 'step'] as const).map(field => <td key={field}><input className="input w-24" type="number" step="1" required aria-label={`${labels[key]} — ${({ minimum: 'Tối thiểu', maximum: 'Tối đa', step: 'Mức tăng mỗi bước' })[field]}`} value={Number.isNaN(editing.parameterPolicy[key]?.[field] ?? 0) ? '' : editing.parameterPolicy[key]?.[field] ?? 0}
-                  onChange={e => change(x => ({ ...x, parameterPolicy: { ...x.parameterPolicy, [key]: { ...(x.parameterPolicy[key] ?? { minimum: 0, maximum: 100, step: 1 }), [field]: e.target.valueAsNumber } } }))} /></td>)}
+                <td className={fieldErrors[key] ? 'text-danger font-semibold' : undefined}>
+                  {ranges?.[key]?.minimum} – {ranges?.[key]?.maximum}
+                  {fieldErrors[key] && <span className="block text-xs">Kiểm tra lại giá trị</span>}
+                </td>
+                <td>{ranges?.[key]?.step}</td>
               </tr>)}
             </tbody></table></div>
             {issues.map(issue => <p key={issue} role="alert" className="mt-3 text-danger">{issue}</p>)}
@@ -159,6 +180,79 @@ export function GameReleasesPage() {
       onCancel={() => setImportConfirm(false)} onConfirm={() => { if (editing) { setImportConfirm(false); setBalance(null); void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/import-catalog`, { expectedRevision: editing.revision })); } }} />
     <ConfirmDialog open={confirm} title={`Phát hành ${editing?.release.version}?`} confirmLabel="Phát hành" tone="primary" loading={busy}
       description="Sau khi phát hành, bạn không thể sửa phiên bản này. Hệ thống sẽ cập nhật điểm đội hình trong danh mục tướng và hủy các yêu cầu đang chờ ghép trận theo luật cũ. Trận đã tạo vẫn dùng luật cũ."
-      onCancel={() => setConfirm(false)} onConfirm={() => { if (editing) void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/publish`, { expectedRevision: editing.revision })); }} />
+      onCancel={() => setConfirm(false)} onConfirm={() => { if (editing) void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/publish`, { expectedRevision: editing.revision, expectedPolicyRevision: policy.data?.revision })); }} />
+    </>}
   </div>;
+}
+
+type PolicyVersion = { revision: number; policy: Record<string, Policy> };
+type Metadata = { technicalLimits: Record<string, Policy>; eloKFactors: number[] };
+
+function PolicyEditor({ initial, limits, rows, currentId, disabled, onBusy, reload, onSaved }: {
+  initial: PolicyVersion; limits: Metadata; rows: Release[]; currentId?: string; disabled: boolean;
+  onBusy: (busy: boolean) => void; reload: () => void; onSaved: () => void;
+}) {
+  const [draft, setDraft] = useState(initial.policy);
+  const [reason, setReason] = useState('');
+  const [errors, setErrors] = useState<string[]>([]);
+  const { notify } = useToast();
+  const changed = Object.keys(draft).filter(key => {
+    const before = initial.policy[key]!, after = draft[key]!;
+    return before.minimum !== after.minimum || before.maximum !== after.maximum || before.step !== after.step;
+  });
+  const describe = (p: Policy) => [p.minimum, p.maximum, p.step].every(Number.isInteger)
+    ? p.minimum + '–' + p.maximum + ' (bước ' + p.step + ')' : 'Chưa nhập đủ';
+  const affected = rows.filter(r => r.status === 'draft' || r.release.id === currentId).flatMap(r => {
+    const fields = Object.keys(validateConfiguration(r.release.configuration, draft, limits));
+    return fields.length ? [r.release.version + ' · ' + (r.status === 'draft' ? 'Nháp' : 'Đang chạy') +
+      ' — ' + fields.map(key => labels[key] ?? key).join(', ')] : [];
+  });
+  async function save() {
+    onBusy(true); setErrors([]);
+    try {
+      await api.put('/admin/game-releases/parameter-policy', { policy: draft, expectedRevision: initial.revision, reason: reason.trim() });
+      notify('Đã lưu giới hạn. Luật đang chạy vẫn giữ nguyên.');
+      onSaved();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        reload(); notify('Giới hạn vừa thay đổi. Hãy kiểm tra lại bản mới nhất.', 'danger'); return;
+      }
+      const issues = error instanceof ApiError ? gameReleaseIssues(error.details, labels) : [];
+      setErrors(issues.length ? issues : ['Không lưu được giới hạn. Hãy kiểm tra quyền và thử lại.']);
+    } finally { onBusy(false); }
+  }
+
+  return <Card title="Giới hạn thông số · Super Admin">
+    <p className="mb-4 text-sm text-ink-muted">Giới hạn chung cho mọi bản nháp. Thay đổi có hiệu lực khi lưu giới hạn. Các trận và phiên bản đã phát hành giữ nguyên.</p>
+    <form onSubmit={e => { e.preventDefault(); if (!disabled && changed.length && reason.trim()) void save(); }}>
+      <fieldset disabled={disabled} className="min-w-0 space-y-4">
+        <div className="table-scroll"><table className="data-table"><thead><tr>
+          <th>Thông số</th><th>Giới hạn hệ thống</th><th>Tối thiểu</th><th>Tối đa</th><th>Bước tăng</th>
+        </tr></thead><tbody>
+        {Object.entries(limits.technicalLimits).map(([key, limit]) => <tr key={key}>
+          <th scope="row">{labels[key] ?? key}</th><td>{limit.minimum} – {limit.maximum}</td>
+          {(['minimum', 'maximum', 'step'] as const).map(field => <td key={field}>
+            <input className="input w-24" type="number" step={1} required
+              aria-label={(labels[key] ?? key) + ' — ' + ({minimum:'Tối thiểu',maximum:'Tối đa',step:'Bước tăng'})[field]}
+              min={field === 'step' ? 1 : limit.minimum}
+              max={field === 'step' ? 2147483647 : limit.maximum}
+              value={Number.isFinite(draft[key]?.[field]) ? draft[key]![field] : ''}
+              onChange={e => { const value = e.target.valueAsNumber; setErrors([]);
+                setDraft(prev => ({ ...prev, [key]: { ...prev[key]!, [field]: value } })); }} />
+          </td>)}
+        </tr>)}
+        </tbody></table></div>
+        {changed.length > 0 && <div className="rounded border p-4 text-sm" aria-live="polite">
+          <strong>Thay đổi dự kiến</strong>
+          {changed.map(key => <p key={key}>{labels[key]} · {describe(initial.policy[key]!)} → {describe(draft[key]!)}</p>)}
+          {affected.length > 0 && <div className="mt-3 text-danger"><strong>Ngoài phạm vi mới</strong>
+            {affected.map(item => <p key={item}>{item}</p>)}
+            <p>Cần sửa các bản nháp ngoài phạm vi trước khi phát hành.</p></div>}
+        </div>}
+        <label className="field-label block">Lý do thay đổi<input required maxLength={500} className="input mt-1 w-full" value={reason} onChange={e => setReason(e.target.value)} /></label>
+        {errors.map(item => <p role="alert" className="text-danger" key={item}>{item}</p>)}
+        <Button type="submit" variant="primary" className="mt-2" disabled={!changed.length || !reason.trim()}>Lưu giới hạn</Button>
+      </fieldset>
+    </form>
+  </Card>;
 }

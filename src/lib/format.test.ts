@@ -38,9 +38,9 @@ test('initials lấy chữ cái đầu và cuối', () => {
   assert.equal(initials('  '), '?');
 });
 
-test('parsePermissions: null = chưa xác định → hiện đầy đủ, server mới quyết định', () => {
-  assert.equal(hasPermission(parsePermissions(null), 'hero'), true);
-  assert.equal(canWrite(parsePermissions(null), 'hero'), true);
+test('parsePermissions: chưa xác định quyền thì chặn đọc và ghi', () => {
+  assert.equal(hasPermission(parsePermissions(null), 'hero'), false);
+  assert.equal(canWrite(parsePermissions(null), 'hero'), false);
 });
 
 test('parsePermissions: wildcard mở mọi miền', () => {
