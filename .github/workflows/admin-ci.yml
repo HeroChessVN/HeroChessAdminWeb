@@ -1,0 +1,35 @@
+name: Admin Web CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.20.0'
+          cache: npm
+      - run: npm ci
+      - name: Admin tests and evidence
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=admin.xml src/lib/*.test.ts
+      - name: Type check and build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Upload Admin test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: admin-tests-${{ github.sha }}-${{ github.run_attempt }}
+          path: admin.xml
+          if-no-files-found: error
+          retention-days: 90

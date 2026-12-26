@@ -83,7 +83,7 @@ test('Giờ nhập trong nhật ký và mã quà tặng theo giờ Việt Nam k�
   assert.throws(() => vietnamDateTimeIso(''));
 });
 
-test('Giá tướng tối đa 10.000 xu, không giới hạn số dư ví theo giá bán', () => {
+test('[BR-ADM-03] Giá tướng tối đa 10.000 xu, không giới hạn số dư ví theo giá bán', () => {
   for (const value of ['0', '10000', '10.000']) assert.ok(validHeroPrice(ungroupInteger(value)));
   for (const value of ['-1', '10001', '10.001', '1,5', '1e3', '']) assert.ok(!validHeroPrice(ungroupInteger(value)));
   assert.ok(validCoin('10001'));
