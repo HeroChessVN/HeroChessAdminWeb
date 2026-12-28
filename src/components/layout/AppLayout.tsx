@@ -1,10 +1,11 @@
 // Vai trò file: Khung ứng dụng — sidebar cố định (desktop) / overlay (tablet), header và vùng nội dung.
 
 import { balanceLink } from '../../lib/balanceNavigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import { closeMotion, motionAllowed } from '../../lib/motion';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
@@ -24,6 +25,12 @@ export function AppLayout() {
     if (path === '/statistics') setLastStats(target);
     if (path === '/') setLastOverview(target);
   }, [path, location.search]);
+  // Chuyển trang: nội dung mới hiện dần. Bỏ qua khi trang mở sẵn popup, vì transform làm lệch phần tử fixed.
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!motionAllowed() || main.current?.querySelector('[role="dialog"]')) return;
+    main.current?.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  }, [path]);
   const destinations: Record<string, string> = {
     '/': path === '/statistics' || path === '/' ? balanceLink(params, 'overview') : lastOverview,
     '/statistics': path === '/statistics' ? balanceLink(params, params.get('section') || 'heroes')
@@ -41,9 +48,9 @@ export function AppLayout() {
 
       {/* Sidebar overlay cho tablet/mobile */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
-          <button type="button" className="flex-1 cursor-default bg-black/45" aria-label="Đóng thanh điều hướng" onClick={() => setSidebarOpen(false)} />
-          <div className="w-[248px] shrink-0 border-r border-navy-700">
+        <div ref={closeMotion} className="motion-overlay fixed inset-0 z-40 flex overflow-x-clip bg-black/45 lg:hidden">
+          <button type="button" className="flex-1 cursor-default" aria-label="Đóng thanh điều hướng" onClick={() => setSidebarOpen(false)} />
+          <div className="motion-drawer w-[248px] shrink-0 border-r border-navy-700">
             <Sidebar destinations={destinations} permissions={permissions} onNavigate={() => setSidebarOpen(false)} />
           </div>
         </div>
@@ -51,7 +58,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Header title={(path === '/' || path === '/statistics') && (params.has('hero') || params.has('account') || params.has('report') || params.has('skill') || params.has('faction')) ? 'Lịch sử trận đấu' : titleFor(location.pathname)} onOpenSidebar={() => setSidebarOpen(true)} />
-        <main className="flex-1 p-4 sm:p-6">
+        <main ref={main} className="flex-1 p-4 sm:p-6">
           {typeof location.state?.dashboard === 'string' && location.state.dashboard.startsWith('?') &&
             <Link to={'/' + location.state.dashboard} className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline">
               <ArrowLeft size={15} aria-hidden /> Về trang tổng quan

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { closeMotion } from '../../lib/motion';
 
 interface DrawerProps {
   open: boolean;
@@ -34,9 +35,9 @@ export function Drawer({ open, title, subtitle, onClose, children, footer, width
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/45" role="dialog" aria-modal="true">
+    <div ref={closeMotion} className="motion-overlay fixed inset-0 z-40 flex justify-end overflow-x-clip bg-black/45" role="dialog" aria-modal="true">
       <button type="button" className="flex-1 cursor-default" aria-label="Đóng" onClick={onClose} />
-      <aside className={`flex h-full w-full ${width} flex-col border-l border-border bg-panel shadow-sm`}>
+      <aside className={`motion-drawer flex h-full w-full ${width} flex-col border-l border-border bg-panel shadow-sm`}>
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold text-ink">{title}</h2>
