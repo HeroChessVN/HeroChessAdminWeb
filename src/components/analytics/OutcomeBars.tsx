@@ -1,5 +1,5 @@
 import { StatisticsTable } from './StatisticsTable';
-import { sampleLabel } from '../../lib/trends';
+import { enoughData, sampleLabel } from '../../lib/trends';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { formatNumber, formatPercent } from '../../lib/format';
@@ -29,8 +29,8 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
   const faction = group === 'Phe';
   const scope = faction ? 'factions' : group === 'Người chơi' ? 'players' : 'bot';
   if (view === 'table') return (
-    <StatisticsTable rows={rows} scope={scope} title={group} search={r => r.label + ' ' + (r.uid ?? '')}
-      minimum={[faction ? 'Số đội hình tối thiểu' : 'Số trận tối thiểu', r => r.matches]}
+    <StatisticsTable rows={rows} scope={scope} title={group} search={scope === 'players' ? undefined : r => r.label}
+      minimum={[faction ? 'Số đội hình từ' : 'Số trận từ', r => r.matches]}
       columns={[
         [group, r => r.label], [faction ? 'Số đội hình' : 'Số trận', r => r.matches],
         [labels[0], r => r.wins], [labels[1], r => r.draws], [labels[2], r => r.losses],
@@ -42,7 +42,7 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
           {[row.matches, row.wins, row.draws, row.losses].map((value, index) => (
             <td key={index} className="tabular-nums">{formatNumber(value)}</td>
           ))}
-          <td className="tabular-nums">{formatPercent(row.winRate)}<small className="block text-ink-muted">{sampleLabel(row.decided ?? row.matches)}</small></td>
+          <td className="tabular-nums">{formatPercent(row.winRate)}{!enoughData(row.decided ?? row.matches) && <small className="block text-ink-muted">{sampleLabel(row.decided ?? row.matches)}</small>}</td>
         </tr>}
     </StatisticsTable>
   );
@@ -64,7 +64,7 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
               className="inline-flex items-center gap-2 font-bold text-gold-500 after:absolute after:inset-0 hover:underline">
               {row.label}<ArrowRight size={15} aria-hidden />
             </Link> : <span className="font-medium">{row.label}</span>}
-            <span className="text-xs tabular-nums text-ink-muted"><strong className="text-ink">{formatPercent(row.winRate)} thắng</strong> · {formatNumber(row.matches)} {row.href && !row.historySource ? 'đội hình' : 'trận'} · {sampleLabel(row.matches)}</span>
+            <span className="text-xs tabular-nums text-ink-muted"><strong className="text-ink">{formatPercent(row.winRate)} thắng</strong> · {formatNumber(row.matches)} {row.href && !row.historySource ? 'đội hình' : 'trận'}{!enoughData(row.matches) && ' · ' + sampleLabel(row.matches)}</span>
           </div>
           <div className="flex h-4 overflow-hidden rounded-md bg-surface-2" aria-hidden>
             {counts.map((count, index) => count > 0 && (

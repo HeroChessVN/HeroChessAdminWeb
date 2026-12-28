@@ -1,17 +1,18 @@
 import { StatisticsTable } from '../components/analytics/StatisticsTable';
-import { comparisonMinimum, sampleLabel } from '../lib/trends';
+import { enoughData, sampleLabel } from '../lib/trends';
 import { HeroComparison, TeamComparison, PlayerComparison, type ComparisonPlayer } from '../components/analytics/HeroComparison';
 import { BotDifficultyTrend } from '../components/analytics/BotDifficultyTrend';
 import { HeroScatter, HeroBars, Magnitude, comparisonRule, missingForComparison, qualifies, rate, ratio } from '../components/analytics/BalanceCharts';
 import { balanceLink, balanceParams, useBalanceScroll } from '../lib/balanceNavigation';
 import { HeroHistory } from '../components/analytics/HeroHistory';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Bot, ChartColumn, Scale, Swords, Users, UserRound } from 'lucide-react';
+import { ArrowRight, Scale, Swords, Users } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { hasPermission, PERMISSION_ANALYTICS, PERMISSION_READ } from '../lib/permissions';
 import { AnalyticsPeriodSelect } from '../components/AnalyticsPeriodSelect';
-import { Metric, StatisticsCard as Card, StatisticsHeading } from '../components/analytics/StatisticsUI';
-import { OutcomeBars } from '../components/analytics/OutcomeBars';
+import { Metric, StatisticsCard as Card, useChartView } from '../components/analytics/StatisticsUI';
+import { OutcomeBars, type OutcomeRow } from '../components/analytics/OutcomeBars';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Skeleton } from '../components/ui/Skeleton';
 import { periodQuery, playerBatch, type AnalyticsPeriod } from '../lib/analyticsPeriod';
@@ -22,18 +23,7 @@ import { matchLabel } from '../lib/matchLabels';
 import type { AdminBalanceAnalyticsDto, AdminBotAnalyticsDto, AdminHeroWinRateDto } from '../lib/types';
 import { useResource } from '../lib/useResource';
 
-const pageTitles = {
-  overview: 'Cân bằng trò chơi',
-  heroes: 'Thống kê tướng',
-  teams: 'Thống kê phe và kỹ năng',
-  bot: 'Thống kê đấu với máy',
-  players: 'Thống kê người chơi'
-} as const;
-
-const tabs = [
-  ['heroes', 'Tướng', Swords], ['teams', 'Phe và kỹ năng', Users], ['bot', 'Độ khó của máy', Bot], ['players', 'Người chơi', UserRound]
-] as const;
-const link = 'inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-gold-500 hover:bg-surface-2';
+const tabs = [['heroes', 'Tướng'], ['teams', 'Phe và kỹ năng'], ['bot', 'Độ khó của máy'], ['players', 'Người chơi']] as const;
 
 export function BalancePage({ overview = false }: { overview?: boolean }) {
   const [params, setParams] = useSearchParams();
@@ -41,7 +31,6 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   const value = params.get('period');
   const period: AnalyticsPeriod = value === '7' || value === '90' || value === 'all' ? value : '30';
   const section = overview ? 'overview' : tabs.find(([key]) => key === params.get('section'))?.[0] ?? 'heroes';
-  const pageTitle = pageTitles[section];
   const vsBot = section === 'bot';
   const allowed = hasPermission(permissions, PERMISSION_ANALYTICS);
   const account = params.get('account');
@@ -85,36 +74,39 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
     label: row.difficulty === 'unknown' ? 'Chưa xác định' : matchLabel('difficulty', row.difficulty),
     wins: row.losses, losses: row.wins, winRate: ratio(row.losses, row.matches)
   })) : [];
-  return <div className="mx-auto max-w-7xl space-y-5">
-    <StatisticsHeading icon={tabs.find(([key]) => key === section)?.[2] ?? Scale} title={pageTitle}
-      description="Theo ngày kết thúc trận, giờ Việt Nam.">
-      <AnalyticsPeriodSelect value={period} onChange={next => setParams(balanceParams(params, section, next))} />
-    </StatisticsHeading>
-    <nav aria-label="Phân tích cân bằng" className="flex flex-wrap gap-1 rounded-xl border border-[#d1c5b3] bg-panel p-2">
-      {hasPermission(permissions, PERMISSION_READ) && <Link to={balanceLink(params, 'overview')} aria-current={overview ? 'page' : undefined}
-        className={overview ? active : link}><ChartColumn size={17} />Tổng quan</Link>}
-      {tabs.map(([key, label, Icon]) => <Link key={key} to={balanceLink(params, key)}
-        aria-current={section === key ? 'page' : undefined} className={section === key ? active : link}><Icon size={17} />{label}</Link>)}
-    </nav>
+  return <div className="space-y-5">
+    <div className="flex flex-wrap-reverse items-end justify-between gap-x-6 gap-y-2 border-b border-border">
+      <nav aria-label="Phân tích cân bằng" className="page-tabs mb-0 border-b-0">
+        {hasPermission(permissions, PERMISSION_READ) && <Link to={balanceLink(params, 'overview')} aria-current={overview ? 'page' : undefined} className="page-tab">Tổng quan</Link>}
+        {tabs.map(([key, label]) => <Link key={key} to={balanceLink(params, key)}
+          aria-current={section === key ? 'page' : undefined} className="page-tab">{label}</Link>)}
+      </nav>
+      <div className="pb-2" title="Tính theo ngày kết thúc trận, giờ Việt Nam">
+        <AnalyticsPeriodSelect value={period} onChange={next => setParams(balanceParams(params, section, next))} />
+      </div>
+    </div>
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :
       'players' in data ? <PlayerComparison players={data.players} period={period} range={data.range} /> :
       'botMatches' in data ? <>
         <BotDifficultyTrend key={period} period={period} range={data.range} rows={data.difficultyTrend} />
-        <Card title="Kết quả theo độ khó" description="Các cột kết quả tính từ phía người chơi.">
-          <Link className={link + ' mb-4 border border-gold-500/40'} to={botHistory}
-            state={{ previousHistory: { name: 'Độ khó của máy', steps: 1, visit: botHistory } }}>
-            Lịch sử đấu với máy <ArrowRight size={16} />
-          </Link>
-          <OutcomeBars group="Độ khó" view="chart" rows={botRows} />
-          <div className="mt-5"><OutcomeBars group="Độ khó" view="table" rows={botRows} /></div>
-        </Card>
+        <Outcomes title="Kết quả theo độ khó" description="Kết quả tính từ phía người chơi." group="Độ khó" rows={botRows}
+          action={<Link className="btn btn-secondary" to={botHistory}
+            state={{ previousHistory: { name: 'Độ khó của máy', steps: 1, visit: botHistory } }}>Lịch sử đấu với máy</Link>} />
       </> : !data.matchCount ? <Card title="Chưa có trận xếp hạng trong kỳ">Hãy chọn khoảng thời gian dài hơn.</Card> :
       overview ? <Overview data={data} period={period} /> : section === 'teams' ? <Teams data={data} period={period} /> : <Heroes data={data} period={period} />}
   </div>;
 }
 
-const active = 'inline-flex items-center gap-2 rounded-lg bg-gold-500 px-3 py-2 text-sm font-semibold text-white';
+// Kết quả thắng, hòa, thua: xem bảng hoặc biểu đồ, không lặp cùng số liệu hai lần.
+function Outcomes({ title, description, group, rows, action }: {
+  title: string; description: string; group: string; rows: OutcomeRow[]; action?: ReactNode;
+}) {
+  const { chart, control } = useChartView();
+  return <Card title={title} description={description} actions={<>{action}{control}</>}>
+    <OutcomeBars group={group} view={chart ? 'chart' : 'table'} rows={rows} />
+  </Card>;
+}
 
 const sorts = { high: 'Tỷ lệ thắng cao', low: 'Tỷ lệ thắng thấp', popular: 'Được chọn nhiều', rare: 'Được chọn ít' };
 type Sort = keyof typeof sorts;
@@ -131,8 +123,8 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
   const [params] = useSearchParams();
   const eligible = data.heroes.filter(qualifies);
   const first = data.firstMoveAdvantage;
-  const metricLink = 'group relative rounded-2xl transition-shadow hover:ring-2 hover:ring-gold-500 focus-visible:outline-gold-500 [&>div]:h-full [&>div]:pr-9';
-  const arrow = <ArrowRight size={17} aria-hidden className="absolute right-3 top-5 text-gold-500 transition-transform group-hover:translate-x-0.5" />;
+  const metricLink = 'group relative rounded-card focus-visible:outline-gold-500 [&>div]:transition-colors [&>div]:hover:border-gold-500';
+  const arrow = <ArrowRight size={16} aria-hidden className="absolute right-4 top-5 text-ink-dim motion-safe:transition-transform group-hover:translate-x-0.5 group-hover:text-gold-500" />;
   return <>
     <div className="grid gap-3 sm:grid-cols-3">
       <Link className={metricLink} to={balanceLink(params, 'overview') + '&report=ranked'}>
@@ -140,35 +132,33 @@ function Overview({ data, period }: { data: AdminBalanceAnalyticsDto; period: st
         {arrow}
       </Link>
       <Link className={metricLink} to={balanceLink(params, 'overview') + '&report=first'}>
-        <Metric icon={Scale} label="Tỷ lệ thắng của bên đi trước" value={pct(first.value)} hint={num(first.sampleSize) + ' / ' + num(data.matchCount) + ' trận xác định được bên đi trước · ' + sampleLabel(first.sampleSize)} />
+        <Metric icon={Scale} label="Bên đi trước thắng" value={pct(first.value)} hint={'Tính trên ' + num(first.sampleSize) + ' trận' + (enoughData(first.sampleSize) ? '' : ' · ' + sampleLabel(first.sampleSize))} />
         {arrow}
       </Link>
       <Link className={metricLink} to={'/statistics?section=heroes&sample=eligible&period=' + period}>
-        <Metric icon={Users} label="Tướng đủ dữ liệu để so sánh" value={num(eligible.length) + ' / ' + num(data.heroes.length)} hint={num(data.heroes.length - eligible.length) + ' tướng chưa đủ dữ liệu'} />
+        <Metric icon={Users} label="Tướng đủ dữ liệu" value={num(eligible.length) + ' / ' + num(data.heroes.length)} hint={num(data.heroes.length - eligible.length) + ' tướng chưa đủ dữ liệu'} />
         {arrow}
       </Link>
     </div>
     <HeroScatter data={data} />
-    <Card title="Tướng nổi bật theo tỷ lệ thắng và lượt chọn" description={comparisonRule + ' Hãy xem lại các trận đấu trước khi điều chỉnh sức mạnh tướng.'}>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <Card title="Tướng nổi bật" description={comparisonRule}>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(sorts) as Sort[]).map(sort => {
           const byRate = sort === 'high' || sort === 'low';
           const rows = ordered(byRate ? eligible : data.heroes, sort);
           const hero = rows[0];
           const tied = rows.filter(h => byRate ? rate(h) === rate(hero!) : h.picks === hero!.picks).length;
-          return <div key={sort} className="relative rounded-xl border border-[#d1c5b3] p-4 transition-colors hover:bg-surface-2">
+          return <div key={sort} className="relative rounded-card border border-border p-4 transition-colors hover:border-gold-500">
             <Link to={'/statistics?period=' + period + '&section=heroes&sort=' + sort}
-            className="after:absolute after:inset-0">
-            <div className="flex items-center justify-between gap-2 font-bold text-gold-500">{sorts[sort]} nhất <ArrowRight size={17} /></div></Link>
+              className="text-body-medium text-text-secondary after:absolute after:inset-0">{sorts[sort]} nhất</Link>
             {hero ? <>
-              <div className="my-3 flex flex-wrap items-center justify-between gap-2 text-xl font-bold">
-                <span><Link className="relative z-10 hover:text-gold-500 hover:underline" title="Xem các trận có tướng này"
-                  to={balanceLink(params, 'overview') + '&hero=' + hero.heroId}>{hero.heroName}</Link>{tied > 1 && <small className="ml-2 text-xs text-ink-muted">và {num(tied - 1)} tướng đồng hạng</small>}</span>
-                <span>{pct(byRate ? rate(hero) : ratio(hero.picks, data.playerMatchCount))}</span>
-              </div>
-              <p className="text-sm text-ink-muted">{byRate ? num(hero.exclusiveWins) + ' thắng / ' + num(hero.exclusiveMatches) + ' trận' :
-                num(hero.picks) + ' / ' + num(data.playerMatchCount) + ' đội hình'} · {num(hero.playerCount)} người chọn</p>
-            </> : <p className="mt-3 text-ink-muted">Chưa đủ dữ liệu để so sánh</p>}
+              <p className="text-title-1-medium tabular-nums">{pct(byRate ? rate(hero) : ratio(hero.picks, data.playerMatchCount))}</p>
+              <p className="mt-2 text-sm"><Link className="relative z-10 font-semibold text-gold-500 hover:underline" title="Xem các trận có tướng này"
+                to={balanceLink(params, 'overview') + '&hero=' + hero.heroId}>{hero.heroName}</Link>
+                {tied > 1 && <span className="text-ink-muted"> và {num(tied - 1)} tướng đồng hạng</span>}</p>
+              <p className="text-xs text-ink-muted">{byRate ? num(hero.exclusiveWins) + ' thắng / ' + num(hero.exclusiveMatches) + ' trận' :
+                num(hero.picks) + ' / ' + num(data.playerMatchCount) + ' đội hình'}</p>
+            </> : <p className="mt-2 text-sm text-ink-muted">Chưa đủ dữ liệu để so sánh</p>}
           </div>;
         })}
       </div>
@@ -186,7 +176,7 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
   const eligibleCount = byClass.filter(qualifies).length;
   const rows = ordered(byClass.filter(h => sample === 'eligible' ? qualifies(h) :
     sample === 'insufficient' ? !qualifies(h) : true), sort);
-  const chart = params.get('view') === 'chart';
+  const { chart, control } = useChartView();
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     next.delete('page');
@@ -195,56 +185,32 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
     else next.delete(key);
     setParams(next);
   }
-  return <Card title="Hiệu quả từng tướng">
-    <dl className="mb-4 grid gap-3 rounded-xl bg-surface-2 p-4 text-sm sm:grid-cols-3">
-      <div><dt className="font-bold">Tỷ lệ thắng</dt><dd className="mt-1 text-ink-muted">Số trận thắng chia cho số trận chỉ một bên chọn tướng này.</dd></div>
-      <div><dt className="font-bold">Tỷ lệ chọn</dt><dd className="mt-1 text-ink-muted">Phần trăm đội hình có tướng này, kể cả khi cả hai bên cùng chọn.</dd></div>
-      <div><dt className="font-bold">Điều kiện so sánh</dt><dd className="mt-1 text-ink-muted">{comparisonRule}</dd></div>
-    </dl>
-    <div className="mb-4 flex flex-wrap gap-3">
-      <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Điều kiện so sánh
-        <select className="input font-normal" aria-label="Điều kiện so sánh" value={sample} onChange={e => update('sample', e.target.value)}>
-          <option value="">Tất cả tướng đã được chọn ({num(byClass.length)})</option>
-          <option value="eligible">Đủ dữ liệu · Từ {comparisonMinimum} trận ({num(eligibleCount)})</option>
-          <option value="insufficient">Chưa đủ dữ liệu · Dưới {comparisonMinimum} trận ({num(byClass.length - eligibleCount)})</option>
-        </select>
-      </label>
-      <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Loại quân
-        <select className="input font-normal" aria-label="Loại quân" value={group} onChange={e => update('class', e.target.value)}>
-          <option value="">Tất cả loại quân</option>
-          {classes.map(code => <option key={code} value={code}>{classLabel(code)}</option>)}
-        </select>
-      </label>
-      <label className="grid w-full gap-1 text-sm font-semibold sm:w-auto">Ưu tiên so sánh
-        <select className="input font-normal" aria-label="Ưu tiên so sánh" value={sort} onChange={e => update('sort', e.target.value)}>
-          {Object.entries(sorts).map(([key, label]) => <option key={key} value={key}>{label} nhất</option>)}
-        </select>
-      </label>
-    </div>
-    {!!rows.length && <details className="mb-4">
-      <summary className="cursor-pointer py-2 font-semibold text-gold-500">Xem tương quan giữa tỷ lệ chọn và tỷ lệ thắng</summary>
-      <HeroScatter data={{ ...data, heroes: rows }} />
-    </details>}
+  return <>
     {!!rows.length && !!data.heroTrend?.length && <HeroComparison heroes={rows} days={data.heroTrend} period={period} range={data.range} />}
-    <div className="mb-4 inline-flex rounded-lg bg-surface-2 p-1" role="group" aria-label="Hiển thị thống kê tướng">
-      {['Bảng số liệu', 'Biểu đồ'].map((label, index) => <button key={label} type="button"
-        aria-pressed={chart === (index === 1)} className="rounded-md px-3 py-2 text-sm font-semibold aria-pressed:bg-panel aria-pressed:text-gold-500 aria-pressed:shadow-sm"
-        onClick={() => {
-          const query = new URLSearchParams(params);
-          if (index === 1) query.set('view', 'chart');
-          else query.delete('view');
-          setParams(query);
-        }}>{label}</button>)}
-    </div>
-    {!rows.length ? <p>Không có tướng khớp bộ lọc. Hãy đổi loại quân hoặc điều kiện so sánh.</p> :
-      <StatisticsTable scope="heroes" title="Tướng" rows={rows}
+    <Card>
+      <StatisticsTable scope="heroes" title="Tướng" heading="Hiệu quả từng tướng" rows={rows}
         search={h => h.heroName + ' ' + h.heroCode + ' ' + classLabel(h.classCode)}
-        minimum={['Lượt chọn tối thiểu', h => h.picks]}
+        minimum={['Lượt chọn từ', h => h.picks]}
+        filters={<>
+          <select className="input" aria-label="Loại quân" value={group} onChange={e => update('class', e.target.value)}>
+            <option value="">Loại quân</option>
+            {classes.map(code => <option key={code} value={code}>{classLabel(code)}</option>)}
+          </select>
+          <select className="input" aria-label="Điều kiện so sánh" value={sample} onChange={e => update('sample', e.target.value)}>
+            <option value="">Dữ liệu</option>
+            <option value="eligible">Đủ dữ liệu ({num(eligibleCount)})</option>
+            <option value="insufficient">Chưa đủ ({num(byClass.length - eligibleCount)})</option>
+          </select>
+          {chart && <select className="input" aria-label="Thứ tự biểu đồ" value={sort} onChange={e => update('sort', e.target.value)}>
+            {Object.entries(sorts).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>}
+        </>}
+        actions={control}
         chart={chart ? page => <HeroBars rows={page} total={data.playerMatchCount} /> : undefined}
         columns={[
           ['Tướng', h => h.heroName], ['Người chọn', h => h.playerCount],
           ['Lượt chọn', h => h.picks], ['Tỷ lệ chọn', h => ratio(h.picks, data.playerMatchCount)],
-          ['Trận chỉ một bên chọn', h => h.exclusiveMatches], ['Thắng', h => h.exclusiveWins],
+          ['Trận tính tỷ lệ', h => h.exclusiveMatches], ['Thắng', h => h.exclusiveWins],
           ['Hòa', h => h.exclusiveDraws], ['Thua', h => h.exclusiveMatches - h.exclusiveWins - h.exclusiveDraws],
           ['Tỷ lệ thắng', rate]
         ]}>
@@ -255,10 +221,20 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
         <td>{pct(ratio(h.picks, data.playerMatchCount))}</td>
         {[h.exclusiveMatches, h.exclusiveWins, h.exclusiveDraws, h.exclusiveMatches - h.exclusiveWins - h.exclusiveDraws].map((n, i) =>
           <td key={i} className="tabular-nums">{num(n)}</td>)}
-        <td className="font-bold">{pct(rate(h))}<div className={'whitespace-normal text-xs font-normal ' + (qualifies(h) ? 'text-ink-muted' : 'text-gold-500')}>{missingForComparison(h) || sampleLabel(h.exclusiveMatches)}</div></td>
+        <td className="font-bold">{pct(rate(h))}{!qualifies(h) && <div className="text-xs font-normal text-ink-muted">{missingForComparison(h)}</div>}</td>
       </tr>}
-      </StatisticsTable>}
-  </Card>;
+      </StatisticsTable>
+      <details className="mt-3 text-sm text-ink-muted">
+        <summary className="w-fit cursor-pointer text-gold-500">Cách tính số liệu</summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Tỷ lệ thắng: số trận thắng chia cho số trận chỉ một bên chọn tướng này.</li>
+          <li>Tỷ lệ chọn: phần trăm đội hình có tướng này, kể cả khi cả hai bên cùng chọn.</li>
+          <li>{comparisonRule}</li>
+        </ul>
+      </details>
+    </Card>
+    {chart && !!rows.length && <HeroScatter data={{ ...data, heroes: rows }} />}
+  </>;
 }
 
 function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: ReturnType<typeof periodQuery> }; period: AnalyticsPeriod }) {
@@ -279,18 +255,12 @@ function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Ret
     return { to, state: { previousHistory: { name: 'Phe và kỹ năng', steps: 1, visit: to } } };
   }
   return <>
-    {!!data.teamTrend?.length && <Card title="So sánh theo thời gian"
-      description="Tỷ lệ thắng tính trong số đội hình sử dụng phe hoặc kỹ năng đã chọn. Tỷ lệ sử dụng tính trên tất cả đội hình. Nếu hai bên cùng dùng, bảng tính hai đội hình và lịch sử ghi một trận.">
-      <TeamComparison data={data} days={data.teamTrend} period={period} range={data.range} />
-    </Card>}
-    <Card title="Kết quả theo phe" description="Mỗi đội hình được tính một lần cho từng phe có mặt. Hai bên có thể cùng dùng một phe.">
-      <OutcomeBars group="Phe" view="chart" rows={factions} />
-      <div className="mt-5"><OutcomeBars group="Phe" view="table" rows={factions} /></div>
-    </Card>
-    <Card title="Kỹ năng đội hình" description="Một đội hình có thể kích hoạt cùng kỹ năng nhiều lần. Bấm tên để xem trận đã kích hoạt, hoặc bấm số đội hình trang bị để xem cả trận chưa kích hoạt.">
+    {!!data.teamTrend?.length && <TeamComparison data={data} days={data.teamTrend} period={period} range={data.range} />}
+    <Outcomes title="Kết quả theo phe" description="Mỗi đội hình tính một lần cho từng phe có mặt." group="Phe" rows={factions} />
+    <Card>
       {!data.skills.length ? <p>Chưa ghi nhận kỹ năng.</p> : <StatisticsTable
-        scope="skills" title="Kỹ năng" rows={skills} search={s => s.skillName + ' ' + s.skillCode}
-        minimum={['Số lần kích hoạt tối thiểu', s => s.uses]}
+        scope="skills" title="Kỹ năng" heading="Kỹ năng đội hình" rows={skills} search={s => s.skillName + ' ' + s.skillCode}
+        minimum={['Lượt kích hoạt từ', s => s.uses]}
         columns={[
           ['Kỹ năng', s => s.skillName], ['Đội hình trang bị', s => s.matches],
           ['Đội hình đã kích hoạt', s => s.activated], ['Tổng lần kích hoạt', s => s.uses]

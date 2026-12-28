@@ -117,7 +117,7 @@ export function SkillsPage() {
     finally { setSaving(false); }
   }
   return <div className="space-y-5">
-    <Card title="Thông số kỹ năng"
+    <Card title="Danh sách kỹ năng"
       tabs={<div className="page-tabs" role="tablist" aria-label="Loại kỹ năng">
         {([['team', 'Kỹ năng đội và phe'], ['hero', 'Nội tại tướng']] as const).map(([kind, label]) =>
           <button key={kind} type="button" role="tab" className="page-tab" aria-selected={tab === kind} onClick={() => { setTab(kind); setFaction(''); }}>{label}</button>)}
@@ -215,7 +215,7 @@ export function SkillsPage() {
       </Drawer>
     )}
     {editing && (
-      <Drawer open width="max-w-[34rem]" title={preview ? 'Xác nhận lưu thông số' : 'Chỉnh thông số kỹ năng'}
+      <Drawer open guard={!preview} width="max-w-[34rem]" title={preview ? 'Xác nhận lưu thông số' : 'Chỉnh thông số kỹ năng'}
         subtitle={editing.name}
         onClose={() => { if (!saving) preview ? setPreview(false) : setEditing(null); }}
         footer={<div className="flex flex-wrap justify-end gap-2">

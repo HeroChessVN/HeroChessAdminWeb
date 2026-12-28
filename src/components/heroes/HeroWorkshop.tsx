@@ -98,7 +98,7 @@ function Editor({ item, trait, data, close, reload }: {
       close();
     } catch (e) { setFailure(e instanceof Error ? e.message : 'Không lưu được.'); setBusy(false); }
   };
-  return <Drawer open title={(item.id ? 'Sửa ' : 'Thêm ') + (trait ? 'nội tại tướng' : 'nhân vật lịch sử')} onClose={() => { if (!busy) close(); }}>
+  return <Drawer open guard title={(item.id ? 'Sửa ' : 'Thêm ') + (trait ? 'nội tại tướng' : 'nhân vật lịch sử')} onClose={() => { if (!busy) close(); }}>
     <form className="space-y-4" onSubmit={submit}>
       <fieldset hidden={remove} disabled={remove || busy} className="space-y-4">
         {trait && used && <p className="text-sm text-gold-400">Nếu đổi phạm vi, thời gian hiệu lực hoặc hồi chiêu, hệ thống sẽ tính lại điểm đội hình và thay thế cả điểm đã nhập tay. Đổi tên hoặc mô tả vẫn giữ điểm cũ.</p>}

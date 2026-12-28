@@ -79,11 +79,9 @@ export function GameReleasesPage() {
   }
   const invalid = !metadata.data || issues.length > 0;
   return <div className="space-y-6">
-    <div><h1 className="text-2xl font-semibold text-ink">Phiên bản luật</h1>
-      <p className="mt-2 text-sm text-ink-muted">Đang áp dụng: {current.data?.version ?? 'Luật cũ'}.</p></div>
-    {isSuperAdmin && <div className="flex gap-2">
-      <Button variant={!limitsOpen ? 'primary' : 'secondary'} aria-pressed={!limitsOpen} disabled={busy} onClick={() => setLimitsOpen(false)}>Phiên bản luật</Button>
-      <Button variant={limitsOpen ? 'primary' : 'secondary'} aria-pressed={limitsOpen} disabled={busy} onClick={() => setLimitsOpen(true)}>Giới hạn thông số</Button>
+    {isSuperAdmin && <div className="page-tabs" role="tablist" aria-label="Nội dung phiên bản luật">
+      <button type="button" role="tab" className="page-tab" aria-selected={!limitsOpen} disabled={busy} onClick={() => setLimitsOpen(false)}>Phiên bản</button>
+      <button type="button" role="tab" className="page-tab" aria-selected={limitsOpen} disabled={busy} onClick={() => setLimitsOpen(true)}>Giới hạn thông số</button>
     </div>}
     {policy.error != null && <ErrorState error={policy.error} onRetry={policy.reload} />}
     {limitsOpen && isSuperAdmin ? <>
@@ -99,7 +97,7 @@ export function GameReleasesPage() {
       <p className="font-semibold">Kiểm tra các mục sau rồi lưu lại</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">{gameReleaseIssues(failure, labels, editing?.heroes).map((issue, i) => <li key={i}>{issue}</li>)}</ul>
     </div>}
-    <Card title="Các phiên bản">
+    <Card title="Các phiên bản" description={`Đang áp dụng: ${current.data?.version ?? 'Luật cũ'}`}>
       {list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : list.loading ? <p role="status">Đang tải…</p> : <div className="flex flex-wrap gap-2">
         {list.data?.map(row => <Button key={row.release.id} variant="secondary" disabled={busy || dirty || pendingHeroSp} onClick={() => { setEditing(structuredClone(row)); setHeroSp({}); setBalance(null); setFailure(null); }}>
           {row.release.version} · {row.status === 'draft' ? 'Nháp' : 'Đã phát hành'}

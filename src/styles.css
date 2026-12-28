@@ -19,6 +19,8 @@
   --color-panel-2: #f3ede4;
   --color-border: #c5c6ce;
   --color-border-strong: #75777e;
+  /* Viền ô nhập: tương phản trên 3:1 với nền trắng. */
+  --color-control-border: #8c8e96;
 
   --color-ink: #1d1c16;
   --color-ink-muted: #44474d;
@@ -43,6 +45,23 @@
   --font-mono: 'Spline Sans Mono', Consolas, monospace;
 
   --radius-card: 8px;
+
+  /* Token của BoardUI (boardui.com), trỏ về màu và cỡ chữ của dự án. */
+  --radius-2lg: 8px;
+  --color-segmented-control-background: var(--color-panel-2);
+  --color-segmented-control-selected-background: var(--color-panel);
+  --color-background-secondary-default: var(--color-panel-2);
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-ink-muted);
+  --color-border-focus-ring: var(--color-gold-500);
+  --text-body-regular: 0.8125rem;
+  --text-body-regular--line-height: 1.25rem;
+  --text-body-medium: 0.8125rem;
+  --text-body-medium--line-height: 1.25rem;
+  --text-body-medium--font-weight: 600;
+  --text-title-1-medium: 1.5rem;
+  --text-title-1-medium--line-height: 2rem;
+  --text-title-1-medium--font-weight: 600;
 }
 
 @layer base {
@@ -116,7 +135,7 @@
     width: 100%;
     min-height: var(--control-height);
     background: var(--color-panel);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-control-border);
     border-radius: 6px;
     padding: 0.375rem 0.625rem;
     font-size: var(--control-font);
@@ -246,6 +265,11 @@
   .btn-secondary {
     background: var(--color-panel);
     border-color: var(--color-border);
+  }
+
+  /* Nút đứng cạnh ô lọc dùng cùng màu viền với ô. */
+  .list-actions .btn-secondary {
+    border-color: var(--color-control-border);
   }
 
   .btn-secondary:hover:not(:disabled) {
@@ -443,6 +467,18 @@
     padding: 0.55rem 0.7rem;
     border-bottom: 1px solid var(--color-border);
     white-space: nowrap;
+  }
+
+  /* Vùng bấm của nút sắp xếp phủ gần hết ô tiêu đề, không làm hàng cao thêm. */
+  .data-table th button {
+    min-height: 1.75rem;
+    margin-block: -0.45rem;
+  }
+
+  @media (pointer: coarse) {
+    .data-table th button {
+      min-height: 2.5rem;
+    }
   }
 
   .data-table td {

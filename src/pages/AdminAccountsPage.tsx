@@ -2,12 +2,15 @@ import { permissionLabel } from '../lib/permissions';
 // Vai trò file: Màn Tài khoản Admin — danh sách admin, phân quyền fine-grained và tạo tài khoản mới.
 // Đổi quyền thay toàn bộ danh sách quyền; luôn có hộp thoại xác nhận trước khi ghi.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyRound, Pencil, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
-import { canWrite, PERMISSION_ADMIN, PERMISSION_WILDCARD } from '../lib/permissions';
+import {
+  canWrite, PERMISSION_ADMIN, PERMISSION_ANALYTICS, PERMISSION_AUDIT, PERMISSION_GIFTCODE, PERMISSION_HERO,
+  PERMISSION_PLAYER, PERMISSION_READ, PERMISSION_RULESET, PERMISSION_SHOP, PERMISSION_WILDCARD
+} from '../lib/permissions';
 import type { AdminAccountDto, AdminAccountPageDto, AdminPermissionDto } from '../lib/types';
 import { formatDateTime } from '../lib/format';
 import { Card } from '../components/ui/Card';
@@ -21,6 +24,34 @@ import { Drawer } from '../components/ui/Drawer';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 import { useSort } from '../components/ui/useSort';
+
+// Hai quyền đầu và "+N"; rê chuột hoặc bấm "+N" để xem đủ. Popover nằm trên cùng nên không bị khung bảng cắt.
+function PermissionBadges({ name, labels }: { name: string; labels: string[] }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const open = () => {
+    if (!button.current || !list.current || list.current.matches(':popover-open')) return;
+    list.current.showPopover();
+    const anchor = button.current.getBoundingClientRect();
+    const { offsetHeight: height, offsetWidth: width } = list.current;
+    list.current.style.top = `${anchor.bottom + height > window.innerHeight ? anchor.top - height : anchor.bottom}px`;
+    list.current.style.left = `${Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8))}px`;
+  };
+  return <>
+    {labels.slice(0, 2).map(label => <Badge key={label} tone="info">{label}</Badge>)}
+    {labels.length > 2 && (
+      <span onPointerEnter={event => { if (event.pointerType === 'mouse') open(); }}
+        onPointerLeave={event => { if (event.pointerType === 'mouse') list.current?.hidePopover(); }}>
+        <button ref={button} type="button" className="rounded-full" aria-label={`Xem đủ ${labels.length} quyền của ${name}`} onClick={open}>
+          <Badge className="hover:border-border-strong hover:text-ink">+{labels.length - 2}</Badge>
+        </button>
+        <div ref={list} popover="auto" className="motion-menu fixed inset-auto m-0 min-w-40 rounded-card border border-border bg-panel p-1 text-sm text-ink shadow-[0_8px_24px_rgb(29_28_22/14%)]">
+          <ul>{labels.map(label => <li key={label} className="px-2.5 py-1.5">{label}</li>)}</ul>
+        </div>
+      </span>
+    )}
+  </>;
+}
 
 export function AdminAccountsPage() {
   const { permissions, user, logout } = useAuth();
@@ -86,6 +117,16 @@ export function AdminAccountsPage() {
     setSelected(account.permissions.filter(item => item !== PERMISSION_WILDCARD));
   };
 
+  const names = (keys: string[]) => keys.map(key => permissionLabel(key)[0]).join(', ');
+  const before = editing?.permissions ?? [];
+  const hadWildcard = before.includes(PERMISSION_WILDCARD);
+  const added = wildcard ? (hadWildcard ? [] : [PERMISSION_WILDCARD]) : selected.filter(key => !before.includes(key));
+  const removed = wildcard ? [] : before.filter(key => !selected.includes(key));
+  const changes = [
+    added.length > 0 && <p key="added">Thêm: <span className="font-medium text-ink">{names(added)}</span></p>,
+    removed.length > 0 && <p key="removed">Thu hồi: <span className="font-medium text-danger">{names(removed)}</span></p>
+  ].filter(Boolean);
+
   const savePermissions = async () => {
     if (!editing) return;
     if (editing.id === user?.userId && !wildcard && !selected.includes(PERMISSION_ADMIN)) {
@@ -114,7 +155,7 @@ export function AdminAccountsPage() {
   return (
     <div className="space-y-5">
       <Card
-        title="Tài khoản quản trị"
+        title="Danh sách tài khoản"
         actions={
           writable && (
             <Button variant="primary" icon={<UserPlus size={16} />} onClick={() => setCreating(true)}>
@@ -140,21 +181,17 @@ export function AdminAccountsPage() {
               <tbody>
                 {sort.sorted.map(account => (
                   <tr key={account.id}>
-                    <td>
+                    <td className="whitespace-nowrap">
                       <p className="font-medium text-ink">{account.displayName}</p>
                       <p className="text-xs text-ink-dim">Tạo {formatDateTime(account.createdAt)}</p>
                     </td>
                     <td className="text-ink-muted">{account.email ?? '—'}</td>
                     <td>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex gap-1.5">
                         {account.isSuperAdmin ? <Badge tone="gold">Super Admin</Badge> : account.permissions.includes(PERMISSION_WILDCARD) ? (
                           <Badge tone="gold">Toàn quyền</Badge>
                         ) : (
-                          account.permissions.map(permission => (
-                            <Badge key={permission} tone="info">
-                              {permissionLabel(permission)[0]}
-                            </Badge>
-                          ))
+                          <PermissionBadges name={account.displayName} labels={account.permissions.map(key => permissionLabel(key)[0])} />
                         )}
                       </div>
                     </td>
@@ -226,44 +263,65 @@ export function AdminAccountsPage() {
       <ConfirmDialog
         open={editing !== null}
         title={`Phân quyền — ${editing?.displayName ?? ''}`}
-        description="Đánh dấu tất cả quyền cần giữ hoặc cấp thêm. Khi lưu, tài khoản sẽ mất ngay các quyền không được chọn."
+        note={changes.length ? changes : 'Chưa có thay đổi'}
+        confirmDisabled={!changes.length}
         confirmLabel="Lưu quyền"
-        tone="danger"
+        tone="primary"
+        form
         loading={busy}
         onCancel={() => setEditing(null)}
         onConfirm={savePermissions}
       >
-        <div className="space-y-3">
-          <label className="flex items-center gap-2 text-sm text-ink">
-            <input type="checkbox" checked={wildcard} onChange={event => setWildcard(event.target.checked)} />
-            Toàn quyền (trừ quyền riêng của Super Admin)
-          </label>
-          {!wildcard && (
-            <div className="space-y-1.5">
-              {(catalog.data ?? []).map(permission => (
-                <label key={permission.key} className="flex items-start gap-2 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(permission.key)}
-                    onChange={event =>
-                      setSelected(current =>
-                        event.target.checked ? [...current, permission.key] : current.filter(item => item !== permission.key)
-                      )
-                    }
-                  />
-                  <span>
-                    <span className="font-semibold text-sm text-gold-400">{permissionLabel(permission.key)[0]}</span>
-                    <span className="block text-xs text-ink-muted">{permissionLabel(permission.key)[1]}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          )}
-          <p className="text-xs text-ink-dim">
-            Hệ thống ghi lại mọi thay đổi quyền trong nhật ký quản trị.
-          </p>
-        </div>
+        <PermissionPicker catalog={catalog.data ?? []} wildcard={wildcard} onWildcard={setWildcard} selected={selected} onSelected={setSelected} />
       </ConfirmDialog>
+    </div>
+  );
+}
+
+const permissionGroups: [string, string[]][] = [
+  ['Nội dung game', [PERMISSION_HERO, PERMISSION_SHOP, PERMISSION_RULESET]],
+  ['Người chơi', [PERMISSION_PLAYER, PERMISSION_GIFTCODE]],
+  ['Theo dõi', [PERMISSION_READ, PERMISSION_ANALYTICS, PERMISSION_AUDIT]],
+  ['Hệ thống', [PERMISSION_ADMIN]]
+];
+
+// PermissionPicker: danh sách quyền theo nhóm, dùng chung cho popup Phân quyền và form tạo tài khoản.
+function PermissionPicker({ catalog, wildcard, onWildcard, selected, onSelected }: {
+  catalog: AdminPermissionDto[];
+  wildcard: boolean;
+  onWildcard: (value: boolean) => void;
+  selected: string[];
+  onSelected: (value: string[]) => void;
+}) {
+  const keys = catalog.map(item => item.key);
+  // Quyền backend mới thêm mà giao diện chưa biết vẫn phải hiện để cấp hoặc thu hồi được.
+  const unknown = keys.filter(key => !permissionGroups.some(([, group]) => group.includes(key)));
+  const groups = [...permissionGroups, ['Khác', unknown] as const]
+    .map(([title, group]) => [title, group.filter(key => keys.includes(key))] as const)
+    .filter(([, group]) => group.length > 0);
+
+  const row = (key: string, checked: boolean, onChange: (checked: boolean) => void, disabled = false) => (
+    <label key={key} className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-surface-2'}`}>
+      <input type="checkbox" className="size-4 shrink-0 accent-gold-500" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />
+      <span className="min-w-0 grow">
+        <span className="block text-sm font-medium text-ink">{permissionLabel(key)[0]}</span>
+        <span className="block text-xs text-ink-muted">{permissionLabel(key)[1]}</span>
+      </span>
+      {(key === PERMISSION_WILDCARD || key === PERMISSION_ADMIN) && <Badge tone="gold">Quyền cao</Badge>}
+    </label>
+  );
+  return (
+    <div role="group" aria-label="Quyền" className="space-y-3">
+      <div className="overflow-hidden rounded-card border border-border">{row(PERMISSION_WILDCARD, wildcard, onWildcard)}</div>
+      <div className="divide-y divide-border/60 overflow-hidden rounded-card border border-border">
+        {groups.map(([title, group]) => (
+          <div key={title} role="group" aria-label={title}>
+            <p className="bg-surface-2 px-4 py-1.5 text-xs font-semibold text-ink-muted" aria-hidden>{title}</p>
+            {group.map(key => row(key, wildcard || selected.includes(key),
+              checked => onSelected(checked ? [...selected, key] : selected.filter(item => item !== key)), wildcard))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -338,6 +396,7 @@ function CreateAccountForm({
   return (
     <Drawer
       open
+      guard
       title={account ? 'Sửa tài khoản quản trị' : 'Tạo tài khoản quản trị'}
       subtitle={account ? 'Sau khi đổi email hoặc trạng thái tài khoản, quản trị viên cần đăng nhập lại.' : 'Mật khẩu cần ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số.'}
       onClose={onClose}
@@ -376,31 +435,7 @@ function CreateAccountForm({
           {props => <input {...props} type="password" autoComplete="new-password" className="input" value={password} onChange={event => setPassword(event.target.value)} />}
         </Field>
 
-        <label className="flex items-center gap-2 text-sm text-ink">
-          <input type="checkbox" checked={wildcard} onChange={event => setWildcard(event.target.checked)} />
-          Toàn quyền (trừ quyền riêng của Super Admin)
-        </label>
-        {!wildcard && (
-          <div className="space-y-1.5">
-            {catalog.map(permission => (
-              <label key={permission.key} className="flex items-start gap-2 text-sm text-ink">
-                <input
-                  type="checkbox"
-                  checked={selected.includes(permission.key)}
-                  onChange={event =>
-                    setSelected(current =>
-                      event.target.checked ? [...current, permission.key] : current.filter(item => item !== permission.key)
-                    )
-                  }
-                />
-                <span>
-                  <span className="font-semibold text-sm text-gold-400">{permissionLabel(permission.key)[0]}</span>
-                  <span className="block text-xs text-ink-muted">{permissionLabel(permission.key)[1]}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        )}
+        <PermissionPicker catalog={catalog} wildcard={wildcard} onWildcard={setWildcard} selected={selected} onSelected={setSelected} />
         </>}
       </form>
     </Drawer>

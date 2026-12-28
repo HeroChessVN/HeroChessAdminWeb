@@ -14,6 +14,7 @@ import { matchLabel } from '../../lib/matchLabels';
 import { AnalyticsPeriodSelect } from '../AnalyticsPeriodSelect';
 import { Button } from '../ui/Button';
 import { ErrorState } from '../ui/ErrorState';
+import { Segmented } from '../ui/Segmented';
 import { Skeleton } from '../ui/Skeleton';
 import { MatchDetailDrawer } from '../matches/MatchDetailDrawer';
 import { Metric, Pager, StatisticsCard, StatisticsHeading } from './StatisticsUI';
@@ -67,14 +68,14 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
             aria-label={label + ' · ' + formatNumber(count)}
             title={key ? 'Chỉ xem trận ' + label.toLowerCase() : 'Bỏ lọc kết quả'}
             onClick={() => selectOutcome(key)}
-            className="absolute inset-0 cursor-pointer rounded-2xl transition-colors hover:bg-gold-500/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-500 aria-pressed:bg-gold-500/10 aria-pressed:ring-2 aria-pressed:ring-gold-500" />
+            className="absolute inset-0 cursor-pointer rounded-card transition-colors hover:bg-gold-500/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-500 aria-pressed:bg-gold-500/10 aria-pressed:ring-2 aria-pressed:ring-gold-500" />
         </div>
       ))}
       <div className="col-span-2 lg:col-span-1">
         <Metric icon={Percent} label="Tỷ lệ thắng" value={formatPercent(decided ? wins * 100 / decided : null)} hint={sampleLabel(decided) + ' · ' + formatNumber(decided) + ' trận có kết quả'} />
       </div>
     </div>
-    {decided > 0 && <figure aria-label="Phân bố kết quả" className="rounded-xl border border-[#d1c5b3] bg-panel p-4">
+    {decided > 0 && <figure aria-label="Phân bố kết quả" className="card p-4">
       <div className="flex h-4 overflow-hidden rounded-md bg-surface-2" aria-hidden>
         {segments.map(({ count, label, color }) => <span key={label} className={color}
           title={label + ' · ' + formatNumber(count) + ' trận'} style={{ width: count * 100 / decided + '%' }} />)}
@@ -103,7 +104,7 @@ function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; firs
   if (side.playerId) playerTarget.set('account', side.playerId);
   const red = side.side === 'red';
   const picked = side.pieces.some(p => p.id === hero);
-  return <div className="min-w-0 rounded-xl border border-[#e4dccc] p-3">
+  return <div className="min-w-0 rounded-card border border-border p-3">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
         <span className={'text-xs font-bold uppercase tracking-wide ' + (red ? 'text-red-700' : 'text-ink-muted')}>{red ? 'Phe Đỏ' : 'Phe Đen'}</span>
@@ -250,7 +251,7 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
     query.set('matchPage', String(next));
     pushList(query);
   }
-  return <div className="mx-auto max-w-7xl space-y-5">
+  return <div className="space-y-5">
     <nav aria-label="Điều hướng lịch sử trận" className="flex flex-wrap items-center gap-3 text-sm font-semibold text-gold-500">
       {previous && <Button icon={<ArrowLeft size={15} />} onClick={() => navigate(-previous.steps)}>
         Quay lại {previous.name}
@@ -283,18 +284,15 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
       }}>Xem cả kỳ</Button>
     </div>}
     {!ranked && <StatisticsCard>
-      {team === 'skill' && <div role="group" aria-label="Cách sử dụng kỹ năng" className="mb-4 flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1 sm:w-fit">
-        {['Đã kích hoạt', 'Đã trang bị'].map((label, i) => <button type="button" key={label}
-          className="rounded-md px-3 py-2 text-sm font-semibold aria-pressed:bg-panel aria-pressed:text-gold-500 aria-pressed:shadow-sm"
-          aria-pressed={equipped === (i === 1)} onClick={() => {
-            if (equipped === (i === 1)) return;
-            const next = new URLSearchParams(params);
-            if (i === 1) next.set('usage', 'equipped');
-            else next.delete('usage');
-            next.delete('matchPage');
-            pushList(next);
-          }}>{label}</button>)}
-      </div>}
+      {team === 'skill' && <div className="mb-4"><Segmented label="Cách sử dụng kỹ năng" value={equipped ? 'equipped' : ''}
+        options={[['', 'Đã kích hoạt'], ['equipped', 'Đã trang bị']]}
+        onChange={value => {
+          const next = new URLSearchParams(params);
+          if (value) next.set('usage', value);
+          else next.delete('usage');
+          next.delete('matchPage');
+          pushList(next);
+        }} /></div>}
       <form key={JSON.stringify([subject, outcome, player, mode, difficulty, excludeMirrors])} className="flex flex-wrap items-end gap-3 text-sm"
         onSubmit={event => { event.preventDefault(); apply(new FormData(event.currentTarget)); }}>
         <label className="grid w-full gap-1.5 font-semibold sm:w-44">Kết quả

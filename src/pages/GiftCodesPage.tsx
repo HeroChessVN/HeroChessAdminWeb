@@ -335,7 +335,7 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     finally { setSaving(false); }
   };
   const close = () => { if (!saving) onClose(); };
-  return <Drawer open title="Tạo mã quà tặng" subtitle="Chọn quà và người nhận, sau đó đặt giới hạn và thời gian sử dụng. Mã chỉ mất một lượt khi người chơi nhận được quà." onClose={close}
+  return <Drawer open guard title="Tạo mã quà tặng" subtitle="Chọn quà và người nhận, sau đó đặt giới hạn và thời gian sử dụng. Mã chỉ mất một lượt khi người chơi nhận được quà." onClose={close}
     footer={<div className="flex justify-end gap-2"><Button variant="ghost" disabled={saving} onClick={close}>Hủy</Button>
       <Button variant="primary" loading={saving} onClick={() => submit()}>Tạo mã</Button></div>}>
     <form className="space-y-6" onSubmit={submit}>
