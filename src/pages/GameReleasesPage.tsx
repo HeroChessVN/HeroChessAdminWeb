@@ -13,7 +13,10 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 
 type Policy = { minimum: number; maximum: number; step: number };
+import { describeLamSon, type LamSonTiming, type SkillTiming } from '../lib/skillTimings';
 type Release = {
+  lamSon?: LamSonTiming | null;
+  upgradeLamSon?: boolean;
   release: { id: string; version: string; configuration: Record<string, number>;
     changelogTitle: string; changelogBody: string; minClientVersion: string; publishedAt: string | null };
   status: string; revision: number; parameterPolicy: Record<string, Policy>;
@@ -59,6 +62,9 @@ export function GameReleasesPage() {
     finally { setBusy(false); setConfirm(false); }
   }
   function change(update: (value: Release) => Release) { if (editing) { setEditing(update(editing)); setDirty(true); } }
+  const catalog = useResource(signal => api.get<SkillTiming[]>('/admin/skill-timings', signal), []);
+  const lam = catalog.data?.find(s => s.code === 'lam_son_quan_luoc');
+  const timer = (key: string) => lam?.timers.find(t => t.key === key)?.value ?? null;
   const published = list.data?.find(row => row.release.id === current.data?.id);
   const configChanges = editing ? Object.entries(editing.release.configuration).filter(([key, value]) => value !== published?.release.configuration[key]) : [];
   const spChanges = editing?.heroes.filter(hero => hero.setupPoints !== published?.heroes.find(h => h.id === hero.id)?.setupPoints) ?? [];
@@ -102,10 +108,20 @@ export function GameReleasesPage() {
         <label className="field-label">Tên phiên bản<input className="input mt-1" value={version} onChange={e => setVersion(e.target.value)} required maxLength={52} pattern="([A-Za-z0-9._]|-)+" placeholder="2.0.0" /></label>
         <Button type="submit" disabled={busy || dirty || pendingHeroSp}>Tạo bản nháp</Button></form>}
     </Card>
+    <Card title="Lam Sơn Quân Lược">
+      <p>Danh mục · {lam ? describeLamSon({enabled:true, supportTurns:timer('supportTurns'), cooldownTurns:timer('cooldownTurns'), maxUses:timer('maxUses')}) : 'Chưa tải được dữ liệu'}</p>
+      <p>Đang áp dụng · {published?.release.version} · {describeLamSon(published?.lamSon)}</p>
+      {editing && <p>{editing.status === 'draft' ? 'Bản nháp' : 'Đang xem'} · {editing.release.version} · {describeLamSon(editing.lamSon)}</p>}
+      {editing?.status === 'draft' && editing.lamSon?.enabled && editing.lamSon.error && <div role="alert">
+        <p>Cần sửa {editing.lamSon.error} trước khi phát hành. Chỉ bổ sung trường thiếu. Nếu giá trị đã nhập sai, sửa ở Kỹ năng rồi kiểm tra SP trước khi nhập danh mục.</p>
+        <label><input type="checkbox" disabled={locked} checked={!!editing.upgradeLamSon}
+          onChange={e => change(row => ({...row, upgradeLamSon:e.target.checked}))} /> Khi lưu nháp, bổ sung riêng Lam Sơn (hỗ trợ {editing.lamSon.supportTurns ?? 5} lượt, hồi {editing.lamSon.cooldownTurns ?? 15}, dùng {editing.lamSon.maxUses ?? 3} lần).</label>
+      </div>}
+    </Card>
     {editing && <>
       <Card title={`Thông số phiên bản ${editing.release.version}`}>
         <form onSubmit={e => { e.preventDefault(); if (invalid || locked || pendingHeroSp || !dirty) return; void mutate(() => api.put(`/admin/game-releases/${editing.release.id}`, {
-          expectedRevision: editing.revision, configuration: editing.release.configuration, expectedPolicyRevision: policy.data?.revision,
+          upgradeLamSon: editing.upgradeLamSon, expectedRevision: editing.revision, configuration: editing.release.configuration, expectedPolicyRevision: policy.data?.revision,
           changelogTitle: editing.release.changelogTitle, changelogBody: editing.release.changelogBody, minClientVersion: editing.release.minClientVersion
         })); }}>
           <fieldset className="min-w-0" disabled={locked || pendingHeroSp}>
@@ -132,7 +148,7 @@ export function GameReleasesPage() {
             </div>
             <div className="mt-4 flex flex-wrap gap-3"><Button type="submit" disabled={invalid || !dirty || pendingHeroSp}>Lưu nháp</Button>
               <Button type="button" variant="secondary" disabled={!dirty || busy || pendingHeroSp} onClick={() => { const saved = list.data?.find(row => row.release.id === editing.release.id); if (saved) { setEditing(structuredClone(saved)); setDirty(false); setFailure(null); } }}>Hủy thay đổi chưa lưu</Button>
-              <Button type="button" variant="secondary" disabled={dirty || invalid || pendingHeroSp} onClick={() => setConfirm(true)}>Phát hành phiên bản</Button></div>
+              <Button type="button" variant="secondary" disabled={dirty || invalid || pendingHeroSp || !!(editing.lamSon?.enabled && editing.lamSon.error)} onClick={() => setConfirm(true)}>Phát hành phiên bản</Button></div>
           </fieldset>
         </form>
       </Card>

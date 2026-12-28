@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { describeLamSon } from './skillTimings.ts';
+test('[BR-ADM-03] Lam Sơn displays stored timers without injecting draft defaults', () => {
+ const old = { enabled:true, supportTurns:null, cooldownTurns:15, maxUses:null };
+ assert.match(describeLamSon(old), /Dự báo cũ.*chưa đặt/);
+ assert.match(describeLamSon({...old, supportTurns:4, maxUses:2}), /4 lượt chung.*15.*2/);
+ assert.equal(describeLamSon({...old, enabled:false}), 'Đã tắt');
+});
 import { timerValues, type SkillTiming } from './skillTimings.ts';
 test('[BR-ADM-03] timers validate integer ranges and never forward arbitrary fields', () => {
  const skill: SkillTiming = { id:'1',kind:'team',name:'Shield',code:'khien',factionCode:null,heroes:[],revision:'r',constraint:null,

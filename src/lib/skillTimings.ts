@@ -1,3 +1,14 @@
+export interface LamSonTiming {
+  enabled: boolean; supportTurns: number | null; cooldownTurns: number | null; maxUses: number | null; error?: string | null;
+}
+
+export function describeLamSon(skill?: LamSonTiming | null) {
+  if (!skill) return 'Chưa có dữ liệu';
+  if (!skill.enabled) return 'Đã tắt';
+  const mode = skill.supportTurns == null ? 'Dự báo cũ' : `Hỗ trợ ${skill.supportTurns} lượt chung`;
+  return `${mode} · Hồi chiêu ${skill.cooldownTurns ?? 'chưa đặt'} · Số lần dùng ${skill.maxUses ?? 'chưa đặt'}`;
+}
+
 export interface SkillTiming {
   id: string; kind: 'team' | 'hero'; code: string; name: string; factionCode: string | null;
   heroes: string[]; timers: { key: string; label: string; value: number | null; min: number; max: number }[];

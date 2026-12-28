@@ -161,7 +161,7 @@ export function SkillsPage() {
       ) : resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> : resource.loading ? <p role="status">Đang tải kỹ năng…</p> : !rows.length ? <p>Không có kỹ năng phù hợp.</p> :
         <div className="table-scroll"><table className="data-table"><thead><tr>{teamSort.head}</tr></thead><tbody>{teamSort.sorted.map(s => <tr key={s.kind + s.id}>
           <td><p className="font-semibold text-ink">{s.name}</p></td><td>{s.factionCode ? matchLabel('faction', s.factionCode) : s.heroes.join(', ') || 'Dùng chung'}</td>
-          <td>{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value == null ? 'Chưa đặt giá trị' : formatNumber(t.value)} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có thông số thời gian để chỉnh</span>}</td>
+          <td>{s.code === 'lam_son_quan_luoc' && <strong>Danh mục · {s.timers.find(t => t.key === 'supportTurns')?.value == null ? 'Dự báo cũ. Đề xuất hỗ trợ 5 lượt, hồi 15, dùng 3 lần.' : 'Hỗ trợ chiến thuật'} Xem luật đang chạy ở Phiên bản luật.</strong>}{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value == null ? 'Chưa đặt giá trị' : formatNumber(t.value)} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có thông số thời gian để chỉnh</span>}</td>
           <td><div className="-ml-2 flex gap-0.5">
             <Button variant="ghost" title="Xem chi tiết" icon={<Eye size={16} />} onClick={() => setDetails({ id: s.id, name: s.name, skill: s })} />
             {renderEdit(s)}
