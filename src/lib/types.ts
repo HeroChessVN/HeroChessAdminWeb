@@ -469,6 +469,7 @@ export interface AdminGiftCodeRedemptionPageDto {
 }
 
 export interface AdminAccountDto {
+  isSuperAdmin: boolean;
   id: string;
   displayName: string;
   email: string | null;

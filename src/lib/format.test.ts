@@ -38,9 +38,9 @@ test('initials lấy chữ cái đầu và cuối', () => {
   assert.equal(initials('  '), '?');
 });
 
-test('parsePermissions: null = chưa xác định → hiện đầy đủ, server mới quyết định', () => {
-  assert.equal(hasPermission(parsePermissions(null), 'hero'), true);
-  assert.equal(canWrite(parsePermissions(null), 'hero'), true);
+test('parsePermissions: chưa xác định quyền thì chặn đọc và ghi', () => {
+  assert.equal(hasPermission(parsePermissions(null), 'hero'), false);
+  assert.equal(canWrite(parsePermissions(null), 'hero'), false);
 });
 
 test('parsePermissions: wildcard mở mọi miền', () => {
@@ -83,7 +83,7 @@ test('Giờ nhập trong nhật ký và mã quà tặng theo giờ Việt Nam k�
   assert.throws(() => vietnamDateTimeIso(''));
 });
 
-test('Giá tướng tối đa 10.000 xu, không giới hạn số dư ví theo giá bán', () => {
+test('[BR-ADM-03] Giá tướng tối đa 10.000 xu, không giới hạn số dư ví theo giá bán', () => {
   for (const value of ['0', '10000', '10.000']) assert.ok(validHeroPrice(ungroupInteger(value)));
   for (const value of ['-1', '10001', '10.001', '1,5', '1e3', '']) assert.ok(!validHeroPrice(ungroupInteger(value)));
   assert.ok(validCoin('10001'));

@@ -60,6 +60,11 @@ export function buildQuery(params: Record<string, string | number | boolean | nu
 }
 
 const errorLabels: Record<string, string> = {
+  SUPER_ADMIN_PROTECTED: 'Tài khoản Super Admin được bảo vệ.',
+  REAUTH_REQUIRED: 'Vui lòng kiểm tra mật khẩu hiện tại.',
+  POLICY_CHANGED: 'Giới hạn đã thay đổi. Kiểm tra lại trước khi lưu.',
+  POLICY_READ_ONLY: 'Chỉ được đổi giới hạn tại tab Giới hạn thông số.',
+  INVALID_POLICY: 'Kiểm tra lại giới hạn thông số.',
   HERO_ALREADY_OWNED: 'Người chơi đã sở hữu tướng này.',
   HERO_NOT_ADMIN_GRANTED: 'Chỉ có thể thu hồi tướng do quản trị viên cấp.',
   HERO_NOT_OWNED: 'Người chơi chưa sở hữu tướng này.',

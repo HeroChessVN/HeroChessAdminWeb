@@ -32,8 +32,7 @@ export function AdminAccountsPage() {
   const sort = useSort(accounts.data?.items ?? [], [
     ['Tài khoản', account => account.displayName],
     ['Email', account => account.email ?? null],
-    // Theo số quyền; toàn quyền luôn là nhiều nhất.
-    ['Quyền', account => account.permissions.includes(PERMISSION_WILDCARD) ? 999 : account.permissions.length],
+    ['Quyền', account => account.isSuperAdmin ? 1000 : account.permissions.includes(PERMISSION_WILDCARD) ? 999 : account.permissions.length],
     ['Trạng thái', account => account.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'],
     ['Thao tác']
   ]);
@@ -44,6 +43,7 @@ export function AdminAccountsPage() {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [modifying, setModifying] = useState<AdminAccountDto | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
   const [passwordTarget, setPasswordTarget] = useState<AdminAccountDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminAccountDto | null>(null);
   const [newPassword, setNewPassword] = useState('');
@@ -52,14 +52,15 @@ export function AdminAccountsPage() {
 
   const setPassword = async () => {
     if (!passwordTarget) return;
+    if (passwordTarget.isSuperAdmin && !currentPassword) { notify('Nhập mật khẩu hiện tại.', 'danger'); return; }
     if (!newPassword || newPassword !== confirmPassword || !reason.trim()) {
       notify('Nhập lý do đổi mật khẩu và nhập mật khẩu mới giống nhau ở cả hai ô.', 'danger'); return;
     }
     setBusy(true);
     try {
-      await api.put(`/admin/accounts/${passwordTarget.id}/password`, { newPassword, reason: reason.trim() });
+      await api.put(`/admin/accounts/${passwordTarget.id}/password`, { newPassword, currentPassword: passwordTarget.isSuperAdmin ? currentPassword : undefined, reason: reason.trim() });
       notify('Đã đổi mật khẩu. Các phiên đăng nhập cũ không còn sử dụng được.');
-      setPasswordTarget(null); setNewPassword(''); setConfirmPassword('');
+      setPasswordTarget(null); setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
       if (passwordTarget.id === user?.userId) logout();
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : 'Không đổi được mật khẩu.', 'danger');
@@ -146,7 +147,7 @@ export function AdminAccountsPage() {
                     <td className="text-ink-muted">{account.email ?? '—'}</td>
                     <td>
                       <div className="flex flex-wrap gap-1.5">
-                        {account.permissions.includes(PERMISSION_WILDCARD) ? (
+                        {account.isSuperAdmin ? <Badge tone="gold">Super Admin</Badge> : account.permissions.includes(PERMISSION_WILDCARD) ? (
                           <Badge tone="gold">Toàn quyền</Badge>
                         ) : (
                           account.permissions.map(permission => (
@@ -161,14 +162,14 @@ export function AdminAccountsPage() {
                       <Badge tone={statusTone(account.status)}>{account.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'}</Badge>
                     </td>
                     <td>
-                      {writable && (
+                      {writable && (!account.isSuperAdmin || account.id === user?.userId) && (
                         <div className="-ml-2 flex gap-0.5">
                           <Button variant="secondary" title="Sửa" icon={<Pencil size={16} />} onClick={() => setModifying(account)} />
-                          <Button variant="secondary" title="Phân quyền" icon={<ShieldCheck size={16} />} onClick={() => openPermissions(account)} />
+                          <Button variant="secondary" title="Phân quyền" disabled={account.isSuperAdmin} icon={<ShieldCheck size={16} />} onClick={() => openPermissions(account)} />
                           <Button variant="secondary" title="Đổi mật khẩu" icon={<KeyRound size={16} />} onClick={() => {
                             setReason(''); setNewPassword(''); setConfirmPassword(''); setPasswordTarget(account);
                           }} />
-                          <Button variant="danger" icon={<Trash2 size={16} />} disabled={account.id === user?.userId}
+                          <Button variant="danger" icon={<Trash2 size={16} />} disabled={account.isSuperAdmin || account.id === user?.userId}
                             title={account.id === user?.userId ? 'Bạn không thể xóa tài khoản mình đang dùng' : 'Xóa tài khoản'}
                             onClick={() => { setReason(''); setDeleteTarget(account); }} />
                         </div>
@@ -198,8 +199,11 @@ export function AdminAccountsPage() {
       <ConfirmDialog open={passwordTarget !== null} title={`Đổi mật khẩu — ${passwordTarget?.displayName ?? ''}`}
         description="Sau khi lưu, tài khoản phải đăng nhập lại bằng mật khẩu mới trên các thiết bị."
         confirmLabel="Đổi mật khẩu" loading={busy} onConfirm={setPassword}
-        onCancel={() => { if (!busy) { setPasswordTarget(null); setNewPassword(''); setConfirmPassword(''); } }}>
+        onCancel={() => { if (!busy) { setPasswordTarget(null); setCurrentPassword(''); setNewPassword(''); setConfirmPassword(''); } }}>
         <div className="space-y-4">
+          {passwordTarget?.isSuperAdmin && <Field label="Mật khẩu hiện tại" required>
+            {props => <input {...props} className="input" type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} />}
+          </Field>}
           <Field label="Mật khẩu mới" required hint="Ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số.">
             {props => <input {...props} className="input" type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />}
           </Field>
@@ -232,7 +236,7 @@ export function AdminAccountsPage() {
         <div className="space-y-3">
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={wildcard} onChange={event => setWildcard(event.target.checked)} />
-            Toàn quyền
+            Toàn quyền (trừ quyền riêng của Super Admin)
           </label>
           {!wildcard && (
             <div className="space-y-1.5">
@@ -308,9 +312,10 @@ function CreateAccountForm({
     setSaving(true);
     try {
       if (account) {
+        if (account.isSuperAdmin && !password) { notify('Nhập mật khẩu hiện tại.', 'danger'); return; }
         if (!reason.trim()) { notify('Nhập lý do cập nhật.', 'danger'); return; }
         const updated = await api.put<AdminAccountDto>(`/admin/accounts/${account.id}`, {
-          email: email.trim(), displayName: displayName.trim(), status, reason: reason.trim()
+          email: email.trim(), displayName: displayName.trim(), status, currentPassword: account.isSuperAdmin ? password : undefined, reason: reason.trim()
         });
         notify('Đã cập nhật tài khoản.'); onSaved(updated); onClose(); return;
       }
@@ -355,6 +360,9 @@ function CreateAccountForm({
           {props => <input {...props} className="input" maxLength={80} value={displayName} onChange={event => setDisplayName(event.target.value)} />}
         </Field>
         {account ? <>
+          {account.isSuperAdmin && <Field label="Mật khẩu hiện tại" required>
+            {props => <input {...props} type="password" autoComplete="current-password" className="input" value={password} onChange={e => setPassword(e.target.value)} />}
+          </Field>}
           <Field label="Trạng thái" required>
             {props => <select {...props} className="input" disabled={account.id === user?.userId} value={status} onChange={e => setStatus(e.target.value)}>
               <option value="active">Đang hoạt động</option><option value="disabled">Đã khóa</option>
@@ -370,7 +378,7 @@ function CreateAccountForm({
 
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={wildcard} onChange={event => setWildcard(event.target.checked)} />
-          Toàn quyền
+          Toàn quyền (trừ quyền riêng của Super Admin)
         </label>
         {!wildcard && (
           <div className="space-y-1.5">
