@@ -2,6 +2,8 @@
 
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme {
   /* Bảng màu nền sáng; nền tối ở html[data-theme='dark'] bên dưới. navy/night/moon: thanh menu; gold: màu nhấn. */
   --color-navy-900: #ffffff;
@@ -88,6 +90,12 @@
   --text-title-1-medium: 1.5rem;
   --text-title-1-medium--line-height: 2rem;
   --text-title-1-medium--font-weight: 600;
+
+  /* Token shadcn mà EvilCharts dùng, trỏ về màu của dự án. */
+  --color-background: var(--color-panel);
+  --color-foreground: var(--color-ink);
+  --color-muted: var(--color-panel-2);
+  --color-muted-foreground: var(--color-ink-muted);
 }
 
 @layer base {

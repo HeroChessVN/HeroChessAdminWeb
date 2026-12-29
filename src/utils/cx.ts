@@ -1,3 +1,4 @@
+import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 /**
@@ -45,6 +46,9 @@ const twMerge = extendTailwindMerge({
  * Merge Tailwind classes safely. Last-write-wins on conflicting utilities.
  */
 export const cx = twMerge;
+
+/** Tên mà các component shadcn (EvilCharts) dùng. */
+export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
 /**
  * Identity helper that gives the Tailwind IntelliSense extension a hook for
