@@ -5,40 +5,53 @@
 @theme {
   /* Bảng màu nền sáng; nền tối ở html[data-theme='dark'] bên dưới. navy/night/moon: thanh menu; gold: màu nhấn. */
   --color-navy-900: #ffffff;
-  --color-navy-800: #f1f5f9;
-  --color-navy-700: #e2e8f0;
+  --color-navy-800: #f4f4f6;
+  --color-navy-700: #e4e5ea;
 
-  --color-night-ink: #111827;
-  --color-night-muted: #4b5563;
-  --color-moon: #1d4ed8;
+  --color-night-ink: #1c1f26;
+  --color-night-muted: #4f5460;
+  --color-moon: #d9a746;
 
-  --color-surface: #f8fafc;
-  --color-surface-2: #f4f6fa;
+  --color-surface: #f7f7f8;
+  --color-surface-2: #f5f5f7;
   --color-panel: #ffffff;
-  --color-panel-2: #f1f5f9;
-  --color-border: #dfe4ec;
-  --color-border-strong: #6b7486;
+  --color-panel-2: #f0f0f3;
+  --color-border: #e0e1e7;
+  --color-border-strong: #6f7480;
   /* Viền ô nhập: tương phản trên 3:1 với nền trắng. */
-  --color-control-border: #858ea0;
+  --color-control-border: #898d98;
 
-  --color-ink: #111827;
-  --color-ink-muted: #4b5563;
-  --color-ink-dim: #5b6475;
+  --color-ink: #1c1f26;
+  --color-ink-muted: #4f5460;
+  --color-ink-dim: #606570;
 
-  --color-gold-400: #1e40af;
-  --color-gold-500: #2563eb;
-  --color-gold-600: #1d4ed8;
-  --color-gold-700: #1d4ed8;
+  --color-gold-400: #7a5200;
+  --color-gold-500: #c28a10;
+  --color-gold-600: #c28a10;
+  --color-gold-700: #d9a746;
+
+  /* Nền trắng: màu nhấn vàng chỉ cho nền, viền, biểu đồ; chữ và vòng focus dùng đen để đủ tương phản. */
+  --text-color-gold-500: #1c1f26;
+  --text-color-moon: #1c1f26;
+  --text-color-chart-5: #8a6200;
+  --outline-color-gold-500: #1c1f26;
+  --ring-color-gold-500: #1c1f26;
+  --accent-color-gold-500: #1c1f26;
+
+  /* Nút chính. */
+  --color-primary: #1f2127;
+  --color-primary-hover: #363945;
+  --color-on-primary: #fbd98b;
 
   /* Chữ trên nền màu nhấn. */
-  --color-on-accent: #ffffff;
+  --color-on-accent: #1c1f26;
 
   /* Màu biểu đồ theo thứ tự cố định, đã kiểm tra với người mù màu trên từng nền. */
-  --color-chart-1: #2563eb;
+  --color-chart-1: #343945;
   --color-chart-2: #c2410c;
   --color-chart-3: #07805a;
   --color-chart-4: #7c3aed;
-  --color-chart-5: #a16207;
+  --color-chart-5: #c28a10;
   --color-chart-6: #be185d;
   --color-chart-7: #0077a3;
   --color-chart-loss: #c2410c;
@@ -66,7 +79,7 @@
   --color-background-secondary-default: var(--color-panel-2);
   --color-text-primary: var(--color-ink);
   --color-text-secondary: var(--color-ink-muted);
-  --color-border-focus-ring: var(--color-gold-500);
+  --color-border-focus-ring: var(--outline-color-gold-500);
   --text-body-regular: 0.8125rem;
   --text-body-regular--line-height: 1.25rem;
   --text-body-medium: 0.8125rem;
@@ -78,7 +91,9 @@
 }
 
 @layer base {
-  html[data-theme='dark'] {
+  /* Trang đăng nhập luôn dùng bảng màu tối. */
+  html[data-theme='dark'],
+  .login-page {
     color-scheme: dark;
     --color-navy-900: #1f2127;
     --color-navy-800: #2a2d36;
@@ -100,6 +115,15 @@
     --color-gold-500: #d9a746;
     --color-gold-600: #d9a746;
     --color-gold-700: #e6bb66;
+    --text-color-gold-500: #d9a746;
+    --text-color-moon: #f6d38f;
+    --text-color-chart-5: #c2902e;
+    --outline-color-gold-500: #d9a746;
+    --ring-color-gold-500: #d9a746;
+    --accent-color-gold-500: #d9a746;
+    --color-primary: #d9a746;
+    --color-primary-hover: #e6bb66;
+    --color-on-primary: #241a0f;
     --color-on-accent: #241a0f;
     --color-chart-1: #5b8def;
     --color-chart-2: #e07b39;
@@ -155,18 +179,53 @@
 
   /* Vòng focus rõ ràng: bắt buộc cho điều hướng bằng bàn phím. */
   :focus-visible {
-    outline: 2px solid var(--color-gold-500);
+    outline: 2px solid var(--outline-color-gold-500);
     outline-offset: 2px;
   }
 }
 
 @layer components {
-  .login-stage {
-    background: radial-gradient(ellipse at 50% 25%, #252730, #191b20 72%);
+  /* Đăng nhập: tranh quân Lê và Tây Sơn của game phủ kín trang, form nằm ở khoảng trống giữa hai quân.
+     Màn hình hẹp không đủ chỗ cho cả hai bên nên tranh thu lên trên, form nằm dưới. */
+  .login-page {
+    --login-night: #0b1120;
+    --color-panel: #0c1220;
+    --color-control-border: #8a93a8;
+    --color-ink-muted: #d3d8e2;
+    display: grid;
+    place-items: start center;
+    min-height: 100svh;
+    padding: 36svh 1.5rem 2rem;
+    background:
+      linear-gradient(transparent 20svh, var(--login-night) 38svh),
+      url('./assets/login-battle.jpg') 92% top / max(100%, 72svh) auto no-repeat,
+      var(--login-night);
+    color: var(--color-ink);
+  }
+
+  @media (min-width: 64rem) and (min-aspect-ratio: 5 / 4) {
+    .login-page {
+      place-items: center;
+      padding-block: 2rem;
+      background:
+        linear-gradient(
+          90deg,
+          transparent calc(50% - 32rem),
+          rgb(11 17 32 / 0.85) calc(50% - 13rem),
+          rgb(11 17 32 / 0.85) calc(50% + 13rem),
+          transparent calc(50% + 32rem)
+        ),
+        url('./assets/login-battle.jpg') center / cover var(--login-night);
+    }
+  }
+
+  .login-page .input:focus-visible {
+    border-color: transparent;
+    outline-offset: -2px;
   }
 
   .sidebar :focus-visible {
-    outline-color: var(--color-moon);
+    outline-color: var(--text-color-moon);
   }
 
   .card {
@@ -265,13 +324,13 @@
     }
 
     select.input option:focus-visible {
-      outline: 2px solid var(--color-gold-500);
+      outline: 2px solid var(--outline-color-gold-500);
       outline-offset: -2px;
     }
 
     select.input option:checked {
       background: color-mix(in srgb, var(--color-gold-500) 10%, transparent);
-      color: var(--color-gold-500);
+      color: var(--text-color-gold-500);
       font-weight: 600;
     }
 
@@ -315,13 +374,13 @@
   }
 
   .btn-primary {
-    background: var(--color-gold-500);
-    color: var(--color-on-accent);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
     font-weight: 600;
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-gold-700);
+    background: var(--color-primary-hover);
   }
 
   .btn-secondary {
@@ -366,7 +425,7 @@
     padding: 0.15rem 0.5rem;
     background: transparent;
     border-color: transparent;
-    color: var(--color-gold-500);
+    color: var(--text-color-gold-500);
     font-weight: 500;
   }
 
@@ -500,12 +559,12 @@
   }
 
   .page-tab:hover {
-    color: var(--color-gold-500);
+    color: var(--text-color-gold-500);
   }
 
   .page-tab:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
     border-color: var(--color-gold-500);
-    color: var(--color-gold-500);
+    color: var(--text-color-gold-500);
     font-weight: 600;
   }
 

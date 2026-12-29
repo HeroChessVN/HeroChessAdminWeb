@@ -6,7 +6,6 @@ import { Eye, EyeOff, LogIn, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../lib/api';
 import { Button } from '../components/ui/Button';
-import logo from '../assets/logo.webp';
 
 export function LoginPage() {
   const { authenticated, ready, login } = useAuth();
@@ -36,81 +35,67 @@ export function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-screen bg-surface lg:grid-cols-2">
-      <div className="login-stage relative hidden overflow-hidden lg:block" aria-hidden>
-        <div className="absolute inset-0 grid place-items-center p-10">
-          <img src={logo} alt="" className="w-full max-w-96" />
-        </div>
-      </div>
-      <div className="grid place-items-center px-4 py-10 sm:px-8">
-        <div className="w-full max-w-md">
-          <div className="mb-6 text-center">
-            <img src={logo} alt="" className="mx-auto w-32 lg:hidden" />
-            <h1 className="mt-4 font-display text-[28px] font-bold leading-tight text-ink sm:text-[36px]">Quản trị Hero Chess</h1>
-            <p className="mt-1 text-sm text-ink-muted">Nhập email và mật khẩu của tài khoản quản trị.</p>
-          </div>
+    <main className="login-page">
+      <div className="w-full max-w-sm">
+        <h1 className="text-center font-display text-[44px] font-bold leading-none text-ink sm:text-[60px]">Hero Chess</h1>
 
-          <form className="card p-6" onSubmit={submit}>
-            {error && (
-              <div className="mb-4 flex items-start gap-2 rounded-lg border border-danger/40 bg-danger-bg px-3 py-2.5 text-sm text-danger" role="alert">
-                <ShieldAlert size={16} className="mt-0.5 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
+        <form className="mt-8" onSubmit={submit}>
+          {error && (
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-danger/40 bg-danger-bg px-3 py-2.5 text-sm text-danger" role="alert">
+              <ShieldAlert size={16} className="mt-0.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
-            <div className="space-y-4">
-              <div>
-                <label className="field-label" htmlFor="email">
-                  Email
-                </label>
+          <div className="space-y-5">
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-ink" htmlFor="email">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                className="input min-h-12 px-3.5 text-base"
+                value={email}
+                onChange={event => setEmail(event.target.value)}
+                autoComplete="username"
+                required
+                autoFocus
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-ink" htmlFor="password">
+                Mật khẩu
+              </label>
+              <div className="relative">
                 <input
-                  id="email"
-                  type="email"
-                  className="input"
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                  autoComplete="username"
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="input min-h-12 pl-3.5 pr-12 text-base"
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  autoComplete="current-password"
                   required
-                  autoFocus
                 />
-              </div>
-              <div>
-                <label className="field-label" htmlFor="password">
-                  Mật khẩu
-                </label>
-                <div className="relative">
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    className="input pr-12"
-                    value={password}
-                    onChange={event => setPassword(event.target.value)}
-                    autoComplete="current-password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-ink-muted hover:text-ink"
-                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                    aria-controls="password"
-                    onClick={() => setShowPassword(visible => !visible)}
-                  >
-                    {showPassword ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-ink-muted hover:text-ink"
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-controls="password"
+                  onClick={() => setShowPassword(visible => !visible)}
+                >
+                  {showPassword ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
+                </button>
               </div>
             </div>
+          </div>
 
-            <Button type="submit" variant="primary" className="mt-6 w-full" loading={loading} icon={<LogIn size={16} />}>
-              Đăng nhập
-            </Button>
-          </form>
+          <Button type="submit" variant="primary" className="mt-7 min-h-12 w-full text-base" loading={loading} icon={<LogIn size={18} />}>
+            Đăng nhập
+          </Button>
+        </form>
 
-          <p className="mt-4 text-center text-xs text-ink-muted">
-            Phiên đăng nhập chỉ có hiệu lực trong thẻ này. Hệ thống ghi lại mọi thao tác quản trị.
-          </p>
-        </div>
       </div>
-    </div>
+    </main>
   );
 }

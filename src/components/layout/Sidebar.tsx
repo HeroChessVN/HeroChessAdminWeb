@@ -16,7 +16,7 @@ import {
   Zap
 } from 'lucide-react';
 import type { ComponentType } from 'react';
-import logoMark from '../../assets/logo-mark.png';
+import logo from '../../assets/logo.svg';
 import { hasPermission, PERMISSION_ADMIN, PERMISSION_ANALYTICS, PERMISSION_AUDIT, PERMISSION_GIFTCODE, PERMISSION_HERO, PERMISSION_PLAYER, PERMISSION_READ, PERMISSION_SHOP, PERMISSION_RULESET, type PermissionSet } from '../../lib/permissions';
 
 interface NavItem {
@@ -51,7 +51,7 @@ export function Sidebar({ permissions, onNavigate, destinations }: SidebarProps)
   return (
     <nav className="sidebar flex h-full w-full flex-col bg-navy-900" aria-label="Điều hướng quản trị">
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-navy-700 px-5">
-        <img src={logoMark} alt="" className="size-9 rounded-lg" />
+        <img src={logo} alt="" className="size-11" />
         <div className="min-w-0">
           <p className="truncate font-display text-xl font-bold leading-none text-night-ink">Hero Chess</p>
         </div>
