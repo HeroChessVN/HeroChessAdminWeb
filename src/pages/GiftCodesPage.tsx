@@ -121,7 +121,7 @@ export function GiftCodesPage() {
               <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
               <input
                 id="gift-search" aria-label="Tìm kiếm"
-                className="input pl-8 font-mono"
+                className="input pl-8"
                 placeholder="Mã quà tặng"
                 value={filters.query}
                 onChange={event => setFilters(current => ({ ...current, query: event.target.value }))}

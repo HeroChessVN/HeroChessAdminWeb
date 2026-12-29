@@ -1,4 +1,4 @@
-// Vai trò file: Sidebar navy đậm — điều hướng chính của AdminWeb.
+// Vai trò file: Sidebar — điều hướng chính của AdminWeb.
 // Mục menu được ẩn theo quyền của tài khoản (chỉ để ẩn/hiện; server vẫn là nơi kiểm tra thật).
 
 import { NavLink } from 'react-router-dom';
@@ -16,6 +16,7 @@ import {
   Zap
 } from 'lucide-react';
 import type { ComponentType } from 'react';
+import logoMark from '../../assets/logo-mark.png';
 import { hasPermission, PERMISSION_ADMIN, PERMISSION_ANALYTICS, PERMISSION_AUDIT, PERMISSION_GIFTCODE, PERMISSION_HERO, PERMISSION_PLAYER, PERMISSION_READ, PERMISSION_SHOP, PERMISSION_RULESET, type PermissionSet } from '../../lib/permissions';
 
 interface NavItem {
@@ -50,9 +51,7 @@ export function Sidebar({ permissions, onNavigate, destinations }: SidebarProps)
   return (
     <nav className="sidebar flex h-full w-full flex-col bg-navy-900" aria-label="Điều hướng quản trị">
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-navy-700 px-5">
-        <span className="grid size-9 place-items-center rounded-lg bg-moon/15 text-lg text-moon" aria-hidden>
-          ♞
-        </span>
+        <img src={logoMark} alt="" className="size-9 rounded-lg" />
         <div className="min-w-0">
           <p className="truncate font-display text-xl font-bold leading-none text-night-ink">Hero Chess</p>
         </div>
@@ -71,7 +70,7 @@ export function Sidebar({ permissions, onNavigate, destinations }: SidebarProps)
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     `flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                      isActive ? 'bg-moon/15 font-semibold text-moon' : 'text-night-muted hover:bg-navy-800 hover:text-night-ink'
+                      isActive ? 'bg-moon/10 font-semibold text-moon' : 'text-night-muted hover:bg-navy-800 hover:text-night-ink'
                     }`
                   }
                 >

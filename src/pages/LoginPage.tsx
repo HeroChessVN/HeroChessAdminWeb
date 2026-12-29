@@ -6,6 +6,7 @@ import { Eye, EyeOff, LogIn, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../lib/api';
 import { Button } from '../components/ui/Button';
+import logo from '../assets/logo.webp';
 
 export function LoginPage() {
   const { authenticated, ready, login } = useAuth();
@@ -37,18 +38,14 @@ export function LoginPage() {
   return (
     <div className="grid min-h-screen bg-surface lg:grid-cols-2">
       <div className="login-stage relative hidden overflow-hidden lg:block" aria-hidden>
-        <div className="absolute inset-x-0 top-[28%] grid place-items-center">
-          <div className="grid size-40 place-items-center rounded-full border border-moon/50 bg-moon/15 text-7xl text-moon">
-            ♞
-          </div>
+        <div className="absolute inset-0 grid place-items-center p-10">
+          <img src={logo} alt="" className="w-full max-w-96" />
         </div>
       </div>
       <div className="grid place-items-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md">
           <div className="mb-6 text-center">
-            <span className="mx-auto grid size-14 place-items-center rounded-xl border border-gold-500/30 bg-gold-500/10 text-3xl text-gold-500 lg:hidden" aria-hidden>
-              ♞
-            </span>
+            <img src={logo} alt="" className="mx-auto w-32 lg:hidden" />
             <h1 className="mt-4 font-display text-[28px] font-bold leading-tight text-ink sm:text-[36px]">Quản trị Hero Chess</h1>
             <p className="mt-1 text-sm text-ink-muted">Nhập email và mật khẩu của tài khoản quản trị.</p>
           </div>

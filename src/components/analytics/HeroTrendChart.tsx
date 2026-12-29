@@ -25,6 +25,6 @@ export function HeroTrendChart({ rows, period, range, usage }: {
     <TrendPlot key={unit} range={range} unit={unit} controls={controls} wins={winLabel}
       volume={hasTotals ? 'Số trận đấu' : undefined} results={rows.some(row => row.draws != null)}
       pick={showMatches ? undefined : usageLabel}
-      lines={[{ key: 'history', label: 'Kết quả', color: '#27688c', points }]} />
+      lines={[{ key: 'history', label: 'Kết quả', color: 'var(--color-gold-500)', points }]} />
   </StatisticsCard>;
 }

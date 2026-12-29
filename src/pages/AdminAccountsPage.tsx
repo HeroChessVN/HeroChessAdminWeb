@@ -46,7 +46,7 @@ function PermissionBadges({ name, labels }: { name: string; labels: string[] }) 
         <button ref={button} type="button" className="rounded-full" aria-label={`Xem đủ ${labels.length} quyền của ${name}`} onClick={open}>
           <Badge className="hover:border-border-strong hover:text-ink">+{labels.length - 2}</Badge>
         </button>
-        <div ref={list} popover="auto" className="motion-menu fixed inset-auto m-0 min-w-40 rounded-card border border-border bg-panel p-1 text-sm text-ink shadow-[0_8px_24px_rgb(29_28_22/14%)]">
+        <div ref={list} popover="auto" className="motion-menu fixed inset-auto m-0 min-w-40 rounded-card border border-border bg-panel p-1 text-sm text-ink shadow-[0_8px_24px_rgb(0_0_0/16%)]">
           <ul>{labels.map(label => <li key={label} className="px-2.5 py-1.5">{label}</li>)}</ul>
         </div>
       </span>

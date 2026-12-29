@@ -92,7 +92,7 @@ export function AuditPage() {
         }
         actions={
           <Button aria-expanded={moreOpen} aria-controls="audit-more"
-            className={moreActive ? 'border-gold-500 bg-gold-500/15 text-gold-500' : ''}
+            className={moreActive ? 'border-gold-500 bg-gold-500/10 text-gold-500' : ''}
             onClick={() => setMoreOpen(value => !value)}>
             Lọc thêm
           </Button>

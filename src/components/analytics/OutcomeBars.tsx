@@ -47,7 +47,7 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
     </StatisticsTable>
   );
 
-  const colors = ['bg-[#168064]', 'bg-[#aea79c]', 'bg-[#cd5943]'];
+  const colors = ['bg-chart-3', 'bg-chart-draw', 'bg-chart-loss'];
   return (
     <div className="space-y-4">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">

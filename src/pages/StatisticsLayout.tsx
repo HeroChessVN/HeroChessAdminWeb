@@ -27,7 +27,7 @@ export function StatisticsNav({ contextQuery = '' }: { contextQuery?: string }) 
     {sections.map(({ path, label, icon: Icon }) => <NavLink key={path} end={path !== playersPath}
       to={path === playersPath ? playerLink : path + contextQuery}
       className={({ isActive }) => 'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ' +
-        (isActive ? 'bg-gold-500 text-white' : 'hover:bg-surface-2 hover:text-gold-500')}>
+        (isActive ? 'bg-gold-500 text-on-accent' : 'hover:bg-surface-2 hover:text-gold-500')}>
       {({ isActive }) => <><Icon size={17} className={isActive ? 'shrink-0' : 'shrink-0 text-gold-500'} aria-hidden />{label}</>}
     </NavLink>)}
   </nav>;
@@ -64,7 +64,7 @@ export function StatisticsLayout() {
     }
   }
   return <div className="mx-auto max-w-7xl space-y-5">
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#d1c5b3] bg-panel p-2">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-panel p-2">
       <StatisticsNav contextQuery={context.size ? '?' + context : ''} />
       {hasPermission(permissions, PERMISSION_READ) && <Link to={'/?' + back}
         className="ml-auto inline-flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm font-semibold text-gold-500 hover:underline">

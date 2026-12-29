@@ -35,9 +35,9 @@ type Props = {
 const chartTypes = { auto: 'Tự động', bar: 'Cột', line: 'Đường' } as const;
 
 const outcomes = [
-  { key: 'wins', label: 'Thắng', color: '#087460' },
-  { key: 'losses', label: 'Thua', color: '#bc4931' },
-  { key: 'draws', label: 'Hòa', color: '#666379' }
+  { key: 'wins', label: 'Thắng', color: 'var(--color-chart-3)' },
+  { key: 'losses', label: 'Thua', color: 'var(--color-chart-loss)' },
+  { key: 'draws', label: 'Hòa', color: 'var(--color-chart-draw)' }
 ] as const;
 
 export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắng', results, countOnly, remove, team, source, controls, unit }: Props) {
@@ -158,7 +158,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
                     style={{ width: 'min(36px, ' + width * .86 + '%)', transformBox: 'fill-box', transform: 'translateX(-50%)' }} rx="2" />;
                 }
                 const single = s.values[i - 1] == null && s.values[i + 1] == null;
-                return active === i || single ? <circle key={i} cx={x(i) + '%'} cy={(100 - h) + '%'} r={active === i ? 4 : 3} stroke="white" /> : null;
+                return active === i || single ? <circle key={i} cx={x(i) + '%'} cy={(100 - h) + '%'} r={active === i ? 4 : 3} stroke="var(--color-panel)" /> : null;
               })}
             </g>;
           })}
