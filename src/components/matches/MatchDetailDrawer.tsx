@@ -3,7 +3,6 @@
 // hasReplay cho biết trận có nhật ký hành động. Màn này trình bày từng hành động dưới dạng JSON.
 
 import { useCallback, useEffect, useState } from 'react';
-import { FileJson, ListOrdered, Users } from 'lucide-react';
 import { api } from '../../lib/api';
 import { loadChessClasses } from '../../lib/chessClasses';
 import { formatDateTime, formatNumber } from '../../lib/format';
@@ -95,8 +94,8 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
           </section>
 
           <section>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Users size={13} /> Hai bên thi đấu
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Hai bên thi đấu
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               {detail.match.sides.map(side => (
@@ -174,8 +173,8 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
           </section>
 
           <section>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <FileJson size={13} /> Mã trận và phiên bản luật
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Mã trận và phiên bản luật
             </p>
             <details className="rounded-lg border border-border bg-surface-2 p-3">
               <summary className="cursor-pointer font-medium">Thông tin kỹ thuật</summary>
@@ -188,8 +187,8 @@ export function MatchDetailDrawer({ matchId, onClose }: MatchDetailDrawerProps) 
           </section>
 
           <section>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <ListOrdered size={13} /> Nhật ký hành động ({formatNumber(actions.length)})
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Nhật ký hành động ({formatNumber(actions.length)})
             </p>
             {actionsLoading ? (
               <Skeleton className="h-32 w-full" />

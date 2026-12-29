@@ -4,7 +4,7 @@ import { matchLabel } from '../../lib/matchLabels';
 // Chỉ thu được hero có nguồn "admin" — hero mua bằng coin hoặc starter không thu được (server trả 409).
 
 import { useCallback, useEffect, useState } from 'react';
-import { Coins, History, Package, Save, Swords, Trash2, Trophy, UserPlus } from 'lucide-react';
+import { Save, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { formatCoin, formatDateTime, formatNumber } from '../../lib/format';
 import type {
@@ -13,6 +13,8 @@ import type {
   AdminPlayerDetailDto,
   AdminWalletTransactionDto
 } from '../../lib/types';
+import { classLabel } from '../../lib/classLabel';
+import { missingFields, missingMessage } from '../../lib/missingFields';
 import { Drawer } from '../ui/Drawer';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -73,12 +75,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
   }, [load]);
 
   const grantHero = async () => {
-    if (grantHeroId === '') {
-      notify('Chọn tướng cần cấp.', 'danger');
-      return;
-    }
-    if (grantReason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi cấp tướng.', 'danger');
+    if (missingFields()) {
+      notify(missingMessage, 'danger');
       return;
     }
     setBusy(true);
@@ -151,8 +149,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
           {writable && (
             <section className="rounded-lg border border-border bg-surface-2 p-4">
-              <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                <UserPlus size={13} /> Cấp tướng
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                Cấp tướng
               </p>
               {heroesDenied ? (
                 <p className="text-sm text-ink-muted">
@@ -166,7 +164,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                         <option value="">— Chọn tướng —</option>
                         {heroes.map(hero => (
                           <option key={hero.id} value={hero.id}>
-                            {hero.name} ({hero.code})
+                            {hero.name} · {classLabel(hero.classCode)}
                           </option>
                         ))}
                       </select>
@@ -177,6 +175,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                       <textarea
                         {...props}
                         className="input min-h-20"
+                        maxLength={500}
                         value={grantReason}
                         onChange={event => setGrantReason(event.target.value)}
                         placeholder="Ví dụ: bù tướng còn thiếu do lỗi 16/11"
@@ -196,8 +195,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
           )}
 
           <section>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Package size={13} /> Tướng đang sở hữu ({formatNumber(detail.heroes.length)})
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Tướng đang sở hữu ({formatNumber(detail.heroes.length)})
             </p>
             {detail.heroes.length === 0 ? (
               <EmptyState title="Người chơi chưa sở hữu tướng nào" />
@@ -206,7 +205,6 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
                 {detail.heroes.map(hero => (
                   <li key={hero.heroId} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2">
                     <span className="font-medium text-ink">{hero.heroName}</span>
-                    <span className="font-mono text-xs text-ink-dim">{hero.heroCode}</span>
                     <Badge tone={hero.acquiredVia === 'admin' ? 'gold' : 'neutral'}>{matchLabel('acquisition', hero.acquiredVia)}</Badge>
                     <span className="text-xs text-ink-dim">{formatDateTime(hero.acquiredAt)}</span>
                     {writable && hero.acquiredVia === 'admin' && (
@@ -229,8 +227,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
           </section>
 
           <section>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Swords size={13} /> Đội hình đã lưu ({formatNumber(detail.lineups.length)})
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Đội hình đã lưu ({formatNumber(detail.lineups.length)})
             </p>
             {detail.lineups.length === 0 ? (
               <EmptyState title="Chưa lưu đội hình nào" />
@@ -249,8 +247,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
           </section>
 
           <section>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Trophy size={13} /> Trận đấu gần đây ({formatNumber(detail.matches.length)})
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Trận đấu gần đây ({formatNumber(detail.matches.length)})
             </p>
             {detail.matches.length === 0 ? (
               <EmptyState title="Chưa có trận đấu nào" />
@@ -283,8 +281,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
           </section>
 
           <section>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <Coins size={13} /> Lịch sử giao dịch xu
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Lịch sử giao dịch xu
             </p>
             {transactions.length === 0 ? (
               <EmptyState title="Chưa có giao dịch ví nào" />
@@ -318,8 +316,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
           </section>
 
           <section>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              <History size={13} /> Lịch sử xử lý tài khoản ({formatNumber(detail.moderation.length)})
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Lịch sử xử lý tài khoản ({formatNumber(detail.moderation.length)})
             </p>
             {detail.moderation.length === 0 ? (
               <EmptyState title="Tài khoản chưa bị xử lý lần nào" />
@@ -355,6 +353,8 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
         </label>
         <textarea
           id="revoke-reason"
+          aria-required
+          maxLength={500}
           className="input min-h-20"
           value={revokeReason}
           onChange={event => setRevokeReason(event.target.value)}

@@ -121,6 +121,10 @@
     border-radius: var(--radius-card);
   }
 
+  .input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+
   .field-label {
     display: block;
     font-size: 0.78rem;
@@ -607,10 +611,10 @@
   }
 
   @keyframes motion-rise {
-    from { opacity: 0; transform: translateY(16px); }
+    from { opacity: 0; transform: translateY(-16px); }
   }
 
   @keyframes motion-toast-out {
-    to { height: 0; padding-block: 0; margin-bottom: -0.5rem; opacity: 0; transform: translateX(24px); }
+    to { height: 0; padding-block: 0; margin-bottom: -0.5rem; opacity: 0; transform: translateY(-16px); }
   }
 }

@@ -24,6 +24,7 @@ import { Field } from '../components/ui/Field';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/ErrorState';
 import { EmptyState } from '../components/ui/EmptyState';
+import { missingFields, missingMessage } from '../lib/missingFields';
 import { Drawer } from '../components/ui/Drawer';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
@@ -255,7 +256,7 @@ export function GiftCodesPage() {
         </label>
         <textarea
           id="gift-toggle-reason"
-          className="input min-h-20"
+          className="input min-h-20" aria-required maxLength={500}
           value={reason}
           onChange={event => setReason(event.target.value)}
           placeholder="Ví dụ: tạm dừng vì nhập sai số xu thưởng"
@@ -268,6 +269,7 @@ export function GiftCodesPage() {
         description="Bạn có thể sửa hạn dùng và tổng số lượt nhận. Phần thưởng và danh sách người được nhận sẽ giữ nguyên."
         confirmLabel="Lưu"
         tone="primary"
+        form
         loading={busy}
         onCancel={() => setEditingLimits(null)}
         onConfirm={saveLimits}
@@ -279,7 +281,7 @@ export function GiftCodesPage() {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editNoExpiry} onChange={e => setEditNoExpiry(e.target.checked)} />Không hết hạn</label>
           {!editNoExpiry && <Field label="Hết hạn (giờ Việt Nam)" required>{p => <input {...p} type="datetime-local" className="input" value={editExpiresAt} onChange={e => setEditExpiresAt(e.target.value)} />}</Field>}
           <Field label="Lý do" required>
-            {props => <textarea {...props} className="input min-h-20" value={reason} onChange={event => setReason(event.target.value)} />}
+            {props => <textarea {...props} className="input min-h-20" maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />}
           </Field>
         </div>
       </ConfirmDialog>
@@ -309,6 +311,7 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   const visibleHeroes = heroes.data?.items.filter(h => `${h.name} ${h.code} ${h.classCode} ${classLabel(h.classCode)}`.toLocaleLowerCase().includes(heroSearch.toLocaleLowerCase())) ?? [];
   const submit = async (event?: React.FormEvent) => {
     event?.preventDefault();
+    if (missingFields()) { notify(missingMessage, 'danger'); return; }
     try {
       const coinAmount = includeCoin ? positiveInteger(quantity) : 0;
       const rewardHeroIds = includeHeroes ? heroIds : [];
@@ -335,7 +338,7 @@ function GiftCodeForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     finally { setSaving(false); }
   };
   const close = () => { if (!saving) onClose(); };
-  return <Drawer open guard title="Tạo mã quà tặng" subtitle="Chọn quà và người nhận, sau đó đặt giới hạn và thời gian sử dụng. Mã chỉ mất một lượt khi người chơi nhận được quà." onClose={close}
+  return <Drawer open guard busy={saving} title="Tạo mã quà tặng" subtitle="Chọn quà và người nhận, sau đó đặt giới hạn và thời gian sử dụng. Mã chỉ mất một lượt khi người chơi nhận được quà." onClose={close}
     footer={<div className="flex justify-end gap-2"><Button variant="ghost" disabled={saving} onClick={close}>Hủy</Button>
       <Button variant="primary" loading={saving} onClick={() => submit()}>Tạo mã</Button></div>}>
     <form className="space-y-6" onSubmit={submit}>

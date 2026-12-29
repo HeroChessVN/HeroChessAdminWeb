@@ -1,7 +1,7 @@
 import { formatNumber } from '../lib/format';
 import { loadHeroCatalog } from '../lib/adminHeroCatalog';
 import { useState } from 'react';
-import { BookOpen, Clock3, Eye, Pencil, Search, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react';
+import { Eye, Pencil, Search, ShieldCheck, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
 import type { AdminHeroDto, AdminSkillDto } from '../lib/types';
 import { matchLabel } from '../lib/matchLabels';
@@ -12,6 +12,7 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Field } from '../components/ui/Field';
+import { missingFields, missingMessage } from '../lib/missingFields';
 import { Drawer } from '../components/ui/Drawer';
 import { ErrorState } from '../components/ui/ErrorState';
 import { useToast } from '../components/ui/Toast';
@@ -91,6 +92,7 @@ export function SkillsPage() {
   }
   function review() {
     if (!editing || stale) return;
+    if (missingFields()) { setError(missingMessage); return; }
     try {
       const parsed = timerValues(editing, values);
       if (!editing.timers.some(t => parsed[t.key] !== t.value)) throw new Error('Chưa có thông số nào thay đổi.');
@@ -191,17 +193,13 @@ export function SkillsPage() {
             </p>
           )}
           <section aria-labelledby="skill-description" className="rounded-lg border border-border bg-surface-2 p-4">
-            <h3 id="skill-description" className="mb-2 flex items-center gap-2 font-semibold">
-              <BookOpen size={16} className="text-gold-500" aria-hidden /> Mô tả kỹ năng
-            </h3>
+            <h3 id="skill-description" className="mb-2 font-semibold">Mô tả kỹ năng</h3>
             {descriptions.loading ? <p role="status">Đang tải mô tả…</p>
               : descriptions.error ? <ErrorState error={descriptions.error} title="Không thể tải mô tả kỹ năng" onRetry={descriptions.reload} />
               : <p className="max-w-prose whitespace-pre-wrap break-words leading-relaxed text-ink-muted">{description?.trim() || 'Chưa có mô tả cho kỹ năng này.'}</p>}
           </section>
           <section aria-labelledby="skill-timers" className="rounded-lg border border-border p-4">
-            <h3 id="skill-timers" className="mb-2 flex items-center gap-2 font-semibold">
-              <Clock3 size={16} className="text-gold-500" aria-hidden /> Thông số thời gian
-            </h3>
+            <h3 id="skill-timers" className="mb-2 font-semibold">Thông số thời gian</h3>
             {detailSkill?.timers.length ? (
               <dl className="divide-y divide-border">
                 {detailSkill.timers.map(timer => <div key={timer.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
@@ -215,7 +213,7 @@ export function SkillsPage() {
       </Drawer>
     )}
     {editing && (
-      <Drawer open guard={!preview} width="max-w-[34rem]" title={preview ? 'Xác nhận lưu thông số' : 'Chỉnh thông số kỹ năng'}
+      <Drawer open guard={!preview} busy={saving} width="max-w-[34rem]" title={preview ? 'Xác nhận lưu thông số' : 'Chỉnh thông số kỹ năng'}
         subtitle={editing.name}
         onClose={() => { if (!saving) preview ? setPreview(false) : setEditing(null); }}
         footer={<div className="flex flex-wrap justify-end gap-2">

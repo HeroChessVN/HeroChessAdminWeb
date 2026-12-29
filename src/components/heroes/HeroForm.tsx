@@ -172,6 +172,7 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
     <Drawer
       open
       guard
+      busy={saving}
       title={hero ? `Sửa tướng ${hero.name}` : 'Tạo tướng mới'}
       subtitle={hero ? hero.code : 'Để trống mã để hệ thống tự sinh mã ngẫu nhiên.'}
       onClose={onClose}

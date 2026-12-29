@@ -17,14 +17,16 @@ interface DrawerProps {
   width?: string;
   // guard: Khung chứa form — hỏi lại trước khi đóng nếu người dùng đã nhập gì đó.
   guard?: boolean;
+  // busy: Đang lưu — chưa cho đóng khung.
+  busy?: boolean;
 }
 
-export function Drawer({ open, title, subtitle, onClose, children, footer, width = 'max-w-2xl', guard = false }: DrawerProps) {
+export function Drawer({ open, title, subtitle, onClose, children, footer, width = 'max-w-2xl', guard = false, busy = false }: DrawerProps) {
   const panel = useRef<HTMLElement>(null);
   const titleId = useId();
   const [dirty, setDirty] = useState(false);
   const [asking, setAsking] = useState(false);
-  const requestClose = () => (guard && dirty ? setAsking(true) : onClose());
+  const requestClose = () => { if (!busy) guard && dirty ? setAsking(true) : onClose(); };
   useDialog(panel, open, requestClose, guard ? '[data-body] :is(input, select, textarea)' : '[data-none]');
 
   useEffect(() => {

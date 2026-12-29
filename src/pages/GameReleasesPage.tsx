@@ -189,10 +189,10 @@ export function GameReleasesPage() {
         </tbody></table></div>
       </Card>
     </>}
-    <ConfirmDialog open={importConfirm} title="Thay thế danh mục trong bản nháp?" confirmLabel="Thay thế danh mục" tone="primary" loading={busy}
+    <ConfirmDialog open={importConfirm} title="Thay thế danh mục trong bản nháp?" confirmLabel="Thay thế danh mục" loading={busy}
       description="Hệ thống sẽ thay toàn bộ danh mục trong bản nháp bằng danh mục hiện tại. Bạn sẽ mất các điểm đội hình đã chỉnh riêng trong bản nháp. Bản đã phát hành không bị ảnh hưởng."
       onCancel={() => setImportConfirm(false)} onConfirm={() => { if (editing) { setImportConfirm(false); setBalance(null); void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/import-catalog`, { expectedRevision: editing.revision })); } }} />
-    <ConfirmDialog open={confirm} title={`Phát hành ${editing?.release.version}?`} confirmLabel="Phát hành" tone="primary" loading={busy}
+    <ConfirmDialog open={confirm} title={`Phát hành ${editing?.release.version}?`} confirmLabel="Phát hành" loading={busy}
       description="Sau khi phát hành, bạn không thể sửa phiên bản này. Hệ thống sẽ cập nhật điểm đội hình trong danh mục tướng và hủy các yêu cầu đang chờ ghép trận theo luật cũ. Trận đã tạo vẫn dùng luật cũ."
       onCancel={() => setConfirm(false)} onConfirm={() => { if (editing) void mutate(() => api.post(`/admin/game-releases/${editing.release.id}/publish`, { expectedRevision: editing.revision, expectedPolicyRevision: policy.data?.revision })); }} />
     </>}

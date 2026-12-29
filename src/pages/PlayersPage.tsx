@@ -274,7 +274,7 @@ export function PlayersPage() {
         </label>
         <textarea
           id="ban-reason"
-          className="input min-h-20"
+          className="input min-h-20" aria-required
           maxLength={500}
           value={reason}
           onChange={event => setReason(event.target.value)}
@@ -288,7 +288,8 @@ export function PlayersPage() {
         title={`Cộng xu — ${target?.displayName ?? ''}`}
         description="Số xu bạn nhập sẽ được cộng vào số dư hiện tại. Lịch sử ví sẽ ghi lại số xu đã cộng và lý do."
         confirmLabel="Cộng xu"
-        tone="danger"
+        tone="primary"
+        form
         loading={busy}
         onCancel={() => setDialog(null)}
         onConfirm={submitCoins}
@@ -300,7 +301,7 @@ export function PlayersPage() {
             </label>
             <IntegerInput
               id="coin-amount"
-              className="input tabular-nums"
+              className="input tabular-nums" aria-required
               placeholder="500"
               value={amount}
               onValueChange={nextValue => setAmount(nextValue)}
@@ -313,7 +314,7 @@ export function PlayersPage() {
             </label>
             <textarea
               id="coin-reason"
-              className="input min-h-20"
+              className="input min-h-20" aria-required
               maxLength={500}
               value={reason}
               onChange={event => setReason(event.target.value)}

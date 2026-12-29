@@ -20,6 +20,7 @@ import { Field } from '../components/ui/Field';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/ErrorState';
 import { EmptyState } from '../components/ui/EmptyState';
+import { missingFields, missingMessage } from '../lib/missingFields';
 import { Drawer } from '../components/ui/Drawer';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
@@ -235,7 +236,7 @@ export function AdminAccountsPage() {
 
       <ConfirmDialog open={passwordTarget !== null} title={`Đổi mật khẩu — ${passwordTarget?.displayName ?? ''}`}
         description="Sau khi lưu, tài khoản phải đăng nhập lại bằng mật khẩu mới trên các thiết bị."
-        confirmLabel="Đổi mật khẩu" loading={busy} onConfirm={setPassword}
+        confirmLabel="Đổi mật khẩu" tone="primary" form loading={busy} onConfirm={setPassword}
         onCancel={() => { if (!busy) { setPasswordTarget(null); setCurrentPassword(''); setNewPassword(''); setConfirmPassword(''); } }}>
         <div className="space-y-4">
           {passwordTarget?.isSuperAdmin && <Field label="Mật khẩu hiện tại" required>
@@ -351,6 +352,7 @@ function CreateAccountForm({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (missingFields()) { notify(missingMessage, 'danger'); return; }
     if (!email.trim() || !email.includes('@')) {
       notify('Email không hợp lệ.', 'danger');
       return;
@@ -397,6 +399,7 @@ function CreateAccountForm({
     <Drawer
       open
       guard
+      busy={saving}
       title={account ? 'Sửa tài khoản quản trị' : 'Tạo tài khoản quản trị'}
       subtitle={account ? 'Sau khi đổi email hoặc trạng thái tài khoản, quản trị viên cần đăng nhập lại.' : 'Mật khẩu cần ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số.'}
       onClose={onClose}

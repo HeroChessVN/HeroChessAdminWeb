@@ -1,12 +1,12 @@
 import { matchLabel } from '../../lib/matchLabels';
 // Hero detail: metadata, ownership, revenue and faction assignment. Logs have their own pages.
 import { useCallback, useEffect, useState } from 'react';
-import { Coins, Crown, Layers, ScrollText, Tag, Users } from 'lucide-react';
 import { api } from '../../lib/api';
 import { loadChessClasses } from '../../lib/chessClasses';
 import { formatCoin, formatNumber } from '../../lib/format';
 import { classLabel } from '../../lib/classLabel';
 import type { AdminFactionDto, AdminHeroDetailDto, ChessClassDto } from '../../lib/types';
+import { missingFields, missingMessage } from '../../lib/missingFields';
 import { Drawer } from '../ui/Drawer';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -58,8 +58,8 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
   }, [load]);
 
   const assignFaction = async () => {
-    if (reason.trim().length === 0) {
-      notify('Bắt buộc có lý do khi gán phe.', 'danger');
+    if (missingFields()) {
+      notify(missingMessage, 'danger');
       return;
     }
     setSaving(true);
@@ -77,7 +77,7 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
   };
 
   return (
-    <Drawer open title={detail?.hero.name ?? 'Chi tiết tướng'} subtitle={detail?.hero.code} onClose={onClose} width="max-w-3xl">
+    <Drawer open title={detail?.hero.name ?? 'Chi tiết tướng'} onClose={onClose} width="max-w-3xl">
       {error ? (
         <ErrorState error={error} onRetry={load} />
       ) : loading || !detail ? (
@@ -90,12 +90,12 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
       ) : (
         <div className="space-y-5">
           <section className="grid gap-3 sm:grid-cols-2">
-            <InfoTile icon={Tag} label="Loại quân" value={classLabel(detail.hero.classCode, classes)} />
-            <InfoTile icon={Crown} label="Phe" value={detail.hero.factionCodes.length > 0 ? detail.hero.factionCodes.map(code => matchLabel('faction', code)).join(', ') : 'Chưa gán'} />
-            <InfoTile icon={Coins} label="Giá bán (xu)" value={formatCoin(detail.hero.coinPrice)} />
-            <InfoTile icon={Users} label="Số người sở hữu" value={formatNumber(detail.ownerCount)} />
-            <InfoTile icon={Layers} label="Tổng xu thu được" value={formatNumber(detail.totalRevenue)} hint="Tổng số xu người chơi đã trả để mua tướng này" />
-            <InfoTile icon={ScrollText} label="Điểm đội hình" value={formatNumber(detail.hero.setupPoints)} hint="Số điểm tướng này chiếm trong giới hạn điểm của đội hình" />
+            <InfoTile label="Loại quân" value={classLabel(detail.hero.classCode, classes)} />
+            <InfoTile label="Phe" value={detail.hero.factionCodes.length > 0 ? detail.hero.factionCodes.map(code => matchLabel('faction', code)).join(', ') : 'Chưa gán'} />
+            <InfoTile label="Giá bán (xu)" value={formatCoin(detail.hero.coinPrice)} />
+            <InfoTile label="Số người sở hữu" value={formatNumber(detail.ownerCount)} />
+            <InfoTile label="Tổng xu thu được" value={formatNumber(detail.totalRevenue)} hint="Tổng số xu người chơi đã trả để mua tướng này" />
+            <InfoTile label="Điểm đội hình" value={formatNumber(detail.hero.setupPoints)} hint="Số điểm tướng này chiếm trong giới hạn điểm của đội hình" />
           </section>
 
           <section>
@@ -132,7 +132,7 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
                   )}
                 </Field>
                 <Field label="Lý do" required>
-                  {props => <textarea {...props} className="input min-h-20" value={reason} onChange={event => setReason(event.target.value)} />}
+                  {props => <textarea {...props} className="input min-h-20" maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />}
                 </Field>
               </div>
               <div className="mt-3 flex justify-end">
@@ -151,20 +151,17 @@ export function HeroDetailDrawer({ heroId, writable, onClose, onChanged }: HeroD
 
 // InfoTile: Ô thông tin nhỏ trong phần đầu drawer.
 function InfoTile({
-  icon: Icon,
   label,
   value,
   hint
 }: {
-  icon: typeof Tag;
   label: string;
   value: string;
   hint?: string;
 }) {
   return (
     <div className="rounded-lg border border-border bg-surface-2 px-3 py-2.5">
-      <p className="flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-wider text-ink-dim">
-        <Icon size={12} />
+      <p className="text-[0.68rem] font-semibold uppercase tracking-wider text-ink-dim">
         {label}
       </p>
       <p className="mt-1 text-sm font-semibold text-ink">{value}</p>
