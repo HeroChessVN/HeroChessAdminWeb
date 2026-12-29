@@ -1,10 +1,10 @@
 // Vai trò file: Màn Nhật ký thao tác — đọc admin_audit_log theo cursor, lọc theo action / loại đối tượng /
 // định danh đối tượng / người thực hiện / khoảng thời gian.
 
-import { useCallback, useState } from 'react';
-import { Eye, Filter, Search } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { Eye } from 'lucide-react';
 import { api, buildQuery } from '../lib/api';
-import { usePagedResource } from '../lib/useResource';
+import { useAppliedFilters, usePagedResource } from '../lib/useResource';
 import type { AdminAuditDto, AdminAuditPageDto } from '../lib/types';
 import { vietnamDateTimeIso, formatDateTime, formatNumber } from '../lib/format';
 import { auditActionOptions, auditEntities, auditGroups, auditPresentation, shortAuditId, type AuditGroup } from '../lib/auditPresentation';
@@ -27,37 +27,41 @@ interface Filters {
   to: string;
 }
 
-// Chấp nhận cả tên hiển thị trong danh sách gợi ý lẫn mã được dán từ dữ liệu gốc.
-function auditCode(options: [string, string][], input: string) {
-  const text = input.trim();
-  return options.find(([, label]) => label === text)?.[0] ?? text;
-}
+const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 const emptyFilters: Filters = { group: '', action: '', entityType: '', entityId: '', actorUserId: '', from: '', to: '' };
 
 export function AuditPage() {
   const { user } = useAuth();
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [applied, setApplied] = useState<Filters>(emptyFilters);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Bốn ô nhập tay gộp thành `query` để dùng chung độ trễ khi gõ của các trang khác.
+  const typed = [filters.from, filters.to, filters.entityId.trim(), filters.actorUserId.trim()].join('|');
+  const moreActive = typed !== '|||';
+  const applied = useAppliedFilters(useMemo(() => ({ ...filters, query: typed }), [filters, typed]));
   const [selected, setSelected] = useState<AdminAuditDto | null>(null);
   const selectedDetails = selected ? auditPresentation(selected) : null;
 
   const load = useCallback(
-    (cursor: string | null, signal: AbortSignal) =>
-      api.get<AdminAuditPageDto>(
+    async (cursor: string | null, signal: AbortSignal): Promise<AdminAuditPageDto> => {
+      const actorUserId = applied.actorUserId.trim();
+      // Mã gõ dở không khớp tài khoản nào; gửi lên máy chủ sẽ báo lỗi định dạng.
+      if (actorUserId && !uuidPattern.test(actorUserId)) return { items: [], nextCursor: null };
+      return api.get<AdminAuditPageDto>(
         `/admin/audit${buildQuery({
           group: applied.group,
-          action: auditCode(auditActionOptions(''), applied.action),
-          entityType: auditCode(Object.entries(auditEntities), applied.entityType),
-          entityId: applied.entityId,
-          actorUserId: applied.actorUserId,
+          action: applied.action,
+          entityType: applied.entityType,
+          entityId: applied.entityId.trim(),
+          actorUserId,
           from: applied.from ? vietnamDateTimeIso(applied.from) : undefined,
           to: applied.to ? vietnamDateTimeIso(applied.to) : undefined,
           cursor: cursor ?? undefined,
           limit: 25
         })}`,
         signal
-      ),
+      );
+    },
     [applied]
   );
 
@@ -66,128 +70,58 @@ export function AuditPage() {
   return (
     <div className="space-y-5">
       <Card
-        title="Nhật ký thao tác quản trị"
-      >
-        <form
-          className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
-          onSubmit={event => {
-            event.preventDefault();
-            setApplied(filters);
-          }}
-        >
-          <div>
-            <label className="field-label" htmlFor="audit-group">Nhóm thao tác</label>
-            <select id="audit-group" className="input" value={filters.group}
+        title="Danh sách thao tác"
+        filters={
+          <>
+            <select aria-label="Nhóm thao tác" className="input" value={filters.group}
               onChange={event => setFilters(current => ({ ...current, group: event.target.value as Filters['group'], action: '' }))}>
-              <option value="">Tất cả nhóm</option>
+              <option value="">Nhóm</option>
               {Object.entries(auditGroups).map(([group, label]) => <option key={group} value={group}>{label}</option>)}
             </select>
+            <select aria-label="Thao tác" className="input" value={filters.action}
+              onChange={event => setFilters(current => ({ ...current, action: event.target.value }))}>
+              <option value="">Thao tác</option>
+              {auditActionOptions(filters.group).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            </select>
+            <select aria-label="Loại mục đã thay đổi" className="input" value={filters.entityType}
+              onChange={event => setFilters(current => ({ ...current, entityType: event.target.value }))}>
+              <option value="">Loại mục</option>
+              {Object.entries(auditEntities).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            </select>
+          </>
+        }
+        actions={
+          <Button aria-expanded={moreOpen} aria-controls="audit-more"
+            className={moreActive ? 'border-gold-500 bg-gold-500/15 text-gold-500' : ''}
+            onClick={() => setMoreOpen(value => !value)}>
+            Lọc thêm
+          </Button>
+        }
+      >
+        {moreOpen && (
+          <div id="audit-more" className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div>
+              <label className="field-label" htmlFor="audit-from">Từ (giờ Việt Nam)</label>
+              <input id="audit-from" type="datetime-local" className="input" value={filters.from}
+                onChange={event => setFilters(current => ({ ...current, from: event.target.value }))} />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="audit-to">Đến (giờ Việt Nam)</label>
+              <input id="audit-to" type="datetime-local" className="input" value={filters.to}
+                onChange={event => setFilters(current => ({ ...current, to: event.target.value }))} />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="audit-entity-id">Mã mục đã thay đổi</label>
+              <input id="audit-entity-id" className="input font-mono text-xs" placeholder="Dán mã đầy đủ" value={filters.entityId}
+                onChange={event => setFilters(current => ({ ...current, entityId: event.target.value }))} />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="audit-actor">Mã quản trị viên</label>
+              <input id="audit-actor" className="input font-mono text-xs" placeholder="Dán mã đầy đủ" value={filters.actorUserId}
+                onChange={event => setFilters(current => ({ ...current, actorUserId: event.target.value }))} />
+            </div>
           </div>
-          <div>
-            <label className="field-label" htmlFor="audit-action">
-              Thao tác
-            </label>
-            {filters.group ? (
-              <select id="audit-action" className="input" value={filters.action}
-                onChange={event => setFilters(current => ({ ...current, action: event.target.value }))}>
-                <option value="">Tất cả thao tác trong nhóm</option>
-                {auditActionOptions(filters.group).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-              </select>
-            ) : <div className="relative">
-              <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
-              <input
-                id="audit-action"
-                className="input pl-8"
-                placeholder="Chọn thao tác hoặc dán mã"
-                list="audit-actions"
-                value={filters.action}
-                onChange={event => setFilters(current => ({ ...current, action: event.target.value }))}
-              />
-              <datalist id="audit-actions">
-                {auditActionOptions('').map(([code, name]) => <option key={code} value={name} />)}
-              </datalist>
-            </div>}
-          </div>
-          <div>
-            <label className="field-label" htmlFor="audit-entity-type">
-              Loại mục đã thay đổi
-            </label>
-            <input
-              id="audit-entity-type"
-              className="input"
-              placeholder="Chọn loại mục hoặc dán mã"
-              list="audit-entities"
-              value={filters.entityType}
-              onChange={event => setFilters(current => ({ ...current, entityType: event.target.value }))}
-            />
-            <datalist id="audit-entities">
-              {Object.entries(auditEntities).map(([code, name]) => <option key={code} value={name} />)}
-            </datalist>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="audit-entity-id">
-              Mã mục đã thay đổi
-            </label>
-            <input
-              id="audit-entity-id"
-              className="input font-mono text-xs"
-              placeholder="Dán mã đầy đủ, không dùng mã rút gọn"
-              value={filters.entityId}
-              onChange={event => setFilters(current => ({ ...current, entityId: event.target.value }))}
-            />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="audit-actor">
-              Mã tài khoản quản trị đã thao tác
-            </label>
-            <input
-              id="audit-actor"
-              className="input font-mono text-xs"
-              placeholder="Dán mã đầy đủ, không dùng mã rút gọn"
-              value={filters.actorUserId}
-              onChange={event => setFilters(current => ({ ...current, actorUserId: event.target.value }))}
-            />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="audit-from">
-              Từ (giờ Việt Nam)
-            </label>
-            <input
-              id="audit-from"
-              type="datetime-local"
-              className="input"
-              value={filters.from}
-              onChange={event => setFilters(current => ({ ...current, from: event.target.value }))}
-            />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="audit-to">
-              Đến (giờ Việt Nam)
-            </label>
-            <input
-              id="audit-to"
-              type="datetime-local"
-              className="input"
-              value={filters.to}
-              onChange={event => setFilters(current => ({ ...current, to: event.target.value }))}
-            />
-          </div>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="primary" icon={<Filter size={15} />} className="flex-1">
-              Lọc
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setFilters(emptyFilters);
-                setApplied(emptyFilters);
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
-          </div>
-        </form>
+        )}
 
         {audit.error ? (
           <ErrorState error={audit.error} onRetry={audit.reload} />

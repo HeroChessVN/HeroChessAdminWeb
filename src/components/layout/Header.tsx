@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
+import { closeMotion } from '../../lib/motion';
 import adminAvatar from '../../assets/admin-avatar.jpg';
 
 interface HeaderProps {
@@ -39,14 +40,14 @@ export function Header({ title, subtitle, onOpenSidebar }: HeaderProps) {
           <img src={adminAvatar} alt="" className="size-9 rounded-full object-cover" />
           <span className="hidden max-w-40 truncate text-sm font-semibold text-ink sm:block">{user?.displayName ?? 'Quản trị viên'}</span>
           <span className="grid size-6 place-items-center rounded-md border border-border text-ink-muted transition-colors group-hover:border-border-strong group-hover:text-ink" aria-hidden>
-            <ChevronDown size={14} className={menuOpen ? 'rotate-180' : ''} />
+            <ChevronDown size={14} className={`motion-safe:transition-transform motion-safe:duration-200 ${menuOpen ? 'rotate-180' : ''}`} />
           </span>
         </button>
 
         {menuOpen && (
           <>
             <button type="button" className="fixed inset-0 z-10 cursor-default" aria-label="Đóng bảng tài khoản" onClick={() => setMenuOpen(false)} />
-            <div className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-card border border-border bg-panel p-1 shadow-[0_8px_24px_rgb(29_28_22/14%)]" role="menu">
+            <div ref={closeMotion} className="motion-menu absolute right-0 top-full z-20 mt-1 min-w-40 rounded-card border border-border bg-panel p-1 shadow-[0_8px_24px_rgb(29_28_22/14%)]" role="menu">
               <button
                 type="button"
                 role="menuitem"

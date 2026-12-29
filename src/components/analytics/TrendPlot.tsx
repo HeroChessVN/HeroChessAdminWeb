@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { formatNumber as num, formatPercent as pct } from '../../lib/format';
 import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
+import { Segmented } from '../ui/Segmented';
 
-import { comparisonMinimum, minimumLinePoints, enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
+import { minimumLinePoints, enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
 export { buckets, type HeroTrendDay, type MatchTrendDay } from '../../lib/trends';
 
 export function useTrendUnit(period: AnalyticsPeriod) {
@@ -17,13 +18,7 @@ export function useTrendUnit(period: AnalyticsPeriod) {
     query.set('trendUnit', next);
     setParams(query, { replace: true, state: location.state });
   }
-  const controls = (
-    <div className="inline-flex rounded-lg bg-surface-2 p-1" role="group" aria-label="Khoảng chia biểu đồ">
-      {(Object.keys(units) as Unit[]).map(key => <button key={key} type="button" aria-pressed={unit === key}
-        className="rounded-md px-3 py-1.5 text-sm font-semibold aria-pressed:bg-panel aria-pressed:text-gold-500 aria-pressed:shadow-sm"
-        onClick={() => setUnit(key)}>{units[key]}</button>)}
-    </div>
-  );
+  const controls = <Segmented label="Khoảng chia biểu đồ" value={unit} options={Object.entries(units) as [Unit, string][]} onChange={setUnit} />;
   return { unit, controls };
 }
 
@@ -51,6 +46,12 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
   const [hover, setHover] = useState<number | null>(null);
   const [pinned, pin] = useState(false);
   const hidden = params.get('hiddenLines')?.split(',') ?? (lines.length > 1 ? ['unknown'] : []);
+  function setQuery(key: string, value: string) {
+    const q = new URLSearchParams(params);
+    if (value) q.set(key, value);
+    else q.delete(key);
+    setParams(q, { replace: true, state: location.state });
+  }
   function hide(keys: string[]) {
     const q = new URLSearchParams(params);
     q.set('hiddenLines', keys.join(','));
@@ -108,62 +109,24 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
     return { ...s, available: v != null, label: !source && metric !== 'results' ? metrics[metric] : s.label, value: v == null ? 'Không có dữ liệu' : count ? num(v) : pct(v), note };
   });
   return <div className="min-w-0 space-y-4">
-    {source && <p className="text-xs text-ink-muted">Tỷ lệ thắng được đánh dấu đủ dữ liệu từ {comparisonMinimum} {team ? 'đội hình' : 'trận có kết quả'}. Dấu — cho biết chưa tính được tỷ lệ.</p>}
-    {source && <div className="table-scroll max-h-72"><table className="data-table text-sm tabular-nums">
-      <thead><tr><th>{source}</th><th>Thắng / {team ? 'Số đội hình' : 'Số trận tính tỷ lệ'}</th><th>{wins}</th>{pick && <th>{pick}</th>}<th>{volume}</th></tr></thead>
-      <tbody>{lines.map(line => {
-        const t = total(line.points);
-        return <tr key={line.key}>
-          <td>{remove && <button type="button" aria-label={'Bỏ chọn ' + line.label} onClick={() => remove(line.key)} className="mr-2 px-1 text-base text-ink-muted hover:text-ink">×</button>}<Link {...history(line.href!)} className="font-bold hover:underline" style={{ color: line.color }}>{line.label} →</Link>
-            {line.uid && <small className="block text-ink-muted">{line.uid}</small>}</td>
-          <td>{num(t.wins)} / {num(t.decided)}</td>
-          <td><b>{pct(t.win)}</b><small className={enoughData(t.decided) ? 'block text-ink-muted' : 'block text-gold-500'}>{sampleLabel(t.decided)}</small></td>
-          {pick && <td>{pct(t.pick)}</td>}<td>{num(pick ? t.picks : t.matches)}</td>
-        </tr>;
-      })}</tbody>
-    </table></div>}
     <div className="flex flex-wrap items-center justify-between gap-2">
-      {countOnly ? <strong>{volume}</strong> : <div role="group" aria-label="Chỉ số biểu đồ" className="flex flex-wrap rounded-lg bg-surface-2 p-1">
-        {Object.entries(metrics).map(([key, label]) => label && <button key={key} type="button" aria-pressed={metric === key}
-          className="rounded-md px-3 py-1.5 text-sm font-semibold aria-pressed:bg-panel aria-pressed:text-gold-500 aria-pressed:shadow-sm"
-          onClick={() => {
-            const q = new URLSearchParams(params);
-            q.set('metric', key);
-            setParams(q, { replace: true, state: location.state });
-            close();
-          }}>{label}</button>)}
-      </div>}
-      <div className="flex flex-wrap gap-2">
-        <div role="group" aria-label="Kiểu biểu đồ" className="inline-flex rounded-lg bg-surface-2 p-1">
-          {Object.entries(chartTypes).map(([key, label]) => <button type="button" key={key} aria-pressed={mode === key}
-            className="rounded-md px-3 py-1.5 text-sm font-semibold aria-pressed:bg-panel aria-pressed:text-gold-500 aria-pressed:shadow-sm"
-            onClick={() => {
-              const q = new URLSearchParams(params);
-              if (key === 'auto') q.delete('chartType');
-              else q.set('chartType', key);
-              setParams(q, { replace: true, state: location.state });
-              close();
-            }}>{label}</button>)}
-        </div>
+      {countOnly ? <strong>{volume}</strong> : <Segmented label="Chỉ số biểu đồ" value={metric}
+        options={Object.entries(metrics).flatMap(([key, label]) => label ? [[key, label] as const] : [])}
+        onChange={key => { setQuery('metric', key); close(); }} />}
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="input w-auto" aria-label="Kiểu biểu đồ" value={mode}
+          title={`Tự động dùng đường khi có số liệu từ ${minimumLinePoints} ${interval} liên tiếp, ngược lại dùng cột.`}
+          onChange={e => { setQuery('chartType', e.target.value === 'auto' ? '' : e.target.value); close(); }}>
+          {Object.entries(chartTypes).map(([key, label]) => <option key={key} value={key}>{key === 'auto' ? label : 'Biểu đồ ' + label.toLowerCase()}</option>)}
+        </select>
         {controls}
       </div>
     </div>
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-ink-muted">
-      {hasData && <strong role="status" className="text-gold-500">
-        {mode === 'auto' ? 'Tự động chọn ' : 'Bạn đã chọn '}biểu đồ {chartTypes[chart].toLowerCase()}
-      </strong>}
-      <span>
-        {mode !== 'auto' && 'Khi chọn Tự động, '}
-        <b className="text-ink">{mode === 'auto' ? 'Dùng đường' : 'dùng đường'}</b> khi mỗi mục đang hiện có số liệu từ {minimumLinePoints} {interval} liên tiếp trở lên.{' '}
-        <b className="text-ink">Dùng cột</b> nếu có mục dưới {minimumLinePoints} {interval} hoặc thiếu số liệu ở giữa.
-      </span>
-    </div>
-    {source && <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-ink-muted">Hiện trên biểu đồ</span>{lines.map(line => {
+    {source && <div role="group" aria-label="Hiện trên biểu đồ" className="flex flex-wrap items-center gap-1.5">{lines.map(line => {
       const on = shown.includes(line);
       return <button type="button" key={line.key} aria-pressed={on} disabled={on && shown.length === 1}
         onClick={() => { hide(on ? [...hidden, line.key] : hidden.filter(k => k !== line.key)); close(); }}
-        className="flex items-center gap-2 rounded-lg border border-current px-3 py-1 text-sm font-semibold aria-[pressed=false]:line-through aria-[pressed=false]:opacity-60"
-        style={{ color: line.color }}><span className="w-4 border-t-[3px]" />{line.label}{line.uid && lines.some(l => l !== line && l.label === line.label) && ' · ' + line.uid}</button>;
+        className="flex items-center gap-2 rounded-md border border-border px-2 py-0.5 text-body-regular text-text-primary hover:bg-surface-2 aria-[pressed=false]:line-through aria-[pressed=false]:opacity-50"><span className="size-2.5 rounded-full" style={{ background: line.color }} aria-hidden />{line.label}{line.uid && lines.some(l => l !== line && l.label === line.label) && ' · ' + line.uid}</button>;
     })}</div>}
     {metric === 'results' && <div className="flex flex-wrap gap-4 text-sm font-bold">{outcomes.map(o =>
       <span key={o.key} style={{ color: o.color }}>■ {o.label}</span>)}</div>}
@@ -171,7 +134,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
     <figure className="relative pb-8 pt-2 text-xs text-ink-muted" aria-label={'Biểu đồ ' + chartTypes[chart].toLowerCase() + ' · ' + metrics[metric]}
       onMouseLeave={() => { if (!pinned) setHover(null); }} onKeyDown={e => { if (e.key === 'Escape') close(); }}>
       <div className="relative ml-12 mr-2 h-48 tabular-nums focus-within:outline-2 focus-within:outline-gold-500 sm:h-60">
-        {[0, 1, 2, 3, 4].map(i => <div key={i} className="absolute inset-x-0 border-t border-[#e4ded3]" style={{ bottom: i * 25 + '%' }}>
+        {[0, 1, 2, 3, 4].map(i => <div key={i} className="absolute inset-x-0 border-t border-border/60" style={{ bottom: i * 25 + '%' }}>
           <span className="absolute right-full mr-2 -translate-y-1/2">{num(scale * i / 4)}{!count && '%'}</span>
         </div>)}
         {ticks.map(i => <span key={i} className="absolute top-full mt-2 whitespace-nowrap"
@@ -218,7 +181,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
           onKeyDown={e => { if (e.key === 'Enter') pin(true); }}
           onChange={e => setHover(Number(e.target.value))} />
       </div>
-      {current && <div className={'absolute top-0 z-10 max-h-60 w-72 max-w-full overflow-auto rounded-xl border border-border bg-panel p-3 text-ink shadow-lg ' +
+      {current && <div className={'absolute top-0 z-10 max-h-60 w-72 max-w-full overflow-auto rounded-card border border-border bg-panel p-3 text-ink shadow-lg ' +
         (x(active!) > 50 ? 'left-0 ' : 'right-0 ') + (pinned ? '' : 'pointer-events-none')}>
         <div className="flex justify-between font-bold">{date}{pinned && <button type="button" onClick={close}>Đóng</button>}</div>
         {details.map(s => <div key={s.key} className="mt-2">
@@ -230,7 +193,19 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
         {pinned && !source && <Link className="mt-2 block font-semibold text-gold-500 underline" {...history('?' + params, current)}>Xem trận trong khoảng này →</Link>}
       </div>}
     </figure>}
-    <p className="text-xs text-ink-muted">{source && 'Bấm tên trong chú thích để ẩn hoặc hiện. '}{source ? 'Chọn mốc rồi bấm tên để xem trận đấu.' : 'Chọn một mốc để xem trận đấu.'}
-      {isolated && ' Chấm riêng lẻ là mốc có số liệu nhưng không có dữ liệu liền kề.'}</p>
+    <p className="text-xs text-ink-muted">Chọn một mốc trên biểu đồ để xem trận đấu.{isolated && ' Chấm riêng lẻ là mốc không có dữ liệu liền kề.'}</p>
+    {source && <div className="table-scroll max-h-72"><table className="data-table text-sm tabular-nums">
+      <thead><tr><th>{source}</th><th>Thắng / {team ? 'Số đội hình' : 'Số trận tính tỷ lệ'}</th><th>{wins}</th>{pick && <th>{pick}</th>}<th>{volume}</th></tr></thead>
+      <tbody>{lines.map(line => {
+        const t = total(line.points);
+        return <tr key={line.key}>
+          <td className="whitespace-nowrap">{remove && <button type="button" aria-label={'Bỏ chọn ' + line.label} onClick={() => remove(line.key)} className="mr-2 px-1 text-base text-ink-muted hover:text-ink">×</button>}<Link {...history(line.href!)} className="font-bold hover:underline" style={{ color: line.color }}>{line.label} →</Link>
+            {line.uid && <small className="block text-ink-muted">{line.uid}</small>}</td>
+          <td>{num(t.wins)} / {num(t.decided)}</td>
+          <td><b>{pct(t.win)}</b>{!enoughData(t.decided) && <small className="block text-ink-muted">{sampleLabel(t.decided)}</small>}</td>
+          {pick && <td>{pct(t.pick)}</td>}<td>{num(pick ? t.picks : t.matches)}</td>
+        </tr>;
+      })}</tbody>
+    </table></div>}
   </div>;
 }

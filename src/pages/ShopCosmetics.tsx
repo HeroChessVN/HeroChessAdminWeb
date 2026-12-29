@@ -109,6 +109,7 @@ export function ShopCosmetics({ tabs }: { tabs: ReactNode }) {
         description={editing ? `Giá hiện tại: ${formatCoin(editing.coinPrice)} xu. Trạng thái: ${editing.isEnabled ? 'Đang mở bán' : 'Đã ngừng bán'}. Thay đổi sẽ được ghi vào nhật ký quản trị.` : ''}
         confirmLabel="Lưu giá"
         tone="primary"
+        form
         loading={busy}
         onCancel={() => { if (!busy) setEditing(null); }}
         onConfirm={save}
@@ -116,11 +117,11 @@ export function ShopCosmetics({ tabs }: { tabs: ReactNode }) {
         <div className="space-y-3">
           <div>
             <label className="field-label" htmlFor="cosmetic-price">Giá mới (xu)</label>
-            <IntegerInput id="cosmetic-price" className="input tabular-nums" value={price} disabled={busy} onValueChange={nextValue => setPrice(nextValue)} />
+            <IntegerInput id="cosmetic-price" aria-required className="input tabular-nums" value={price} disabled={busy} onValueChange={nextValue => setPrice(nextValue)} />
           </div>
           <div>
             <label className="field-label" htmlFor="cosmetic-reason">Lý do <span className="text-danger">*</span></label>
-            <textarea id="cosmetic-reason" className="input min-h-20" value={reason} maxLength={500} disabled={busy} onChange={event => setReason(event.target.value)} placeholder="Ví dụ: điều chỉnh giá bán tháng 12" />
+            <textarea id="cosmetic-reason" aria-required className="input min-h-20" value={reason} maxLength={500} disabled={busy} onChange={event => setReason(event.target.value)} placeholder="Ví dụ: điều chỉnh giá bán tháng 12" />
             <p className="mt-1 text-xs text-ink-dim">Bắt buộc, tối đa 500 ký tự.</p>
           </div>
         </div>

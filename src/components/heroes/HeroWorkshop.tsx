@@ -7,7 +7,9 @@ import { Copy, Pencil, Plus, Search } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ErrorState } from '../ui/ErrorState';
+import { missingFields, missingMessage } from '../../lib/missingFields';
 import { Drawer } from '../ui/Drawer';
+import { Field } from '../ui/Field';
 import { useToast } from '../ui/Toast';
 
 type Estimate = { basic: number; effect: number; range: number; duration: number; cooldown: number; condition: number; raw: number; suggested: number };
@@ -79,6 +81,8 @@ function Editor({ item, trait, data, close, reload }: {
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
+    if (missingFields()) return setFailure(missingMessage);
+    if (!event.currentTarget.reportValidity()) return;
     const form = new FormData(event.currentTarget);
     const text = (field: string) => String(form.get(field) ?? '').trim();
     const path = trait ? '/admin/hero-traits' : '/admin/characters';
@@ -86,7 +90,6 @@ function Editor({ item, trait, data, close, reload }: {
     const body = { name: text('name'), code: text('code'), description: text('description'), reason,
       ...(trait && { implementationKey: key, revision: item.revision, values: Object.fromEntries(
         (template?.fields ?? []).map(f => [f.key, Number(text(f.key))])) }) };
-    if (!reason) return setFailure('Hãy nhập lý do.');
     setBusy(true);
     setFailure('');
     try {
@@ -98,31 +101,31 @@ function Editor({ item, trait, data, close, reload }: {
       close();
     } catch (e) { setFailure(e instanceof Error ? e.message : 'Không lưu được.'); setBusy(false); }
   };
-  return <Drawer open title={(item.id ? 'Sửa ' : 'Thêm ') + (trait ? 'nội tại tướng' : 'nhân vật lịch sử')} onClose={() => { if (!busy) close(); }}>
-    <form className="space-y-4" onSubmit={submit}>
+  return <Drawer open guard busy={busy} title={(item.id ? 'Sửa ' : 'Thêm ') + (trait ? 'nội tại tướng' : 'nhân vật lịch sử')} onClose={close}
+    footer={<div className="flex justify-end gap-2">
+      {item.id && !used && !remove && <Button variant="danger" className="mr-auto" disabled={busy} onClick={() => setRemove(true)}>Xóa</Button>}
+      <Button variant="ghost" disabled={busy} onClick={remove ? () => setRemove(false) : close}>{remove ? 'Quay lại' : 'Hủy'}</Button>
+      <Button variant={remove ? 'danger' : 'primary'} type="submit" form="workshop-editor" loading={busy} disabled={!remove && trait && !template}>{remove ? 'Xác nhận xóa' : 'Lưu'}</Button>
+    </div>}>
+    <form id="workshop-editor" noValidate className="space-y-4" onSubmit={submit}>
       <fieldset hidden={remove} disabled={remove || busy} className="space-y-4">
         {trait && used && <p className="text-sm text-gold-400">Nếu đổi phạm vi, thời gian hiệu lực hoặc hồi chiêu, hệ thống sẽ tính lại điểm đội hình và thay thế cả điểm đã nhập tay. Đổi tên hoặc mô tả vẫn giữ điểm cũ.</p>}
-        <label className="block">Mã<input className="input" name="code" required pattern="[A-Za-z0-9_\-]+" maxLength={80} defaultValue={item.code} readOnly={!!item.id} /></label>
-        <label className="block">Tên<input className="input" name="name" required maxLength={120} defaultValue={item.name} /></label>
+        <Field label="Mã" required>{props => <input {...props} className="input" name="code" pattern="[A-Za-z0-9_\-]+" title="Chỉ dùng chữ không dấu, số, gạch ngang và gạch dưới." maxLength={80} defaultValue={item.code} readOnly={!!item.id} />}</Field>
+        <Field label="Tên" required>{props => <input {...props} className="input" name="name" maxLength={120} defaultValue={item.name} />}</Field>
         {trait && <>
-          <label className="block">Cơ chế<select className="input" required disabled={!!item.id} value={key} onChange={e => setKey(e.target.value)}>
+          <Field label="Cơ chế" required hint={`Mã hiệu ứng · ${key}`}>{props => <select {...props} className="input" disabled={!!item.id} value={key} onChange={e => setKey(e.target.value)}>
             {data.templates.map(t => <option value={t.key} key={t.key}>{classLabel(t.classCode)} · {t.label}</option>)}
-          </select></label>
-          <p className="text-xs text-ink-muted">Mã hiệu ứng · {key}</p>
-          {template?.fields.length ? template.fields.map(f => <label className="block" key={key + f.key}>{f.label} · {formatNumber(f.min)}–{formatNumber(f.max)}
-            <input className="input" name={f.key} required type="number" step={1} min={f.min} max={f.max}
-              defaultValue={(item.implementationKey === key ? item.parameters?.[f.key] : undefined) ?? f.defaultValue} /></label>)
+          </select>}</Field>
+          {template?.fields.length ? template.fields.map(f => <Field key={key + f.key} label={`${f.label} · ${formatNumber(f.min)}–${formatNumber(f.max)}`} required>
+            {props => <input {...props} className="input" name={f.key} type="number" step={1} min={f.min} max={f.max}
+              defaultValue={(item.implementationKey === key ? item.parameters?.[f.key] : undefined) ?? f.defaultValue} />}</Field>)
             : <p className="text-sm">Cơ chế này có luật cố định.</p>}
         </>}
-        <label className="block">{trait ? 'Mô tả' : 'Tiểu sử'}<textarea className="input" name="description" rows={5} defaultValue={item.description ?? ''} /></label>
+        <Field label={trait ? 'Mô tả' : 'Tiểu sử'}>{props => <textarea {...props} className="input" name="description" rows={5} defaultValue={item.description ?? ''} />}</Field>
       </fieldset>
       {remove && <p role="alert">Xóa “{item.name}”? Thao tác này không thể hoàn tác.</p>}
-      <label className="block">Lý do thay đổi<textarea name="reason" required className="input" maxLength={500} /></label>
+      <Field label="Lý do thay đổi" required>{props => <textarea {...props} name="reason" className="input min-h-20" maxLength={500} />}</Field>
       {failure && <p role="alert" className="text-danger">{failure}</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy || (!remove && trait && !template)}>{remove ? 'Xác nhận xóa' : 'Lưu'}</Button>
-        {item.id && !used && <Button type="button" variant="ghost" disabled={busy} onClick={() => setRemove(!remove)}>{remove ? 'Quay lại' : 'Xóa'}</Button>}
-      </div>
     </form>
   </Drawer>;
 }

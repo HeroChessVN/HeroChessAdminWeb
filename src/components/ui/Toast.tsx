@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CheckCircle2, XCircle, X } from 'lucide-react';
+import { closeMotion } from '../../lib/motion';
 
 type ToastTone = 'ok' | 'danger';
 
@@ -33,11 +34,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(420px,calc(100vw-2rem))] flex-col gap-2" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 top-4 z-50 mx-auto flex w-[min(420px,calc(100vw-2rem))] flex-col gap-2" role="status" aria-live="polite">
         {toasts.map(toast => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm shadow-sm ${
+            ref={closeMotion}
+            className={`motion-toast pointer-events-auto flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm shadow-sm ${
               toast.tone === 'ok' ? 'border-ok/40 bg-ok-bg text-ok' : 'border-danger/40 bg-danger-bg text-danger'
             }`}
           >

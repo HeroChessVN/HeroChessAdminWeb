@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -13,6 +14,8 @@ export default defineConfig(({ command, mode }) => {
     // Vercel phục vụ ở /; có thể ghi đè /admin/ khi build để nhúng vào ASP.NET.
     base: env.VITE_ADMIN_BASE_PATH || (command === 'build' ? '/admin/' : '/'),
     plugins: [react(), tailwindcss()],
+    // BoardUI dùng đường dẫn @/...
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     build: { outDir: 'dist', emptyOutDir: true },
     server: {
       port: 5175,

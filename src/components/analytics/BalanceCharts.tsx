@@ -44,16 +44,15 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
   url.set('focusHero', selected.heroId);
   url.set('excludeMirrors', 'true');
   return <StatisticsCard title="Tỷ lệ chọn và tỷ lệ thắng"
-    description="Mỗi điểm là một tướng. Càng sang phải, tướng càng được chọn nhiều. Càng lên cao, tỷ lệ thắng càng lớn.">
-    <p className="mb-3 text-sm text-ink-muted"><strong>Điều kiện so sánh</strong> · {comparisonRule}</p>
+    description="Mỗi điểm là một tướng. Càng sang phải càng được chọn nhiều, càng lên cao càng hay thắng.">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm">
       <div className="flex flex-wrap items-center gap-4 text-ink-muted">
-        <span className="inline-flex items-center gap-2"><i className={'size-3 rounded-full ' + blue} />Đủ dữ liệu để so sánh</span>
+        <span className="inline-flex items-center gap-2"><i className={'size-3 rounded-full ' + blue} />Đủ dữ liệu (từ {comparisonMinimum} trận)</span>
         <span className="inline-flex items-center gap-2"><i className="size-3 rotate-45 border-2 border-[#a87414]" />Chưa đủ dữ liệu</span>
         <span>{num(heroes.length)} tướng</span>
       </div>
       {!!enough.length && available.length > enough.length &&
-        <label className="flex items-center gap-2 font-semibold">
+        <label className="flex items-center gap-2 text-ink-muted">
           <input type="checkbox" className="size-4 accent-gold-500" checked={all} onChange={event => {
             const query = new URLSearchParams(params);
             if (event.target.checked) query.set('points', 'all');
@@ -67,10 +66,10 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
         <figcaption className="mb-5 font-semibold">Tỷ lệ thắng ↑</figcaption>
         <div className="relative ml-11 mr-5 h-56 sm:h-64">
           {ticks.map(tick => <div key={tick} aria-hidden>
-            <div className={'absolute inset-x-0 border-t ' + (tick === 50 ? 'border-dashed border-[#998562]' : 'border-[#e4ded3]')} style={{ bottom: tick + '%' }}>
+            <div className={'absolute inset-x-0 border-t ' + (tick === 50 ? 'border-dashed border-border-strong' : 'border-border/60')} style={{ bottom: tick + '%' }}>
               <span className="absolute right-full mr-2 -translate-y-1/2">{tick}%</span>
             </div>
-            <div className="absolute inset-y-0 border-l border-[#e4ded3]" style={{ left: tick + '%' }}>
+            <div className="absolute inset-y-0 border-l border-border/60" style={{ left: tick + '%' }}>
               <span className="absolute top-full mt-2 -translate-x-1/2">{tick}%</span>
             </div>
           </div>)}
@@ -87,15 +86,15 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
         </div>
         <div className="mt-8 text-right font-semibold">Tỷ lệ chọn →</div>
       </figure>
-      <div className="flex min-w-0 flex-col justify-center gap-4 rounded-xl bg-surface-2 p-4">
+      <div className="flex min-w-0 flex-col justify-center gap-4 rounded-card bg-surface-2 p-4">
         <label className="grid gap-1 text-xs font-semibold text-ink-muted">Chọn tướng để xem
-          <select className="input w-full min-w-0 text-base font-bold text-ink" value={selected.heroId} onChange={e => selectHero(e.target.value)}>
+          <select className="input w-full min-w-0 font-semibold text-ink" value={selected.heroId} onChange={e => selectHero(e.target.value)}>
             {heroes.map(h => <option key={h.heroId} value={h.heroId}>{h.heroName}</option>)}
           </select>
         </label>
         <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div><dt>Tỷ lệ chọn</dt><dd className="text-xl font-bold text-[#326484]">{pct(x(selected))}</dd></div>
-          <div><dt>Tỷ lệ thắng</dt><dd className="text-xl font-bold text-gold-500">{pct(y(selected))}</dd></div>
+          <div><dt>Tỷ lệ chọn</dt><dd className="text-title-1-medium text-[#326484]">{pct(x(selected))}</dd></div>
+          <div><dt>Tỷ lệ thắng</dt><dd className="text-title-1-medium text-gold-500">{pct(y(selected))}</dd></div>
         </dl>
         <div className="text-sm text-ink-muted">
           <div>{num(selected.picks)} lượt chọn · {num(selected.playerCount)} người</div>
@@ -112,7 +111,7 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
 
 export function Magnitude({ value, max, color, label }: { value: number | null; max: number; color: 'blue' | 'gold'; label: string }) {
   return <span className="flex min-w-0 items-center gap-2">
-    <span aria-hidden className="block h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#eee9df]">
+    <span aria-hidden className="block h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-panel-2">
       <span className={'block h-full rounded-full motion-safe:transition-[width] ' + (color === 'blue' ? blue : gold)}
         style={{ width: (value === null || max <= 0 ? 0 : Math.min(100, value * 100 / max)) + '%' }} />
     </span>
@@ -134,7 +133,7 @@ export function HeroBars({ rows, total }: { rows: AdminHeroWinRateDto[]; total: 
       const query = new URLSearchParams(params);
       query.set('hero', h.heroId);
       return <Link key={h.heroId} to={'?' + query}
-        className="grid items-center gap-2 border-t border-[#eee9df] py-3 hover:bg-surface-2 sm:grid-cols-[13rem_1fr]">
+        className="grid items-center gap-2 border-t border-border/60 py-3 hover:bg-surface-2 sm:grid-cols-[13rem_1fr]">
         <span><strong className="text-gold-500">{h.heroName}</strong>
           <span className="block text-xs text-ink-muted">{num(h.exclusiveMatches)} trận chỉ một bên chọn{qualifies(h) ? '' : ' · ' + missingForComparison(h)}</span>
         </span>

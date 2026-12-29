@@ -19,6 +19,8 @@
   --color-panel-2: #f3ede4;
   --color-border: #c5c6ce;
   --color-border-strong: #75777e;
+  /* Viền ô nhập: tương phản trên 3:1 với nền trắng. */
+  --color-control-border: #8c8e96;
 
   --color-ink: #1d1c16;
   --color-ink-muted: #44474d;
@@ -43,6 +45,23 @@
   --font-mono: 'Spline Sans Mono', Consolas, monospace;
 
   --radius-card: 8px;
+
+  /* Token của BoardUI (boardui.com), trỏ về màu và cỡ chữ của dự án. */
+  --radius-2lg: 8px;
+  --color-segmented-control-background: var(--color-panel-2);
+  --color-segmented-control-selected-background: var(--color-panel);
+  --color-background-secondary-default: var(--color-panel-2);
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-ink-muted);
+  --color-border-focus-ring: var(--color-gold-500);
+  --text-body-regular: 0.8125rem;
+  --text-body-regular--line-height: 1.25rem;
+  --text-body-medium: 0.8125rem;
+  --text-body-medium--line-height: 1.25rem;
+  --text-body-medium--font-weight: 600;
+  --text-title-1-medium: 1.5rem;
+  --text-title-1-medium--line-height: 2rem;
+  --text-title-1-medium--font-weight: 600;
 }
 
 @layer base {
@@ -102,6 +121,10 @@
     border-radius: var(--radius-card);
   }
 
+  .input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+
   .field-label {
     display: block;
     font-size: 0.78rem;
@@ -116,7 +139,7 @@
     width: 100%;
     min-height: var(--control-height);
     background: var(--color-panel);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-control-border);
     border-radius: 6px;
     padding: 0.375rem 0.625rem;
     font-size: var(--control-font);
@@ -246,6 +269,11 @@
   .btn-secondary {
     background: var(--color-panel);
     border-color: var(--color-border);
+  }
+
+  /* Nút đứng cạnh ô lọc dùng cùng màu viền với ô. */
+  .list-actions .btn-secondary {
+    border-color: var(--color-control-border);
   }
 
   .btn-secondary:hover:not(:disabled) {
@@ -408,6 +436,7 @@
     font-size: 0.875rem;
     color: var(--color-ink-muted);
     cursor: pointer;
+    transition: color 150ms ease, border-color 150ms ease;
   }
 
   .page-tab:hover {
@@ -444,6 +473,18 @@
     white-space: nowrap;
   }
 
+  /* Vùng bấm của nút sắp xếp phủ gần hết ô tiêu đề, không làm hàng cao thêm. */
+  .data-table th button {
+    min-height: 1.75rem;
+    margin-block: -0.45rem;
+  }
+
+  @media (pointer: coarse) {
+    .data-table th button {
+      min-height: 2.5rem;
+    }
+  }
+
   .data-table td {
     padding: 0.65rem 0.7rem;
     border-bottom: 1px solid var(--color-panel-2);
@@ -475,5 +516,105 @@
     .skeleton {
       animation: none;
     }
+  }
+
+  /* Chuyển động: [data-closing] là bản sao do closeMotion (lib/motion.ts) để lại khi đóng.
+     Người dùng tắt hiệu ứng trong hệ điều hành thì mọi thứ hiện ngay như thường. */
+  @media (prefers-reduced-motion: no-preference) {
+    .motion-overlay {
+      animation: motion-backdrop 200ms ease-out;
+    }
+
+    .motion-drawer {
+      animation: motion-slide 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .motion-dialog {
+      animation: motion-pop 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .motion-menu {
+      transform-origin: top right;
+      animation: motion-pop 150ms ease-out;
+    }
+
+    .motion-toast {
+      animation: motion-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .motion-overlay[data-closing] {
+      animation: motion-backdrop 180ms ease-in reverse forwards;
+    }
+
+    [data-closing] .motion-drawer {
+      animation: motion-slide-out 180ms ease-in forwards;
+    }
+
+    [data-closing] .motion-dialog,
+    .motion-menu[data-closing] {
+      animation: motion-pop-out 140ms ease-in forwards;
+    }
+
+    /* Thu chiều cao để các thông báo còn lại trượt vào chỗ trống. */
+    .motion-toast[data-closing] {
+      overflow: hidden;
+      animation: motion-toast-out 180ms ease-in forwards;
+    }
+
+    .btn {
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, scale 120ms ease;
+    }
+
+    .btn:active:not(:disabled) {
+      scale: 0.97;
+    }
+
+    @supports (appearance: base-select) {
+      select.input:not([multiple])::picker(select) {
+        opacity: 0;
+        translate: 0 -4px;
+        transition: opacity 150ms ease-out, translate 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete;
+      }
+
+      select.input:not([multiple]):open::picker(select) {
+        opacity: 1;
+        translate: 0 0;
+      }
+
+      @starting-style {
+        select.input:not([multiple]):open::picker(select) {
+          opacity: 0;
+          translate: 0 -4px;
+        }
+      }
+    }
+  }
+
+  @keyframes motion-backdrop {
+    from { background-color: transparent; }
+  }
+
+  @keyframes motion-slide {
+    from { transform: translateX(100%); }
+  }
+
+  @keyframes motion-slide-out {
+    to { transform: translateX(100%); }
+  }
+
+  @keyframes motion-pop {
+    from { opacity: 0; transform: scale(0.95); }
+  }
+
+  @keyframes motion-pop-out {
+    to { opacity: 0; transform: scale(0.95); }
+  }
+
+  @keyframes motion-rise {
+    from { opacity: 0; transform: translateY(-16px); }
+  }
+
+  @keyframes motion-toast-out {
+    to { height: 0; padding-block: 0; margin-bottom: -0.5rem; opacity: 0; transform: translateY(-16px); }
   }
 }

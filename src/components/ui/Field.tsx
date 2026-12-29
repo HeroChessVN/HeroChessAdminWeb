@@ -8,7 +8,7 @@ interface FieldProps {
   hint?: ReactNode;
   error?: string | null;
   required?: boolean;
-  children: (props: { id: string; 'aria-describedby': string | undefined; 'aria-invalid': boolean }) => ReactNode;
+  children: (props: { id: string; 'aria-describedby': string | undefined; 'aria-invalid': boolean; 'aria-required': true | undefined }) => ReactNode;
 }
 
 export function Field({ label, hint, error, required = false, children }: FieldProps) {
@@ -21,7 +21,7 @@ export function Field({ label, hint, error, required = false, children }: FieldP
         {label}
         {required && <span className="ml-1 text-danger">*</span>}
       </label>
-      {children({ id, 'aria-describedby': describedBy, 'aria-invalid': Boolean(error) })}
+      {children({ id, 'aria-describedby': describedBy, 'aria-invalid': Boolean(error), 'aria-required': required || undefined })}
       {error ? (
         <p id={`${id}-error`} className="mt-1 text-xs text-danger">
           {error}

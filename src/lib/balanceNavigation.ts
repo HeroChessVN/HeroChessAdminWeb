@@ -51,14 +51,14 @@ export function useBalanceScroll(ready: boolean, visit = '') {
   }
   params.delete('match');
   params.delete('trendUnit');
-  params.delete('metric');
+  for (const key of ['view', 'compareGroup', 'compareUsage', 'metric']) params.delete(key);
   params.delete('chartType');
   params.delete('hiddenLines');
   params.delete('focusHero');
   if (!params.has('period')) params.set('period', '30');
   if (pathname === '/statistics' && !params.has('section')) params.set('section', 'heroes');
   if (pathname === '/' && !params.has('hero') && !params.has('account') && !params.has('report')) {
-    for (const key of ['class', 'sort', 'page', 'sample', 'view']) params.delete(key);
+    for (const key of ['class', 'sort', 'page', 'sample']) params.delete(key);
   }
   params.sort();
   const key = visit + ':' + pathname + '?' + params;

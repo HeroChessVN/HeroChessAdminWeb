@@ -1,41 +1,54 @@
 import type { ReactNode, ComponentProps } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Segmented } from '../ui/Segmented';
 import { formatNumber } from '../../lib/format';
 
-export function StatisticsHeading({ icon: Icon, title, description, children }: {
-  icon: LucideIcon; title: string; description: string; children?: ReactNode;
+export function StatisticsHeading({ title, description, children }: {
+  icon?: LucideIcon; title: string; description: string; children?: ReactNode;
 }) {
   return <header className="flex flex-wrap items-center justify-between gap-4">
-    <div className="flex min-w-0 items-center gap-3">
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gold-500 text-white">
-        <Icon size={23} aria-hidden />
-      </span>
-      <div>
-        <h2 className="text-2xl font-bold">{title}</h2>
-        <p className="mt-1 text-sm text-ink-muted">{description}</p>
-      </div>
+    <div className="min-w-0">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <p className="mt-0.5 text-sm text-ink-muted">{description}</p>
     </div>
     {children && <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>}
   </header>;
 }
 
 export function StatisticsCard({ className = '', ...props }: ComponentProps<typeof Card>) {
-  return <Card {...props} className={'min-w-0 rounded-2xl border-[#d1c5b3] p-4 sm:p-5 [&_h2]:text-lg [&_h2]:font-bold ' + className} />;
+  return <Card {...props} className={'min-w-0 ' + className} />;
 }
 
+// Bố cục theo Stat Cards của BoardUI: icon, nhãn, số lớn, ghi chú.
 export function Metric({ label, value, hint, icon: Icon }: {
   label: string; value: string; hint?: string; icon?: LucideIcon;
 }) {
-  return <div className="min-w-0 rounded-2xl border border-[#d1c5b3] bg-panel p-3 sm:p-4">
-    <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-      {Icon && <span className="rounded-lg bg-surface-2 p-2 text-gold-500"><Icon size={18} aria-hidden /></span>}
-      {label}
+  return <div className="card flex h-full min-w-0 flex-col gap-3 p-4">
+    {Icon && <span className="w-fit rounded-md bg-background-secondary-default p-1.5 text-gold-500"><Icon size={18} aria-hidden /></span>}
+    <div className="min-w-0">
+      <p className="text-body-medium text-text-secondary">{label}</p>
+      <p className="break-words text-title-1-medium tabular-nums text-text-primary">{value}</p>
+      {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
     </div>
-    <p className="mt-3 break-all text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
-    {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
   </div>;
+}
+
+// Chuyển giữa bảng và biểu đồ; lưu trên URL để nút quay lại giữ đúng kiểu đang xem.
+export function useChartView() {
+  const [params, setParams] = useSearchParams();
+  const chart = params.get('view') === 'chart';
+  const control = <Segmented label="Kiểu hiển thị" value={chart ? 'chart' : 'table'}
+    options={[['table', 'Bảng'], ['chart', 'Biểu đồ']]}
+    onChange={value => {
+      const next = new URLSearchParams(params);
+      if (value === 'chart') next.set('view', 'chart');
+      else next.delete('view');
+      setParams(next);
+    }} />;
+  return { chart, control };
 }
 
 export function Pager({ page, pages, go }: { page: number; pages: number; go: (p: number) => void }) {

@@ -229,6 +229,8 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
             <Button
               variant="primary"
               icon={<Percent size={15} />}
+              disabled={selectedCount === 0}
+              title={selectedCount === 0 ? 'Chọn tướng ở cột Chọn trước' : undefined}
               onClick={() => {
                 setBulkResults(null);
                 setBulkReason('');
@@ -321,6 +323,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
         description={heroPriceHint + ' Giá mới có hiệu lực ngay.'}
         confirmLabel="Lưu"
         tone="primary"
+        form
         loading={busy}
         onCancel={() => setEditing(null)}
         onConfirm={saveEdit}
@@ -330,7 +333,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
             <label className="field-label" htmlFor="shop-price">
               Giá bán (xu)
             </label>
-            <IntegerInput id="shop-price" className="input tabular-nums" value={price} onValueChange={nextValue => setPrice(nextValue)} />
+            <IntegerInput id="shop-price" aria-required className="input tabular-nums" value={price} onValueChange={nextValue => setPrice(nextValue)} />
           </div>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={inShop} onChange={event => setInShop(event.target.checked)} />
@@ -342,7 +345,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
             </label>
             <textarea
               id="shop-reason"
-              className="input min-h-20"
+              className="input min-h-20" aria-required maxLength={500}
               value={reason}
               onChange={event => setReason(event.target.value)}
               placeholder="Ví dụ: giảm giá đợt tháng 11"
@@ -358,7 +361,10 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
         title="Đổi giá hàng loạt"
         description={heroPriceHint + ' Nếu có lỗi, chỉ cần kiểm tra lại các tướng báo lỗi. Giá đã lưu thành công vẫn giữ nguyên.'}
         confirmLabel="Đổi giá"
-        tone="danger"
+        cancelLabel={bulkResults ? 'Đóng' : 'Hủy'}
+        confirmDisabled={bulkRows.length === 0}
+        tone="primary"
+        form
         loading={busy}
         onCancel={() => {
           setBulkOpen(false);
@@ -367,15 +373,13 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
         onConfirm={runBatch}
       >
         <div className="space-y-3">
-          {bulkRows.length === 0 ? (
-            <p className="text-sm text-ink-muted">Chưa chọn tướng nào. Đánh dấu ở cột "Chọn" của bảng phía trên.</p>
-          ) : (
+          {bulkRows.length > 0 && (<>
             <ul className="max-h-56 space-y-2 overflow-y-auto">
               {bulkRows.map(row => (
                 <li key={row.item.hero.id} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm text-ink">{row.item.hero.name}</span>
                   <IntegerInput
-                    className="input w-28 tabular-nums"
+                    className="input w-28 tabular-nums" aria-required
                     aria-label={`Giá mới cho ${row.item.hero.name}`}
                     value={row.coinPrice}
                     onValueChange={nextValue =>
@@ -385,24 +389,24 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
                 </li>
               ))}
             </ul>
-          )}
           <div>
             <label className="field-label" htmlFor="bulk-reason">
               Lý do <span className="text-danger">*</span>
             </label>
             <textarea
               id="bulk-reason"
-              className="input min-h-20"
+              className="input min-h-20" aria-required maxLength={500}
               value={bulkReason}
               onChange={event => setBulkReason(event.target.value)}
               placeholder="Ví dụ: đồng giá đợt khuyến mãi tháng 11"
             />
           </div>
+          </>)}
           {bulkResults && bulkResults.length > 0 && (
             <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border bg-surface-2 p-2 text-xs">
               {bulkResults.map(row => (
                 <li key={row.heroId} className={row.succeeded ? 'text-ok' : 'text-danger'}>
-                  {row.succeeded ? '✓' : '✗'} {row.heroId.slice(0, 8)}… {row.succeeded ? formatCoin(row.coinPrice) : errorLabel(row.errorCode, row.errorMessage)}
+                  {row.succeeded ? '✓' : '✗'} {heroes.items.find(item => item.hero.id === row.heroId)?.hero.name ?? row.heroId.slice(0, 8)}: {row.succeeded ? formatCoin(row.coinPrice) : errorLabel(row.errorCode, row.errorMessage)}
                 </li>
               ))}
             </ul>

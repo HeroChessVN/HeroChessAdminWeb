@@ -303,7 +303,7 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
         </label>
         <textarea
           id="toggle-reason"
-          className="input min-h-20"
+          className="input min-h-20" aria-required maxLength={500}
           value={toggleReason}
           onChange={event => setToggleReason(event.target.value)}
           placeholder="Ví dụ: cân bằng lại độ mạnh sau bản cập nhật 1.4"
