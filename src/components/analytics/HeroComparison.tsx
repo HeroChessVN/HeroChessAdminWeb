@@ -14,7 +14,8 @@ import { matchLabel } from '../../lib/matchLabels';
 import type { AdminBalanceAnalyticsDto, AdminTeamTrendDay, AdminHeroTrendDay, AdminHeroWinRateDto } from '../../lib/types';
 import { buckets, TrendPlot, useTrendUnit } from './TrendPlot';
 
-const colors = ['#27688c', '#b23e30', '#10715c', '#7952a0', '#92620a', '#a0306e', '#22576a'];
+// Viết đủ tên biến: Tailwind chỉ giữ biến màu mà nó thấy nguyên văn trong code.
+const colors = ['var(--color-chart-1)', 'var(--color-chart-2)', 'var(--color-chart-3)', 'var(--color-chart-4)', 'var(--color-chart-5)', 'var(--color-chart-6)', 'var(--color-chart-7)'];
 
 type TimeRange = { period: AnalyticsPeriod; range: { from?: string; to?: string } };
 type TrendKind = 'players' | 'heroes' | 'factions' | 'equipped' | 'activated';

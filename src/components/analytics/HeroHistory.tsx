@@ -55,9 +55,9 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
   ];
   const decided = wins + losses + draws;
   const segments = [
-    { count: wins, label: 'Thắng', color: 'bg-[#168064]' },
-    { count: draws, label: 'Hòa', color: 'bg-[#aea79c]' },
-    { count: losses, label: 'Thua', color: 'bg-[#cd5943]' }
+    { count: wins, label: 'Thắng', color: 'bg-chart-3' },
+    { count: draws, label: 'Hòa', color: 'bg-chart-draw' },
+    { count: losses, label: 'Thua', color: 'bg-chart-loss' }
   ];
   return <section aria-label="Thống kê theo bộ lọc" aria-live="polite" className="space-y-2">
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -123,7 +123,7 @@ function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; firs
       {side.factions?.map(faction => {
         const label = faction.name || matchLabel('faction', faction.code);
         if (params.get('faction') === faction.code) {
-          return <span key={faction.code} aria-current="page" className="rounded-md bg-gold-500 px-2 py-1 font-bold text-white">{label}</span>;
+          return <span key={faction.code} aria-current="page" className="rounded-md bg-gold-500 px-2 py-1 font-bold text-on-accent">{label}</span>;
         }
         const target = balanceParams(params, 'teams');
         target.set('faction', faction.code);
@@ -139,7 +139,7 @@ function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; firs
         const label = piece.name + (piece.count > 1 ? ' × ' + formatNumber(piece.count) : '');
         if (piece.id === hero || !piece.canViewHistory) {
           return <li key={piece.id} className={'rounded-md px-2 py-1 ' +
-            (piece.id === hero ? 'bg-gold-500 font-bold text-white' : 'bg-surface-2')}>{label}</li>;
+            (piece.id === hero ? 'bg-gold-500 font-bold text-on-accent' : 'bg-surface-2')}>{label}</li>;
         }
         const target = new URLSearchParams(base);
         target.set('hero', piece.id);
@@ -159,7 +159,7 @@ function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; firs
         const current = skill.id && skill.id === params.get('skill');
         if (!skill.canViewHistory || current) {
           return <span key={skill.id || index} className={'rounded-md px-2 py-1 ' +
-            (current ? 'bg-gold-500 font-bold text-white' : 'bg-surface-2 text-ink-muted')}>{skill.name}</span>;
+            (current ? 'bg-gold-500 font-bold text-on-accent' : 'bg-surface-2 text-ink-muted')}>{skill.name}</span>;
         }
         const target = balanceParams(params, 'teams');
         target.set('skill', skill.id);

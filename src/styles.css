@@ -2,43 +2,71 @@
 
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme {
-  --color-navy-950: #04142c;
-  --color-navy-900: #1a2942;
-  --color-navy-800: #22314a;
-  --color-navy-700: #33455f;
-  --color-navy-600: #42546f;
+  /* Bảng màu nền sáng; nền tối ở html[data-theme='dark'] bên dưới. navy/night/moon: thanh menu; gold: màu nhấn. */
+  --color-navy-900: #ffffff;
+  --color-navy-800: #f4f4f6;
+  --color-navy-700: #e4e5ea;
 
-  --color-night-ink: #f5f0e7;
-  --color-night-muted: #b8c7e7;
-  --color-moon: #f4be48;
+  --color-night-ink: #1c1f26;
+  --color-night-muted: #4f5460;
+  --color-moon: #d9a746;
 
-  --color-surface: #fef9f0;
-  --color-surface-2: #f8f3ea;
+  --color-surface: #f7f7f8;
+  --color-surface-2: #f5f5f7;
   --color-panel: #ffffff;
-  --color-panel-2: #f3ede4;
-  --color-border: #c5c6ce;
-  --color-border-strong: #75777e;
+  --color-panel-2: #f0f0f3;
+  --color-border: #e0e1e7;
+  --color-border-strong: #6f7480;
   /* Viền ô nhập: tương phản trên 3:1 với nền trắng. */
-  --color-control-border: #8c8e96;
+  --color-control-border: #898d98;
 
-  --color-ink: #1d1c16;
-  --color-ink-muted: #44474d;
-  --color-ink-dim: #5b5e65;
+  --color-ink: #1c1f26;
+  --color-ink-muted: #4f5460;
+  --color-ink-dim: #606570;
 
-  --color-gold-400: #7a5900;
-  --color-gold-500: #7a5900;
-  --color-gold-600: #835400;
-  --color-gold-700: #734a00;
+  --color-gold-400: #7a5200;
+  --color-gold-500: #c28a10;
+  --color-gold-600: #c28a10;
+  --color-gold-700: #d9a746;
+
+  /* Nền trắng: màu nhấn vàng chỉ cho nền, viền, biểu đồ; chữ và vòng focus dùng đen để đủ tương phản. */
+  --text-color-gold-500: #1c1f26;
+  --text-color-moon: #1c1f26;
+  --text-color-chart-5: #8a6200;
+  --outline-color-gold-500: #1c1f26;
+  --ring-color-gold-500: #1c1f26;
+  --accent-color-gold-500: #1c1f26;
+
+  /* Nút chính. */
+  --color-primary: #1f2127;
+  --color-primary-hover: #363945;
+  --color-on-primary: #fbd98b;
+
+  /* Chữ trên nền màu nhấn. */
+  --color-on-accent: #1c1f26;
+
+  /* Màu biểu đồ theo thứ tự cố định, đã kiểm tra với người mù màu trên từng nền. */
+  --color-chart-1: #343945;
+  --color-chart-2: #c2410c;
+  --color-chart-3: #07805a;
+  --color-chart-4: #7c3aed;
+  --color-chart-5: #c28a10;
+  --color-chart-6: #be185d;
+  --color-chart-7: #0077a3;
+  --color-chart-loss: #c2410c;
+  --color-chart-draw: #6b7280;
 
   --color-ok: #006d3f;
   --color-ok-bg: #e6f8ec;
-  --color-warn: #8c5000;
-  --color-warn-bg: #ffdcc0;
-  --color-danger: #b02c29;
-  --color-danger-bg: #ffdad6;
-  --color-info: #1e5fa6;
-  --color-info-bg: #d4e3ff;
+  --color-warn: #8c4a00;
+  --color-warn-bg: #ffebd2;
+  --color-danger: #b42318;
+  --color-danger-bg: #fee4e2;
+  --color-info: #1d4ed8;
+  --color-info-bg: #dbe7ff;
 
   --font-display: 'Crimson Pro', Georgia, serif;
   --font-sans: 'Commissioner', 'Segoe UI', system-ui, sans-serif;
@@ -53,7 +81,7 @@
   --color-background-secondary-default: var(--color-panel-2);
   --color-text-primary: var(--color-ink);
   --color-text-secondary: var(--color-ink-muted);
-  --color-border-focus-ring: var(--color-gold-500);
+  --color-border-focus-ring: var(--outline-color-gold-500);
   --text-body-regular: 0.8125rem;
   --text-body-regular--line-height: 1.25rem;
   --text-body-medium: 0.8125rem;
@@ -62,9 +90,68 @@
   --text-title-1-medium: 1.5rem;
   --text-title-1-medium--line-height: 2rem;
   --text-title-1-medium--font-weight: 600;
+
+  /* Token shadcn mà EvilCharts dùng, trỏ về màu của dự án. */
+  --color-background: var(--color-panel);
+  --color-foreground: var(--color-ink);
+  --color-muted: var(--color-panel-2);
+  --color-muted-foreground: var(--color-ink-muted);
 }
 
 @layer base {
+  /* Trang đăng nhập luôn dùng bảng màu tối. */
+  html[data-theme='dark'],
+  .login-page {
+    color-scheme: dark;
+    --color-navy-900: #1f2127;
+    --color-navy-800: #2a2d36;
+    --color-navy-700: #2e3039;
+    --color-night-ink: #f3f0e8;
+    --color-night-muted: #a9aebb;
+    --color-moon: #f6d38f;
+    --color-surface: #1f2127;
+    --color-surface-2: #2a2d36;
+    --color-panel: #252730;
+    --color-panel-2: #30333e;
+    --color-border: #363945;
+    --color-border-strong: #8a8fa0;
+    --color-control-border: #6e7382;
+    --color-ink: #f3f0e8;
+    --color-ink-muted: #a9aebb;
+    --color-ink-dim: #9297a6;
+    --color-gold-400: #f6d38f;
+    --color-gold-500: #d9a746;
+    --color-gold-600: #d9a746;
+    --color-gold-700: #e6bb66;
+    --text-color-gold-500: #d9a746;
+    --text-color-moon: #f6d38f;
+    --text-color-chart-5: #c2902e;
+    --outline-color-gold-500: #d9a746;
+    --ring-color-gold-500: #d9a746;
+    --accent-color-gold-500: #d9a746;
+    --color-primary: #d9a746;
+    --color-primary-hover: #e6bb66;
+    --color-on-primary: #241a0f;
+    --color-on-accent: #241a0f;
+    --color-chart-1: #5b8def;
+    --color-chart-2: #e07b39;
+    --color-chart-3: #1fa58f;
+    --color-chart-4: #a586f0;
+    --color-chart-5: #c2902e;
+    --color-chart-6: #e5689a;
+    --color-chart-7: #2e9fc4;
+    --color-chart-loss: #e8705f;
+    --color-chart-draw: #8b90a0;
+    --color-ok: #6fd39b;
+    --color-ok-bg: #1d3a2e;
+    --color-warn: #f9a66b;
+    --color-warn-bg: #44301f;
+    --color-danger: #ff9a8f;
+    --color-danger-bg: #4a2628;
+    --color-info: #8fb8ff;
+    --color-info-bg: #22365c;
+  }
+
   html {
     color-scheme: light;
     --control-height: 2.125rem;
@@ -100,19 +187,53 @@
 
   /* Vòng focus rõ ràng: bắt buộc cho điều hướng bằng bàn phím. */
   :focus-visible {
-    outline: 2px solid var(--color-gold-500);
+    outline: 2px solid var(--outline-color-gold-500);
     outline-offset: 2px;
   }
 }
 
 @layer components {
-  .login-stage {
-    background: radial-gradient(ellipse at 50% 25%, var(--color-navy-900), var(--color-navy-950) 72%);
+  /* Đăng nhập: tranh quân Lê và Tây Sơn của game phủ kín trang, form nằm ở khoảng trống giữa hai quân.
+     Màn hình hẹp không đủ chỗ cho cả hai bên nên tranh thu lên trên, form nằm dưới. */
+  .login-page {
+    --login-night: #0b1120;
+    --color-panel: #0c1220;
+    --color-control-border: #8a93a8;
+    --color-ink-muted: #d3d8e2;
+    display: grid;
+    place-items: start center;
+    min-height: 100svh;
+    padding: 36svh 1.5rem 2rem;
+    background:
+      linear-gradient(transparent 20svh, var(--login-night) 38svh),
+      url('./assets/login-battle.jpg') 92% top / max(100%, 72svh) auto no-repeat,
+      var(--login-night);
+    color: var(--color-ink);
   }
 
-  .login-stage :focus-visible,
+  @media (min-width: 64rem) and (min-aspect-ratio: 5 / 4) {
+    .login-page {
+      place-items: center;
+      padding-block: 2rem;
+      background:
+        linear-gradient(
+          90deg,
+          transparent calc(50% - 32rem),
+          rgb(11 17 32 / 0.85) calc(50% - 13rem),
+          rgb(11 17 32 / 0.85) calc(50% + 13rem),
+          transparent calc(50% + 32rem)
+        ),
+        url('./assets/login-battle.jpg') center / cover var(--login-night);
+    }
+  }
+
+  .login-page .input:focus-visible {
+    border-color: transparent;
+    outline-offset: -2px;
+  }
+
   .sidebar :focus-visible {
-    outline-color: var(--color-moon);
+    outline-color: var(--text-color-moon);
   }
 
   .card {
@@ -156,6 +277,10 @@
     background-size: 0.8rem;
   }
 
+  html[data-theme='dark'] select.input:not([multiple]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9aebb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
   /* Danh sách xổ xuống theo màu dự án. Trình duyệt chưa hỗ trợ base-select vẫn dùng danh sách mặc định. */
   @supports (appearance: base-select) {
     select.input:not([multiple]),
@@ -189,7 +314,7 @@
       border-radius: var(--radius-card);
       background: var(--color-panel);
       color: var(--color-ink);
-      box-shadow: 0 8px 24px rgb(29 28 22 / 14%);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
       scrollbar-width: thin;
     }
 
@@ -207,13 +332,13 @@
     }
 
     select.input option:focus-visible {
-      outline: 2px solid var(--color-gold-500);
+      outline: 2px solid var(--outline-color-gold-500);
       outline-offset: -2px;
     }
 
     select.input option:checked {
-      background: color-mix(in srgb, var(--color-gold-500) 14%, transparent);
-      color: var(--color-gold-500);
+      background: color-mix(in srgb, var(--color-gold-500) 10%, transparent);
+      color: var(--text-color-gold-500);
       font-weight: 600;
     }
 
@@ -257,13 +382,13 @@
   }
 
   .btn-primary {
-    background: var(--color-gold-500);
-    color: #fff;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
     font-weight: 600;
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-gold-700);
+    background: var(--color-primary-hover);
   }
 
   .btn-secondary {
@@ -308,12 +433,12 @@
     padding: 0.15rem 0.5rem;
     background: transparent;
     border-color: transparent;
-    color: var(--color-gold-500);
+    color: var(--text-color-gold-500);
     font-weight: 500;
   }
 
   .data-table td .btn:not(.btn-primary):hover:not(:disabled) {
-    background: color-mix(in srgb, var(--color-gold-500) 14%, transparent);
+    background: color-mix(in srgb, var(--color-gold-500) 10%, transparent);
   }
 
   .data-table td .btn-danger.btn {
@@ -333,7 +458,9 @@
     cursor: not-allowed;
   }
 
+  /* Font mã thiếu dấu tiếng Việt nên chữ gợi ý luôn dùng font chung. */
   .input::placeholder {
+    font-family: var(--font-sans);
     color: var(--color-ink-dim);
   }
 
@@ -440,12 +567,12 @@
   }
 
   .page-tab:hover {
-    color: var(--color-gold-500);
+    color: var(--text-color-gold-500);
   }
 
   .page-tab:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
     border-color: var(--color-gold-500);
-    color: var(--color-gold-500);
+    color: var(--text-color-gold-500);
     font-weight: 600;
   }
 

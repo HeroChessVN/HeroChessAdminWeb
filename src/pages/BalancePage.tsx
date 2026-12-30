@@ -270,7 +270,7 @@ function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Ret
               {s.skillName}<ArrowRight size={15} aria-hidden />
             </Link></td>
             <td><Link {...skillLink(s.skillId, true)} aria-label={'Trận trang bị ' + s.skillName}
-              className="block py-2 text-[#326484] hover:underline"><Magnitude value={s.matches} max={maximum} color="blue" label={num(s.matches)} /></Link></td>
+              className="block py-2 text-chart-1 hover:underline"><Magnitude value={s.matches} max={maximum} color="blue" label={num(s.matches)} /></Link></td>
             <td><Link {...skillLink(s.skillId)} className="font-semibold text-gold-500 hover:underline">
               {num(s.activated)}
             </Link></td>

@@ -111,7 +111,7 @@ export function MatchesPage() {
         }
         actions={
           <Button title="Chỉ hiện trận xếp hạng cần kiểm tra" aria-pressed={filters.flaggedOnly}
-            className={filters.flaggedOnly ? 'border-gold-500 bg-gold-500/15 text-gold-500' : ''}
+            className={filters.flaggedOnly ? 'border-gold-500 bg-gold-500/10 text-gold-500' : ''}
             onClick={() => setFilters(current => ({ ...current, flaggedOnly: !current.flaggedOnly }))}>
             Cần kiểm tra
           </Button>
@@ -130,7 +130,7 @@ export function MatchesPage() {
           <>
             {!!points.length && <div className="mb-5 border-y border-border py-4">
               <TrendPlot key={unit} unit={unit} controls={controls} countOnly volume="Số trận theo thời gian (giờ Việt Nam)"
-                range={range} lines={[{ key: 'matches', label: 'Số trận', points, color: '#27688c' }]} />
+                range={range} lines={[{ key: 'matches', label: 'Số trận', points, color: 'var(--color-gold-500)' }]} />
             </div>}
             <div className="table-scroll">
               <table className="data-table">

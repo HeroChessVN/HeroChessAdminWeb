@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { formatNumber as num, formatPercent as pct } from '../../lib/format';
 import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
 import { Segmented } from '../ui/Segmented';
 
 import { minimumLinePoints, enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
+// Tách khỏi gói chính: thư viện biểu đồ nặng, trang đăng nhập không cần.
+const TrendCanvas = lazy(() => import('./TrendCanvas').catch(() => ({
+  default: () => <p className="grid h-full place-items-center text-sm">Không tải được biểu đồ. Hãy tải lại trang.</p>
+})));
+
 export { buckets, type HeroTrendDay, type MatchTrendDay } from '../../lib/trends';
 
 export function useTrendUnit(period: AnalyticsPeriod) {
@@ -35,9 +40,9 @@ type Props = {
 const chartTypes = { auto: 'Tự động', bar: 'Cột', line: 'Đường' } as const;
 
 const outcomes = [
-  { key: 'wins', label: 'Thắng', color: '#087460' },
-  { key: 'losses', label: 'Thua', color: '#bc4931' },
-  { key: 'draws', label: 'Hòa', color: '#666379' }
+  { key: 'wins', label: 'Thắng', color: 'var(--color-chart-3)' },
+  { key: 'losses', label: 'Thua', color: 'var(--color-chart-loss)' },
+  { key: 'draws', label: 'Hòa', color: 'var(--color-chart-draw)' }
 ] as const;
 
 export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắng', results, countOnly, remove, team, source, controls, unit }: Props) {
@@ -134,35 +139,17 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
     <figure className="relative pb-8 pt-2 text-xs text-ink-muted" aria-label={'Biểu đồ ' + chartTypes[chart].toLowerCase() + ' · ' + metrics[metric]}
       onMouseLeave={() => { if (!pinned) setHover(null); }} onKeyDown={e => { if (e.key === 'Escape') close(); }}>
       <div className="relative ml-12 mr-2 h-48 tabular-nums focus-within:outline-2 focus-within:outline-gold-500 sm:h-60">
-        {[0, 1, 2, 3, 4].map(i => <div key={i} className="absolute inset-x-0 border-t border-border/60" style={{ bottom: i * 25 + '%' }}>
+        {[0, 1, 2, 3, 4].map(i => <div key={i} className={'absolute inset-x-0 border-t border-border ' + (i ? 'border-dashed' : '')} style={{ bottom: i * 25 + '%' }}>
           <span className="absolute right-full mr-2 -translate-y-1/2">{num(scale * i / 4)}{!count && '%'}</span>
         </div>)}
         {ticks.map(i => <span key={i} className="absolute top-full mt-2 whitespace-nowrap"
           style={{ left: x(i) + '%', transform: 'translateX(-' + x(i) + '%)' }}>
           {unit === 'month' ? dateLabel(points[i]!.day).slice(3) : dateLabel(points[i]!.day).slice(0, 5)}</span>)}
-        <svg aria-hidden className="absolute inset-0 size-full overflow-visible">
-          {series.map((s, j) => {
-            const width = 75 / points.length / series.length;
-            const path = bars ? '' : s.values.map((v, i) => v == null ? '' :
-              (s.values[i - 1] == null ? 'M' : 'L') + x(i) + ' ' + (100 - v * 100 / scale)).join(' ');
-            return <g key={s.key} fill={s.color}>
-              {!bars && <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">
-                <path d={path} fill="none" vectorEffect="non-scaling-stroke" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" />
-              </svg>}
-              {s.values.map((v, i) => {
-                if (v == null) return null;
-                const h = v * 100 / scale;
-                if (bars) {
-                  const center = x(i) + (j + .5 - series.length / 2) * width;
-                  return <rect key={i} x={center + '%'} y={h ? (100 - h) + '%' : 'calc(100% - 3px)'} height={h ? h + '%' : 3}
-                    style={{ width: 'min(36px, ' + width * .86 + '%)', transformBox: 'fill-box', transform: 'translateX(-50%)' }} rx="2" />;
-                }
-                const single = s.values[i - 1] == null && s.values[i + 1] == null;
-                return active === i || single ? <circle key={i} cx={x(i) + '%'} cy={(100 - h) + '%'} r={active === i ? 4 : 3} stroke="white" /> : null;
-              })}
-            </g>;
-          })}
-        </svg>
+        <div className="absolute inset-0">
+          <Suspense fallback={null}>
+            <TrendCanvas key={chart} series={series} scale={scale} bars={bars} active={active} />
+          </Suspense>
+        </div>
         {active !== null && <div className="absolute inset-y-0 border-l border-dashed border-ink-muted" style={{ left: x(active) + '%' }} />}
         <input type="range" min={0} max={last} value={active ?? last} aria-label={'Xem ' + metrics[metric]?.toLowerCase()}
           aria-valuetext={current ? [date, ...details.map(s => s.label + ' ' + s.value + ' ' + s.note)].join(', ') : undefined}
@@ -185,10 +172,11 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
         (x(active!) > 50 ? 'left-0 ' : 'right-0 ') + (pinned ? '' : 'pointer-events-none')}>
         <div className="flex justify-between font-bold">{date}{pinned && <button type="button" onClick={close}>Đóng</button>}</div>
         {details.map(s => <div key={s.key} className="mt-2">
-          <div className="flex justify-between gap-3 font-bold" style={{ color: s.color }}>
+          <div className="flex items-center gap-2 font-bold">
+            <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: s.color }} aria-hidden />
             {pinned && source && s.href && s.available ? <Link className="underline" {...history(s.href, current)}>{s.label} →</Link> : s.label}
-            <span>{s.value}</span>
-          </div>{s.note}
+            <span className="ml-auto pl-2 tabular-nums">{s.value}</span>
+          </div>{s.note && <div className="pl-[18px] text-ink-muted">{s.note}</div>}
         </div>)}
         {pinned && !source && <Link className="mt-2 block font-semibold text-gold-500 underline" {...history('?' + params, current)}>Xem trận trong khoảng này →</Link>}
       </div>}

@@ -7,10 +7,10 @@ import { StatisticsCard } from './StatisticsUI';
 import { buckets, TrendPlot, useTrendUnit } from './TrendPlot';
 
 const levels = [
-  { key: 'easy', color: '#10715c' },
-  { key: 'medium', color: '#27688c' },
-  { key: 'hard', color: '#b23e30' },
-  { key: 'unknown', color: '#67557e' }
+  { key: 'easy', color: 'var(--color-chart-3)' },
+  { key: 'medium', color: 'var(--color-chart-1)' },
+  { key: 'hard', color: 'var(--color-chart-2)' },
+  { key: 'unknown', color: 'var(--color-chart-4)' }
 ];
 
 export function BotDifficultyTrend({ rows, period, range }: {

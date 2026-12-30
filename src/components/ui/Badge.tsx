@@ -11,7 +11,7 @@ const tones: Record<Tone, string> = {
   warn: 'bg-warn-bg text-warn border-warn/30',
   danger: 'bg-danger-bg text-danger border-danger/30',
   info: 'bg-info-bg text-info border-info/30',
-  gold: 'bg-gold-700/25 text-gold-400 border-gold-600/40'
+  gold: 'bg-gold-700/10 text-gold-400 border-gold-600/40'
 };
 
 const statusIcons = { ok: CircleCheck, warn: TriangleAlert, danger: CircleAlert };

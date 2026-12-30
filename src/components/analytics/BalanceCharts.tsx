@@ -17,8 +17,8 @@ export const ratio = (a: number, b: number) => b > 0 ? a * 100 / b : null;
 export const rate = (hero: AdminHeroWinRateDto) => ratio(hero.exclusiveWins, hero.exclusiveMatches);
 
 const ticks = [0, 25, 50, 75, 100];
-const gold = 'bg-[#a87414]';
-const blue = 'bg-[#326484]';
+const gold = 'bg-chart-5';
+const blue = 'bg-chart-1';
 
 export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
   const [params, setParams] = useSearchParams();
@@ -48,7 +48,7 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
     <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm">
       <div className="flex flex-wrap items-center gap-4 text-ink-muted">
         <span className="inline-flex items-center gap-2"><i className={'size-3 rounded-full ' + blue} />Đủ dữ liệu (từ {comparisonMinimum} trận)</span>
-        <span className="inline-flex items-center gap-2"><i className="size-3 rotate-45 border-2 border-[#a87414]" />Chưa đủ dữ liệu</span>
+        <span className="inline-flex items-center gap-2"><i className="size-3 rotate-45 border-2 border-chart-5" />Chưa đủ dữ liệu</span>
         <span>{num(heroes.length)} tướng</span>
       </div>
       {!!enough.length && available.length > enough.length &&
@@ -80,7 +80,7 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
               className={'absolute grid size-6 -translate-x-1/2 translate-y-1/2 place-items-center rounded-full focus-visible:outline-gold-500 ' + (active ? 'z-10 ring-2 ring-gold-500' : '')}
               style={{ left: x(h) + '%', bottom: y(h) + '%' }} onClick={() => selectHero(h.heroId)}
               onFocus={() => setPreview(h.heroId)} onMouseEnter={() => setPreview(h.heroId)}>
-              <span className={qualifies(h) ? 'size-3.5 rounded-full border border-white ' + blue : 'size-2.5 rotate-45 border-2 border-[#a87414] bg-white'} />
+              <span className={qualifies(h) ? 'size-3.5 rounded-full border border-panel ' + blue : 'size-2.5 rotate-45 border-2 border-chart-5 bg-panel'} />
             </button>;
           })}
         </div>
@@ -93,8 +93,8 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
           </select>
         </label>
         <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div><dt>Tỷ lệ chọn</dt><dd className="text-title-1-medium text-[#326484]">{pct(x(selected))}</dd></div>
-          <div><dt>Tỷ lệ thắng</dt><dd className="text-title-1-medium text-gold-500">{pct(y(selected))}</dd></div>
+          <div><dt>Tỷ lệ chọn</dt><dd className="text-title-1-medium text-chart-1">{pct(x(selected))}</dd></div>
+          <div><dt>Tỷ lệ thắng</dt><dd className="text-title-1-medium text-chart-5">{pct(y(selected))}</dd></div>
         </dl>
         <div className="text-sm text-ink-muted">
           <div>{num(selected.picks)} lượt chọn · {num(selected.playerCount)} người</div>
