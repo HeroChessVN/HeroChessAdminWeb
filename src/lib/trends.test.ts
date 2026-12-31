@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dateSpan, sampleLabel, automaticChart, buckets, total, windowFor } from './trends.ts';
+import { dateSpan, sampleLabel, automaticChart, buckets, tickIndexes, total, windowFor } from './trends.ts';
 
 test('Gộp theo tuần từ thứ Hai và tính tỷ lệ từ tổng số trận', () => {
   const data = [
@@ -50,4 +50,11 @@ test('Đánh giá theo số kết quả hợp lệ, tính cả mốc 10', () => 
 test('Mốc ngày dùng giờ Việt Nam và không lặp ngày khi chỉ xem một ngày', () => {
   assert.equal(dateSpan('2026-12-01T17:00Z', '2026-12-02T16:59Z'), '02/12/2026');
   assert.equal(dateSpan('2026-12-01T17:00Z', '2026-12-02T17:00Z'), '02/12/2026 – 03/12/2026');
+});
+
+test('Nhãn ngày cách đều, đủ mốc khi vừa chỗ', () => {
+  assert.deepEqual(tickIndexes(5, 7), [0, 1, 2, 3, 4]);
+  assert.deepEqual(tickIndexes(14, 7), [0, 2, 4, 6, 8, 10, 12]);
+  assert.deepEqual(tickIndexes(30, 7), [0, 5, 10, 15, 20, 25]);
+  assert.deepEqual(tickIndexes(1, 7), [0]);
 });

@@ -212,7 +212,7 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
           ['Lượt chọn', h => h.picks], ['Tỷ lệ chọn', h => ratio(h.picks, data.playerMatchCount)],
           ['Trận tính tỷ lệ', h => h.exclusiveMatches], ['Thắng', h => h.exclusiveWins],
           ['Hòa', h => h.exclusiveDraws], ['Thua', h => h.exclusiveMatches - h.exclusiveWins - h.exclusiveDraws],
-          ['Tỷ lệ thắng', rate]
+          ['Tỷ lệ thắng', rate, qualifies]
         ]}>
       {h => <tr key={h.heroId} className="relative hover:bg-surface-2 focus-within:bg-surface-2">
         <td className="whitespace-nowrap"><Link className="inline-flex items-center gap-1 font-bold text-gold-500 after:absolute after:inset-0"
@@ -229,7 +229,7 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Tỷ lệ thắng: số trận thắng chia cho số trận chỉ một bên chọn tướng này.</li>
           <li>Tỷ lệ chọn: phần trăm đội hình có tướng này, kể cả khi cả hai bên cùng chọn.</li>
-          <li>{comparisonRule}</li>
+          <li>{comparisonRule} Khi sắp theo tỷ lệ thắng, tướng chưa đủ dữ liệu nằm cuối danh sách.</li>
         </ul>
       </details>
     </Card>
@@ -239,7 +239,9 @@ function Heroes({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Re
 
 function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: ReturnType<typeof periodQuery> }; period: AnalyticsPeriod }) {
   const [params] = useSearchParams();
-  const maximum = data.skills.reduce((max, s) => Math.max(max, s.uses, s.matches), 0);
+  // Đội hình và lượt kích hoạt là hai đơn vị khác nhau nên mỗi cột có thang riêng.
+  const mostMatches = Math.max(0, ...data.skills.map(s => s.matches));
+  const mostUses = Math.max(0, ...data.skills.map(s => s.uses));
   const history = (key: 'faction' | 'skill', id: string, equipped = false) => {
     const next = balanceParams(params, 'teams');
     next.set(key, id);
@@ -270,12 +272,12 @@ function Teams({ data, period }: { data: AdminBalanceAnalyticsDto & { range: Ret
               {s.skillName}<ArrowRight size={15} aria-hidden />
             </Link></td>
             <td><Link {...skillLink(s.skillId, true)} aria-label={'Trận trang bị ' + s.skillName}
-              className="block py-2 text-chart-1 hover:underline"><Magnitude value={s.matches} max={maximum} color="blue" label={num(s.matches)} /></Link></td>
+              className="block py-2 text-chart-1 hover:underline"><Magnitude value={s.matches} max={mostMatches} color="blue" label={num(s.matches)} /></Link></td>
             <td><Link {...skillLink(s.skillId)} className="font-semibold text-gold-500 hover:underline">
               {num(s.activated)}
             </Link></td>
             <td><Link {...skillLink(s.skillId)} aria-label={'Trận kích hoạt ' + s.skillName}
-              className="block py-2 text-gold-500 hover:underline"><Magnitude value={s.uses} max={maximum} color="gold" label={num(s.uses)} /></Link></td>
+              className="block py-2 text-gold-500 hover:underline"><Magnitude value={s.uses} max={mostUses} color="gold" label={num(s.uses)} /></Link></td>
           </tr>}
       </StatisticsTable>}
     </Card>

@@ -6,7 +6,8 @@ import { compareValues, searchText } from '../../lib/statisticsTable';
 import { EmptyState } from '../ui/EmptyState';
 import { Pager } from './StatisticsUI';
 
-type Column<T> = [label: string, read: (row: T) => string | number | null];
+// ranked: khi sắp theo cột này, dòng chưa đủ dữ liệu luôn nằm cuối.
+type Column<T> = [label: string, read: (row: T) => string | number | null, ranked?: (row: T) => boolean];
 
 export function StatisticsTable<T>({ scope, title, heading, rows, columns, search, minimum, filters, actions, children, chart }: {
   scope: string;
@@ -33,7 +34,8 @@ export function StatisticsTable<T>({ scope, title, heading, rows, columns, searc
   const needle = searchText(term);
   const filtered = rows.filter(row => (!needle || !search || searchText(search(row)).includes(needle)) &&
     minimum[1](row) >= (Number(min) || 0));
-  if (column) filtered.sort((a, b) => compareValues(column[1](a), column[1](b), sort < 0));
+  if (column) filtered.sort((a, b) => Number(column[2]?.(b) ?? 0) - Number(column[2]?.(a) ?? 0) ||
+    compareValues(column[1](a), column[1](b), sort < 0));
   const pages = Math.ceil(filtered.length / 10);
   const page = Math.min(pages || 1, Math.max(1, Math.floor(Number(params.get(pageKey)) || 1)));
   const visible = filtered.slice((page - 1) * 10, page * 10);

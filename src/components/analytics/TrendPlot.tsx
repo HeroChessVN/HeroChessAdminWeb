@@ -4,7 +4,7 @@ import { formatNumber as num, formatPercent as pct } from '../../lib/format';
 import type { AnalyticsPeriod } from '../../lib/analyticsPeriod';
 import { Segmented } from '../ui/Segmented';
 
-import { minimumLinePoints, enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
+import { comparisonMinimum, tickIndexes, minimumLinePoints, enoughData, sampleLabel, automaticChart, units, dateLabel, total, windowFor, type Bucket, type Unit } from '../../lib/trends';
 // Tách khỏi gói chính: thư viện biểu đồ nặng, trang đăng nhập không cần.
 const TrendCanvas = lazy(() => import('./TrendCanvas').catch(() => ({
   default: () => <p className="grid h-full place-items-center text-sm">Không tải được biểu đồ. Hãy tải lại trang.</p>
@@ -70,9 +70,9 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
   const visible = lines.filter(s => !hidden.includes(s.key));
   const shown = visible.length ? visible : lines;
   if (!points.length) return <p className="py-4 text-sm text-ink-muted">Chưa có dữ liệu phù hợp với bộ lọc.</p>;
-  const series = metric === 'results' ? outcomes.map(o => ({ ...o, href: lines[0]?.href,
+  const series: { key: string; label: string; color: string; href?: string; values: (number | null)[]; weak?: boolean[] }[] = metric === 'results' ? outcomes.map(o => ({ ...o, href: lines[0]?.href,
     values: points.map(p => p.decided ? o.key === 'losses' ? p.decided - p.wins - p.draws : p[o.key] : null) }))
-    : shown.map(s => ({ ...s, values: s.points.map(p => metric === 'volume'
+    : shown.map(s => ({ ...s, weak: metric === 'win' ? s.points.map(p => p.decided > 0 && !enoughData(p.decided)) : undefined, values: s.points.map(p => metric === 'volume'
       ? pick && source ? (p.lineups ? p.picks : null) : p.matches || null : metric === 'pick' ? p.pick : p.win) }));
   const selected = params.get('chartType');
   const mode = selected === 'bar' || selected === 'line' ? selected : 'auto';
@@ -85,10 +85,11 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
   const scale = count ? Math.max(4, Math.ceil(maximum / 4) * 4) : maximum <= 10 ? 20 : maximum <= 40 ? 50 : 100;
   const last = points.length - 1;
   const x = (i: number) => (i + .5) * 100 / points.length;
-  const ticks = [...new Set([0, Math.round(last / 3), Math.round(last * 2 / 3), last])];
+  const ticks = tickIndexes(points.length, unit === 'month' ? 5 : 7);
   const active = hover !== null && hover <= last ? hover : null;
   const current = active === null ? undefined : points[active];
   const date = current ? dateLabel(current.day) + (current.until === current.day ? '' : ' – ' + dateLabel(current.until)) : '';
+  const faded = series.some(s => s.weak?.includes(true));
   const hasData = series.some(s => s.values.some(v => v !== null));
   const close = () => { pin(false); setHover(null); };
   function history(href: string, point?: Bucket) {
@@ -143,7 +144,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
           <span className="absolute right-full mr-2 -translate-y-1/2">{num(scale * i / 4)}{!count && '%'}</span>
         </div>)}
         {ticks.map(i => <span key={i} className="absolute top-full mt-2 whitespace-nowrap"
-          style={{ left: x(i) + '%', transform: 'translateX(-' + x(i) + '%)' }}>
+          style={{ left: x(i) + '%', transform: 'translateX(-50%)' }}>
           {unit === 'month' ? dateLabel(points[i]!.day).slice(3) : dateLabel(points[i]!.day).slice(0, 5)}</span>)}
         <div className="absolute inset-0">
           <Suspense fallback={null}>
@@ -181,7 +182,7 @@ export function TrendPlot({ lines, range, pick, volume, wins = 'Tỷ lệ thắn
         {pinned && !source && <Link className="mt-2 block font-semibold text-gold-500 underline" {...history('?' + params, current)}>Xem trận trong khoảng này →</Link>}
       </div>}
     </figure>}
-    <p className="text-xs text-ink-muted">Chọn một mốc trên biểu đồ để xem trận đấu.{isolated && ' Chấm riêng lẻ là mốc không có dữ liệu liền kề.'}</p>
+    <p className="text-xs text-ink-muted">Chọn một mốc trên biểu đồ để xem trận đấu.{faded && ' ' + (bars ? 'Cột mờ' : 'Nét đứt mờ') + ' là mốc có dưới ' + comparisonMinimum + (team ? ' đội hình' : ' trận') + ', chưa đủ để kết luận.'}{isolated && ' Chấm riêng lẻ là mốc không có dữ liệu liền kề.'}</p>
     {source && <div className="table-scroll max-h-72"><table className="data-table text-sm tabular-nums">
       <thead><tr><th>{source}</th><th>Thắng / {team ? 'Số đội hình' : 'Số trận tính tỷ lệ'}</th><th>{wins}</th>{pick && <th>{pick}</th>}<th>{volume}</th></tr></thead>
       <tbody>{lines.map(line => {
