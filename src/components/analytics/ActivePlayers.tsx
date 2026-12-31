@@ -202,7 +202,7 @@ function CompletedGames({ day }: { day: Day }) {
         <Button onClick={() => setPage(1)}>Về trang đầu</Button> : !rows.length ?
         <p className="py-6 text-center text-sm text-ink-muted">Không có trận phù hợp.</p> : <>
         <div className="table-scroll mb-4"><table className="data-table">
-          <thead><tr><th>Kết thúc</th><th>Chế độ</th><th>Phe Đỏ</th><th>Phe Đen</th><th>Kết quả</th><th>Thao tác</th></tr></thead>
+          <thead><tr><th>Kết thúc</th><th>Chế độ</th><th>Bên Đỏ</th><th>Bên Đen</th><th>Kết quả</th><th>Thao tác</th></tr></thead>
           <tbody>{rows.map(row => <tr key={row.id} className="relative focus-within:bg-surface-2">
             <td>{formatDateTime(row.endedAt).split(' ')[0]}</td><td>{matchLabel('mode', row.mode)}</td>
             <td>{row.red ?? '—'}</td><td>{row.black ?? '—'}</td><td>{matchLabel('result', row.result)}</td>
