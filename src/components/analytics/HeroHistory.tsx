@@ -4,10 +4,12 @@ import { dateSpan } from '../../lib/trends';
 import { HeroTrendChart, type HeroTrendDay, type MatchTrendDay } from './HeroTrendChart';
 import { balanceParams, balanceLink, useBalanceScroll } from '../../lib/balanceNavigation';
 import { useAuth } from '../../auth/AuthContext';
-import { hasPermission, PERMISSION_READ } from '../../lib/permissions';
+import { hasPermission, PERMISSION_HERO, PERMISSION_READ } from '../../lib/permissions';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search, Swords, Trophy, ShieldX, Equal, Percent } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
+import { loadHeroCatalog } from '../../lib/adminHeroCatalog';
+import type { AdminHeroDto } from '../../lib/types';
 import { useResource } from '../../lib/useResource';
 import { periodQuery, type AnalyticsPeriod } from '../../lib/analyticsPeriod';
 import { formatDateTime, formatNumber, formatPercent } from '../../lib/format';
@@ -22,7 +24,7 @@ import { Metric, Pager, StatisticsCard, StatisticsHeading } from './StatisticsUI
 
 type Side = {
   side: string; playerId: string | null; displayName: string | null; uid: string | null;
-  pieces: { id: string; name: string; count: number; canViewHistory: boolean; classCode?: string | null; factionCodes?: string[] }[];
+  pieces: { id: string; name: string; count: number; canViewHistory: boolean }[];
   factions?: { code: string; name: string }[];
   skills: string[];
   skillDetails?: { id: string; name: string; canViewHistory: boolean }[];
@@ -94,7 +96,7 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
   </section>;
 }
 
-function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; first: boolean; side: Side; hero: string | null; sourceName: string }) {
+function Lineup({ side, hero, sourceName, first, badge, catalog }: { catalog: Map<string, AdminHeroDto> | null; badge?: string; first: boolean; side: Side; hero: string | null; sourceName: string }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const base = balanceParams(params, location.pathname === '/' ? 'overview' : 'heroes');
@@ -106,11 +108,11 @@ function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; firs
   const red = side.side === 'red';
   const sideName = red ? 'Bên Đỏ' : 'Bên Đen';
   const picked = side.pieces.some(p => p.id === hero);
-  const soldiers = side.pieces.filter(p => p.classCode === 'SOLDIER');
-  const heroes = side.pieces.filter(p => p.classCode !== 'SOLDIER');
+  const soldiers = side.pieces.filter(p => catalog?.get(p.id)?.classCode === 'SOLDIER');
+  const heroes = side.pieces.filter(p => !soldiers.includes(p));
   // A hero that belongs to several factions is listed under each one.
   const groups = (side.factions ?? [])
-    .map(faction => ({ ...faction, pieces: heroes.filter(p => p.factionCodes?.includes(faction.code)) }))
+    .map(faction => ({ ...faction, pieces: heroes.filter(p => catalog?.get(p.id)?.factionCodes.includes(faction.code)) }))
     .filter(group => group.pieces.length)
     .sort((a, b) => b.pieces.length - a.pieces.length);
   const others = heroes.filter(p => !groups.some(group => group.pieces.includes(p)));
@@ -210,6 +212,10 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
   const since = params.get('since');
   const until = params.get('until');
   const focused = since && until && Date.parse(since) <= Date.parse(until) ? { from: since, to: until } : null;
+  // API lịch sử không trả phe và loại quân của từng tướng nên lấy từ danh mục tướng; thiếu quyền hoặc tải lỗi thì đội hình hiện một hàng.
+  const canReadHeroes = hasPermission(permissions, PERMISSION_HERO);
+  const { data: catalog } = useResource(async signal => canReadHeroes
+    ? new Map((await loadHeroCatalog(signal)).map(h => [h.id, h])) : null, [canReadHeroes]);
   const resource = useResource(async signal => {
     const range = focused ?? periodQuery(period);
     const result = await api.get<History>('/admin/analytics/balance/' + path + '/matches' + buildQuery({
@@ -347,7 +353,7 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
           ].filter(Boolean).join(' · ')}
           actions={<Button icon={<ArrowRight size={15} />} onClick={() => openMatch(game.id)}>Chi tiết trận</Button>}>
           <div className="grid gap-3 md:grid-cols-2">
-            {game.sides.map(side => <Lineup key={side.side} side={side} first={ranked && game.firstSide === side.side} badge={team && side.matchesSubject ? badge : undefined} hero={personal || ranked || bot || team ? null : subject} sourceName={title} />)}
+            {game.sides.map(side => <Lineup key={side.side} side={side} catalog={catalog} first={ranked && game.firstSide === side.side} badge={team && side.matchesSubject ? badge : undefined} hero={personal || ranked || bot || team ? null : subject} sourceName={title} />)}
           </div>
         </StatisticsCard>)}
         <Pager page={data.page} pages={Math.ceil(data.total / data.pageSize)} go={change} />
