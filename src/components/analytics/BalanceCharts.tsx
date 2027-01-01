@@ -38,6 +38,9 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
     Chưa có trận mà chỉ một bên chọn tướng để so sánh.
   </StatisticsCard>;
   const x = (h: AdminHeroWinRateDto) => h.picks * 100 / data.playerMatchCount;
+  // Thu trục ngang về mức vừa đủ; tính trên mọi tướng để thang không đổi khi bật tướng chưa đủ dữ liệu.
+  const widest = Math.max(...available.map(x));
+  const span = [20, 40, 60, 80].find(limit => widest <= limit * .95) ?? 100;
   const y = (h: AdminHeroWinRateDto) => h.exclusiveWins * 100 / h.exclusiveMatches;
   const url = new URLSearchParams(params);
   url.set('hero', selected.heroId);
@@ -70,7 +73,7 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
               <span className="absolute right-full mr-2 -translate-y-1/2">{tick}%</span>
             </div>
             <div className="absolute inset-y-0 border-l border-border/60" style={{ left: tick + '%' }}>
-              <span className="absolute top-full mt-2 -translate-x-1/2">{tick}%</span>
+              <span className="absolute top-full mt-2 -translate-x-1/2">{tick * span / 100}%</span>
             </div>
           </div>)}
           {heroes.map(h => {
@@ -78,7 +81,7 @@ export function HeroScatter({ data }: { data: AdminBalanceAnalyticsDto }) {
             const label = h.heroName + ' · Chọn ' + pct(x(h)) + ' · Thắng ' + pct(y(h)) + ' · ' + num(h.exclusiveMatches) + ' trận';
             return <button type="button" key={h.heroId} aria-label={label} title={label} aria-pressed={active}
               className={'absolute grid size-6 -translate-x-1/2 translate-y-1/2 place-items-center rounded-full focus-visible:outline-gold-500 ' + (active ? 'z-10 ring-2 ring-gold-500' : '')}
-              style={{ left: x(h) + '%', bottom: y(h) + '%' }} onClick={() => selectHero(h.heroId)}
+              style={{ left: x(h) * 100 / span + '%', bottom: y(h) + '%' }} onClick={() => selectHero(h.heroId)}
               onFocus={() => setPreview(h.heroId)} onMouseEnter={() => setPreview(h.heroId)}>
               <span className={qualifies(h) ? 'size-3.5 rounded-full border border-panel ' + blue : 'size-2.5 rotate-45 border-2 border-chart-5 bg-panel'} />
             </button>;

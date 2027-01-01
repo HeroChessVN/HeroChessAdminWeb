@@ -34,7 +34,7 @@ export function OutcomeBars({ rows, group, labels = ['Thắng', 'Hòa', 'Thua'],
       columns={[
         [group, r => r.label], [faction ? 'Số đội hình' : 'Số trận', r => r.matches],
         [labels[0], r => r.wins], [labels[1], r => r.draws], [labels[2], r => r.losses],
-        ['Tỷ lệ ' + labels[0].toLocaleLowerCase('vi'), r => r.winRate]
+        ['Tỷ lệ ' + labels[0].toLocaleLowerCase('vi'), r => r.winRate, r => enoughData(r.decided ?? r.matches)]
       ]}>
         {row => <tr key={row.key}>
           <td className="font-bold">{row.href ? <Link to={row.href} className="text-gold-500 hover:underline"

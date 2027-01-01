@@ -69,6 +69,12 @@ export function windowFor(day: string, until: string, range: { from?: string; to
   };
 }
 
+// Evenly spaced labels: every point when they fit, otherwise every nth one.
+export function tickIndexes(count: number, limit: number) {
+  const step = Math.max(1, Math.ceil(count / limit));
+  return Array.from({ length: Math.ceil(count / step) }, (_, i) => i * step);
+}
+
 export const minimumLinePoints = 3;
 
 // Ignore empty margins, but never suggest a continuous trend across a missing interval.

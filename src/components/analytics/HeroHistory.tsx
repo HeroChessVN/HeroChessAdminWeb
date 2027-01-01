@@ -1,12 +1,15 @@
+import { useEffect, useState } from 'react';
 import { sampleLabel } from '../../lib/trends';
 import { dateSpan } from '../../lib/trends';
 import { HeroTrendChart, type HeroTrendDay, type MatchTrendDay } from './HeroTrendChart';
 import { balanceParams, balanceLink, useBalanceScroll } from '../../lib/balanceNavigation';
 import { useAuth } from '../../auth/AuthContext';
-import { hasPermission, PERMISSION_READ } from '../../lib/permissions';
+import { hasPermission, PERMISSION_HERO, PERMISSION_READ } from '../../lib/permissions';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Search, Swords, Trophy, ShieldX, Equal, Percent } from 'lucide-react';
 import { api, buildQuery } from '../../lib/api';
+import { loadHeroCatalog } from '../../lib/adminHeroCatalog';
+import type { AdminHeroDto } from '../../lib/types';
 import { useResource } from '../../lib/useResource';
 import { periodQuery, type AnalyticsPeriod } from '../../lib/analyticsPeriod';
 import { formatDateTime, formatNumber, formatPercent } from '../../lib/format';
@@ -93,7 +96,7 @@ function HistorySummary({ data, onFilter }: { data: History; onFilter: (query: U
   </section>;
 }
 
-function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; first: boolean; side: Side; hero: string | null; sourceName: string }) {
+function Lineup({ side, hero, sourceName, first, badge, catalog }: { catalog: Map<string, AdminHeroDto> | null; badge?: string; first: boolean; side: Side; hero: string | null; sourceName: string }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const base = balanceParams(params, location.pathname === '/' ? 'overview' : 'heroes');
@@ -103,11 +106,44 @@ function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; firs
   const playerTarget = new URLSearchParams(base);
   if (side.playerId) playerTarget.set('account', side.playerId);
   const red = side.side === 'red';
+  const sideName = red ? 'Bên Đỏ' : 'Bên Đen';
   const picked = side.pieces.some(p => p.id === hero);
+  const soldiers = side.pieces.filter(p => catalog?.get(p.id)?.classCode === 'SOLDIER');
+  const heroes = side.pieces.filter(p => !soldiers.includes(p));
+  // A hero that belongs to several factions is listed under each one.
+  const groups = (side.factions ?? [])
+    .map(faction => ({ ...faction, pieces: heroes.filter(p => catalog?.get(p.id)?.factionCodes.includes(faction.code)) }))
+    .filter(group => group.pieces.length)
+    .sort((a, b) => b.pieces.length - a.pieces.length);
+  const others = heroes.filter(p => !groups.some(group => group.pieces.includes(p)));
+
+  // Plain text that links to its own history; only the item being filtered is highlighted.
+  function entry(label: string, current: boolean, target: string | null, about: string) {
+    if (current) return <span aria-current="page" className="rounded bg-gold-500 px-1.5 py-0.5 font-bold text-on-accent">{label}</span>;
+    if (!target) return label;
+    return <Link to={target} state={origin} aria-label={'Xem lịch sử ' + about + ' ' + sideName.toLowerCase()}
+      className="rounded-sm underline-offset-4 hover:text-gold-500 hover:underline focus-visible:outline-gold-500">{label}</Link>;
+  }
+  function amount(pieces: Side['pieces']) {
+    return <span>{formatNumber(pieces.reduce((sum, piece) => sum + piece.count, 0))}</span>;
+  }
+  function pieceList(pieces: Side['pieces'], counted = true) {
+    return <ul className="flex flex-wrap gap-x-4 gap-y-1">{pieces.map(piece => {
+      const target = new URLSearchParams(base);
+      target.set('hero', piece.id);
+      const label = piece.name + (counted && piece.count > 1 ? ' × ' + formatNumber(piece.count) : '');
+      return <li key={piece.id}>{entry(label, piece.id === hero, piece.canViewHistory ? '?' + target : null, piece.name)}</li>;
+    })}</ul>;
+  }
+  function teamTarget(key: 'faction' | 'skill', value: string) {
+    const target = balanceParams(params, 'teams');
+    target.set(key, value);
+    return '/statistics?' + target;
+  }
   return <div className="min-w-0 rounded-card border border-border p-3">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
-        <span className={'text-xs font-bold uppercase tracking-wide ' + (red ? 'text-red-700' : 'text-ink-muted')}>{red ? 'Phe Đỏ' : 'Phe Đen'}</span>
+        <span className={'text-xs font-bold uppercase tracking-wide ' + (red ? 'text-red-700 dark:text-red-400' : 'text-ink-muted')}>{sideName}</span>
         {side.playerId && !selected ? <Link to={'?' + playerTarget} state={origin}
           className="block break-words text-base font-bold text-gold-500 hover:underline focus-visible:outline-gold-500"
           aria-label={'Xem lịch sử trận của ' + (side.displayName || side.uid)}>
@@ -117,59 +153,23 @@ function Lineup({ side, hero, sourceName, first, badge }: { badge?: string; firs
       </div>
       {(picked || selected || first || badge) && <span className="rounded-md bg-surface-2 px-2 py-1 text-xs font-bold text-gold-500">{badge ? badge : first ? 'Đi trước' : selected ? 'Đang xem' : 'Có chọn tướng'}</span>}
     </div>
-    <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm">
-      <strong className="text-ink-muted">Phe trong đội hình</strong>
-      {!side.factions?.length && <span className="text-ink-muted">Chưa xác định</span>}
-      {side.factions?.map(faction => {
-        const label = faction.name || matchLabel('faction', faction.code);
-        if (params.get('faction') === faction.code) {
-          return <span key={faction.code} aria-current="page" className="rounded-md bg-gold-500 px-2 py-1 font-bold text-on-accent">{label}</span>;
-        }
-        const target = balanceParams(params, 'teams');
-        target.set('faction', faction.code);
-        return <Link key={faction.code} to={'/statistics?' + target} state={origin}
-          className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 font-semibold text-gold-500 hover:underline focus-visible:outline-gold-500"
-          aria-label={'Xem lịch sử phe ' + label + (red ? ' bên Đỏ' : ' bên Đen')}>
-          {label}<ArrowUpRight size={13} aria-hidden />
-        </Link>;
+    <dl className="mt-3 text-sm [&>div]:grid [&>div]:gap-x-6 [&>div]:gap-y-1 [&>div]:border-t [&>div]:border-border [&>div]:py-2 sm:[&>div]:grid-cols-[7rem_minmax(0,1fr)] [&_dt]:flex [&_dt]:justify-between [&_dt]:gap-2 [&_dt]:tabular-nums [&_dt]:text-ink-muted">
+      {groups.map(group => {
+        const label = group.name || matchLabel('faction', group.code);
+        return <div key={group.code}>
+          <dt><span className="font-bold text-gold-500">{entry(label, params.get('faction') === group.code, teamTarget('faction', group.code), 'phe ' + label)}</span>{amount(group.pieces)}</dt>
+          <dd>{pieceList(group.pieces)}</dd>
+        </div>;
       })}
-    </div>
-    <ul className="mt-3 flex flex-wrap gap-1.5 text-sm" aria-label="Đội hình">
-      {side.pieces.map(piece => {
-        const label = piece.name + (piece.count > 1 ? ' × ' + formatNumber(piece.count) : '');
-        if (piece.id === hero || !piece.canViewHistory) {
-          return <li key={piece.id} className={'rounded-md px-2 py-1 ' +
-            (piece.id === hero ? 'bg-gold-500 font-bold text-on-accent' : 'bg-surface-2')}>{label}</li>;
-        }
-        const target = new URLSearchParams(base);
-        target.set('hero', piece.id);
-        return <li key={piece.id}>
-          <Link to={'?' + target} state={origin}
-            className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 font-semibold text-gold-500 hover:underline focus-visible:outline-gold-500"
-            aria-label={'Xem lịch sử ' + piece.name + (red ? ' bên Đỏ' : ' bên Đen')}>
-            {label}<ArrowUpRight size={13} aria-hidden />
-          </Link>
-        </li>;
-      })}
-    </ul>
-    {!side.pieces.length && <p className="text-sm text-ink-muted">Chưa có dữ liệu đội hình</p>}
-    {!!skills.length && <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm">
-      <strong className="text-ink-muted">Kỹ năng</strong>
-      {skills.map((skill, index) => {
-        const current = skill.id && skill.id === params.get('skill');
-        if (!skill.canViewHistory || current) {
-          return <span key={skill.id || index} className={'rounded-md px-2 py-1 ' +
-            (current ? 'bg-gold-500 font-bold text-on-accent' : 'bg-surface-2 text-ink-muted')}>{skill.name}</span>;
-        }
-        const target = balanceParams(params, 'teams');
-        target.set('skill', skill.id);
-        return <Link key={skill.id} to={'/statistics?' + target} state={origin}
-          className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 font-semibold text-gold-500 hover:underline focus-visible:outline-gold-500"
-          aria-label={'Xem lịch sử kỹ năng ' + skill.name + (red ? ' bên Đỏ' : ' bên Đen')}>
-          {skill.name}<ArrowUpRight size={13} aria-hidden />
-        </Link>;
-      })}
-    </div>}
+      {!!others.length && <div><dt>{groups.length ? 'Khác' : 'Đội hình'}{amount(others)}</dt><dd>{pieceList(others)}</dd></div>}
+      {!!soldiers.length && <div><dt>Quân Tốt{amount(soldiers)}</dt><dd className="text-ink-muted">{pieceList(soldiers, soldiers.length > 1)}</dd></div>}
+      {!side.pieces.length && <div><dt>Đội hình</dt><dd className="text-ink-muted">Chưa có dữ liệu</dd></div>}
+      {!!skills.length && <div><dt>Kỹ năng<span>{formatNumber(skills.length)}</span></dt><dd><ul className="flex flex-wrap gap-x-4 gap-y-1">
+        {skills.map((skill, index) => <li key={skill.id || index}>
+          {entry(skill.name, !!skill.id && skill.id === params.get('skill'), skill.canViewHistory ? teamTarget('skill', skill.id) : null, 'kỹ năng ' + skill.name)}
+        </li>)}
+      </ul></dd></div>}
+    </dl>
   </div>;
 }
 
@@ -212,6 +212,10 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
   const since = params.get('since');
   const until = params.get('until');
   const focused = since && until && Date.parse(since) <= Date.parse(until) ? { from: since, to: until } : null;
+  // API lịch sử không trả phe và loại quân của từng tướng nên lấy từ danh mục tướng; thiếu quyền hoặc tải lỗi thì đội hình hiện một hàng.
+  const canReadHeroes = hasPermission(permissions, PERMISSION_HERO);
+  const { data: catalog } = useResource(async signal => canReadHeroes
+    ? new Map((await loadHeroCatalog(signal)).map(h => [h.id, h])) : null, [canReadHeroes]);
   const resource = useResource(async signal => {
     const range = focused ?? periodQuery(period);
     const result = await api.get<History>('/admin/analytics/balance/' + path + '/matches' + buildQuery({
@@ -225,19 +229,25 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
   useBalanceScroll(!resource.loading, previous?.visit);
   const title = bot ? 'Lịch sử đấu với máy' : team === 'faction' ? 'Phe ' + matchLabel('faction', subject) :
     team === 'skill' ? data?.subjectName || 'Kỹ năng' : ranked ? (firstMove ? 'Kết quả của bên đi trước' : 'Trận xếp hạng') : personal ? data?.playerName || data?.playerUid || 'Người chơi' : data?.heroName || 'Tướng';
-  const filters = bot ? ['outcome', 'player', 'difficulty'] : personal ? ['outcome', 'mode'] : ['outcome', 'player', 'excludeMirrors'];
 
-  function apply(values?: FormData) {
+  // Lọc ngay khi chọn. Gõ tên thì thay URL tại chỗ để nút quay lại không phải lùi từng chữ.
+  function filter(key: string, value: string, typing = false) {
     const query = new URLSearchParams(params);
     query.delete('matchPage');
     query.delete('match');
-    for (const key of filters) {
-      const value = String(values?.get(key) ?? '').trim();
-      if (value) query.set(key, value);
-      else query.delete(key);
-    }
-    pushList(query);
+    if (value) query.set(key, value);
+    else query.delete(key);
+    if (typing) setParams(query, { replace: true, state: location.state });
+    else pushList(query);
   }
+  const [search, setSearch] = useState(player);
+  useEffect(() => setSearch(current => current.trim() === player ? current : player), [player]);
+  useEffect(() => {
+    if (search.trim() === player) return;
+    const timer = setTimeout(() => filter('player', search.trim(), true), 300);
+    return () => clearTimeout(timer);
+  }, [search, player, params]);
+
   function change(next: number, range = period) {
     const query = new URLSearchParams(params);
     if (range !== period) {
@@ -283,56 +293,34 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
         pushList(q);
       }}>Xem cả kỳ</Button>
     </div>}
-    {!ranked && <StatisticsCard>
-      {team === 'skill' && <div className="mb-4"><Segmented label="Cách sử dụng kỹ năng" value={equipped ? 'equipped' : ''}
-        options={[['', 'Đã kích hoạt'], ['equipped', 'Đã trang bị']]}
-        onChange={value => {
-          const next = new URLSearchParams(params);
-          if (value) next.set('usage', value);
-          else next.delete('usage');
-          next.delete('matchPage');
-          pushList(next);
-        }} /></div>}
-      <form key={JSON.stringify([subject, outcome, player, mode, difficulty, excludeMirrors])} className="flex flex-wrap items-end gap-3 text-sm"
-        onSubmit={event => { event.preventDefault(); apply(new FormData(event.currentTarget)); }}>
-        <label className="grid w-full gap-1.5 font-semibold sm:w-44">Kết quả
-          <select name="outcome" defaultValue={outcome} className="input font-normal">
-            <option value="">Tất cả kết quả</option>
-            <option value="win">Thắng</option>
-            <option value="loss">Thua</option>
-            <option value="draw">Hòa</option>
-          </select>
-        </label>
-        {personal ? <label className="grid w-full gap-1.5 font-semibold sm:w-56">Chế độ
-          <select name="mode" defaultValue={mode} className="input font-normal">
-            <option value="">Tất cả chế độ</option>
-            {['ranked', 'bot', 'custom'].map(key => <option key={key} value={key}>{matchLabel('mode', key)}</option>)}
-          </select>
-        </label> : <>
-        {bot && <label className="grid w-full gap-1.5 font-semibold sm:w-48">Độ khó
-          <select name="difficulty" defaultValue={difficulty} className="input font-normal">
-            <option value="">Tất cả độ khó</option>
-            {['easy', 'medium', 'hard'].map(key => <option key={key} value={key}>{matchLabel('difficulty', key)}</option>)}
-            <option value="unknown">Chưa xác định</option>
-          </select>
-        </label>}
-        <label className="grid min-w-0 flex-1 basis-56 gap-1.5 font-semibold">{bot || team ? 'Người chơi' : 'Người chơi chọn tướng'}
-          <input type="search" className="input min-w-0 font-normal" name="player" defaultValue={player}
-            placeholder="Tên hoặc mã người chơi" maxLength={100} />
-        </label>
-        {!bot && <label className="flex cursor-pointer items-center gap-2 py-2">
-          <input type="checkbox" name="excludeMirrors" value="true" defaultChecked={excludeMirrors}
-            className="size-4 shrink-0 accent-gold-500" />
-          {team === 'faction' ? 'Bỏ qua trận cả hai bên cùng có tướng thuộc phe này' : team === 'skill' ?
-            (equipped ? 'Bỏ qua trận cả hai bên cùng trang bị kỹ năng này' : 'Bỏ qua trận cả hai bên cùng kích hoạt kỹ năng này') : 'Bỏ qua trận cả hai bên cùng chọn tướng này'}
-        </label>}
-        </>}
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" icon={<Search size={15} />}>Lọc</Button>
-          <Button variant="ghost" onClick={() => apply()}>Xóa bộ lọc</Button>
-        </div>
-      </form>
-      <p className="mt-3 text-xs text-ink-muted">{bot ? 'Kết quả được tính từ phía người chơi.' : team ? 'Bảng so sánh đếm từng đội hình. Lịch sử đếm mỗi trận một lần, kể cả khi cả hai bên cùng sử dụng.' : personal ? 'Kết quả được tính từ phía người chơi đang xem.' : 'Kết quả tính theo bên chọn tướng này. Lọc theo tên hoặc mã người chơi để xem riêng kết quả của họ.'}</p>
+    {!ranked && <StatisticsCard className="[&>.list-head]:mb-0" filters={<>
+      {!personal && <div className="relative">
+        <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" aria-hidden />
+        <input type="search" className="input pl-8" aria-label={bot || team ? 'Tìm người chơi' : 'Tìm người chơi chọn tướng này'}
+          placeholder="Tên hoặc mã người chơi" maxLength={100} value={search} onChange={event => setSearch(event.target.value)} />
+      </div>}
+      <select className="input" aria-label="Kết quả" value={outcome} onChange={event => filter('outcome', event.target.value)}>
+        <option value="">Kết quả</option>
+        {['win', 'loss', 'draw'].map(key => <option key={key} value={key}>{matchLabel('outcome', key)}</option>)}
+      </select>
+      {personal && <select className="input" aria-label="Chế độ" value={mode} onChange={event => filter('mode', event.target.value)}>
+        <option value="">Chế độ</option>
+        {['ranked', 'bot', 'custom'].map(key => <option key={key} value={key}>{matchLabel('mode', key)}</option>)}
+      </select>}
+      {bot && <select className="input" aria-label="Độ khó" value={difficulty} onChange={event => filter('difficulty', event.target.value)}>
+        <option value="">Độ khó</option>
+        {['easy', 'medium', 'hard'].map(key => <option key={key} value={key}>{matchLabel('difficulty', key)}</option>)}
+        <option value="unknown">Chưa xác định</option>
+      </select>}
+      {!personal && !bot && <label className="flex max-w-none! cursor-pointer items-center gap-2 py-2 text-sm">
+        <input type="checkbox" checked={excludeMirrors} onChange={event => filter('excludeMirrors', event.target.checked ? 'true' : '')}
+          className="size-4 shrink-0 accent-gold-500" />
+        {team === 'faction' ? 'Bỏ qua trận cả hai bên cùng có tướng thuộc phe này' : team === 'skill' ?
+          (equipped ? 'Bỏ qua trận cả hai bên cùng trang bị kỹ năng này' : 'Bỏ qua trận cả hai bên cùng kích hoạt kỹ năng này') : 'Bỏ qua trận cả hai bên cùng chọn tướng này'}
+      </label>}
+    </>} actions={team === 'skill' && <Segmented label="Cách sử dụng kỹ năng" value={equipped ? 'equipped' : ''}
+      options={[['', 'Đã kích hoạt'], ['equipped', 'Đã trang bị']]} onChange={value => filter('usage', value)} />}>
+      {null}
     </StatisticsCard>}
     {resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> :
       resource.loading || !data ? <Skeleton className="h-64 w-full" /> :
@@ -365,7 +353,7 @@ export function HeroHistory({ bot, subject, personal, ranked, period, overview, 
           ].filter(Boolean).join(' · ')}
           actions={<Button icon={<ArrowRight size={15} />} onClick={() => openMatch(game.id)}>Chi tiết trận</Button>}>
           <div className="grid gap-3 md:grid-cols-2">
-            {game.sides.map(side => <Lineup key={side.side} side={side} first={ranked && game.firstSide === side.side} badge={team && side.matchesSubject ? badge : undefined} hero={personal || ranked || bot || team ? null : subject} sourceName={title} />)}
+            {game.sides.map(side => <Lineup key={side.side} side={side} catalog={catalog} first={ranked && game.firstSide === side.side} badge={team && side.matchesSubject ? badge : undefined} hero={personal || ranked || bot || team ? null : subject} sourceName={title} />)}
           </div>
         </StatisticsCard>)}
         <Pager page={data.page} pages={Math.ceil(data.total / data.pageSize)} go={change} />
