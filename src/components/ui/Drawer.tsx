@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { closeMotion } from '../../lib/motion';
 import { useDialog } from '../../lib/useDialog';
-import { ConfirmDialog } from './ConfirmDialog';
+import { useUnsaved } from '../../lib/useUnsaved';
 
 interface DrawerProps {
   open: boolean;
@@ -13,7 +13,8 @@ interface DrawerProps {
   subtitle?: ReactNode;
   onClose: () => void;
   children: ReactNode;
-  footer?: ReactNode;
+  footer?: ReactNode | ((requestClose: () => void) => ReactNode);
+  dirty?: boolean;
   width?: string;
   // guard: Khung chứa form — hỏi lại trước khi đóng nếu người dùng đã nhập gì đó.
   guard?: boolean;
@@ -21,12 +22,17 @@ interface DrawerProps {
   busy?: boolean;
 }
 
-export function Drawer({ open, title, subtitle, onClose, children, footer, width = 'max-w-2xl', guard = false, busy = false }: DrawerProps) {
+export function Drawer({ open, title, subtitle, onClose, children, footer, width = 'max-w-2xl', guard = false, dirty, busy = false }: DrawerProps) {
   const panel = useRef<HTMLElement>(null);
   const titleId = useId();
-  const [dirty, setDirty] = useState(false);
-  const [asking, setAsking] = useState(false);
-  const requestClose = () => { if (!busy) guard && dirty ? setAsking(true) : onClose(); };
+  const [touched, setTouched] = useState(false);
+  useEffect(() => { if (!open) setTouched(false); }, [open]);
+  const close = useUnsaved(open && (dirty ?? (guard && touched)), open && busy);
+  const requestClose = () => {
+    if (busy) return;
+    if (guard) close(onClose);
+    else onClose();
+  };
   useDialog(panel, open, requestClose, guard ? '[data-body] :is(input, select, textarea)' : '[data-none]');
 
   useEffect(() => {
@@ -54,12 +60,9 @@ export function Drawer({ open, title, subtitle, onClose, children, footer, width
             <X size={18} />
           </button>
         </header>
-        <div data-body onChange={() => setDirty(true)} className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <footer className="border-t border-border px-5 py-3">{footer}</footer>}
+        <div data-body onChange={() => setTouched(true)} className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer && <footer className="border-t border-border px-5 py-3">{typeof footer === 'function' ? footer(requestClose) : footer}</footer>}
       </aside>
-      <ConfirmDialog open={asking} title="Bỏ nội dung đang nhập?" description="Nội dung bạn vừa nhập chưa được lưu và sẽ mất."
-        confirmLabel="Bỏ nội dung" cancelLabel="Tiếp tục nhập" onCancel={() => setAsking(false)}
-        onConfirm={() => { setAsking(false); setDirty(false); onClose(); }} />
     </div>
   );
 }

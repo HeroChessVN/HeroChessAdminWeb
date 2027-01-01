@@ -1,3 +1,5 @@
+import {useSearchParams} from 'react-router-dom';
+import { CatalogBadge, useCatalogStatus } from '../releases/CatalogStatus';
 import { classLabel } from '../../lib/classLabel';
 import { formatNumber } from '../../lib/format';
 import { useState, type ReactNode } from 'react';
@@ -23,7 +25,7 @@ type Workshop = {
 };
 export const useWorkshop = () => useResource<Workshop>(signal => api.get('/admin/hero-workshop', signal), []);
 
-function breakdown(e: Estimate) {
+export function breakdown(e: Estimate) {
   const adjustments = [['hiệu ứng', e.effect], ['tầm', e.range], ['hiệu lực', e.duration], ['hồi chiêu', e.cooldown], ['điều kiện', -e.condition]] as const;
   return ['Điểm ban đầu ' + formatNumber(e.basic), ...adjustments.filter(([, n]) => n).map(([label, n]) => label + ' ' + (n > 0 ? '+' : '') + formatNumber(n)),
     e.raw > e.suggested ? 'Giới hạn ' + formatNumber(e.suggested) : ''].filter(Boolean).join(' · ');
@@ -31,7 +33,9 @@ function breakdown(e: Estimate) {
 
 export function HeroWorkshop({ tab, tabs, writable }: { tab: string; tabs: ReactNode; writable: boolean }) {
   const resource = useWorkshop();
-  const [filter, setFilter] = useState('');
+  const sync = useCatalogStatus();
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState(params.get('query') ?? '');
   const [edit, setEdit] = useState<Partial<Trait> | null>(null);
   const { data } = resource;
   if (resource.error) return <Card title={tab} tabs={tabs}><ErrorState error={resource.error} onRetry={resource.reload} /></Card>;
@@ -48,7 +52,7 @@ export function HeroWorkshop({ tab, tabs, writable }: { tab: string; tabs: React
     <div className="table-scroll">
     {sp ? <table className="data-table"><thead><tr><th>Tướng</th><th>Đang soạn</th><th>Điểm đội hình đã phát hành</th><th>Theo công thức</th><th>Cách tính</th></tr></thead>
       <tbody>{data.heroes.filter(h => matches([h.name, h.classCode, classLabel(h.classCode)].join(' '))).map(h => <tr key={h.id}>
-        <td>{h.name}<div className="text-xs text-ink-muted">{classLabel(h.classCode)}</div></td>
+        <td>{h.name}<CatalogBadge kind="hero" id={h.id} /><div className="text-xs text-ink-muted">{classLabel(h.classCode)}</div></td>
         <td>{formatNumber(h.setupPoints)} điểm đội hình · {!h.hasModel ? 'Thiếu mô hình' : !h.isEnabled ? 'Đã tắt' : 'Đã bật'}</td><td>{h.publishedSp == null ? 'Chưa phát hành' : formatNumber(h.publishedSp)}</td>
         <td className={h.estimate && h.estimate.suggested !== h.setupPoints ? 'text-gold-500' : ''}>{formatNumber(h.estimate?.suggested)}</td>
         <td>{h.estimate ? breakdown(h.estimate) : 'Chưa có công thức'}</td></tr>)}</tbody></table>
@@ -57,14 +61,14 @@ export function HeroWorkshop({ tab, tabs, writable }: { tab: string; tabs: React
         const template = data.templates.find(t => t.key === item.implementationKey);
         const used = data.heroes.filter(h => (trait ? h.traitId : h.characterId) === item.id);
         if (!matches([item.name, item.code, template?.classCode, item.implementationKey, ...used.map(h => h.name + ' ' + classLabel(h.classCode))].join(' '))) return null;
-        return <tr key={item.id}><td>{item.name}</td>
+        return <tr key={item.id}><td>{item.name}{trait && <CatalogBadge kind="trait" id={item.id} />}</td>
           <td className="max-w-sm"><div className="line-clamp-2">{trait ? template?.label ?? item.implementationKey : item.description ?? '—'}</div>{template && classLabel(template.classCode)}</td>
           <td>{used.map(h => h.name + ' · ' + classLabel(h.classCode)).join(', ') || 'Chưa gán cho tướng'}</td>
           {writable && <td><div className="-ml-2 flex gap-0.5"><Button variant="secondary" title="Sửa" icon={<Pencil size={16} />} onClick={() => setEdit(item)} />
           {trait && template && <Button variant="ghost" title="Sao chép" icon={<Copy size={16} />} onClick={() => setEdit({ implementationKey: item.implementationKey, parameters: item.parameters, description: item.description })} />}</div></td>}</tr>;
       })}</tbody></table>}
     </div>
-    {edit && writable && <Editor item={edit} trait={trait} data={data} close={() => setEdit(null)} reload={resource.reload} />}
+    {edit && writable && <Editor item={edit} trait={trait} data={data} close={() => setEdit(null)} reload={() => { resource.reload(); sync.reload(); }} />}
   </Card>;
 }
 
@@ -75,6 +79,7 @@ function Editor({ item, trait, data, close, reload }: {
   const [key, setKey] = useState(item.implementationKey ?? data.templates[0]?.key);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  const [dirty, setDirty] = useState(false);
   const [remove, setRemove] = useState(false);
   const template = data.templates.find(t => t.key === key);
   const used = !!item.id && data.heroes.some(h => (trait ? h.traitId : h.characterId) === item.id);
@@ -101,13 +106,19 @@ function Editor({ item, trait, data, close, reload }: {
       close();
     } catch (e) { setFailure(e instanceof Error ? e.message : 'Không lưu được.'); setBusy(false); }
   };
-  return <Drawer open guard busy={busy} title={(item.id ? 'Sửa ' : 'Thêm ') + (trait ? 'nội tại tướng' : 'nhân vật lịch sử')} onClose={close}
-    footer={<div className="flex justify-end gap-2">
+  return <Drawer open guard dirty={dirty} busy={busy} title={(item.id ? 'Sửa ' : 'Thêm ') + (trait ? 'nội tại tướng' : 'nhân vật lịch sử')} onClose={close}
+    footer={requestClose => <div className="flex justify-end gap-2">
       {item.id && !used && !remove && <Button variant="danger" className="mr-auto" disabled={busy} onClick={() => setRemove(true)}>Xóa</Button>}
-      <Button variant="ghost" disabled={busy} onClick={remove ? () => setRemove(false) : close}>{remove ? 'Quay lại' : 'Hủy'}</Button>
+      <Button variant="ghost" disabled={busy} onClick={remove ? () => setRemove(false) : requestClose}>{remove ? 'Quay lại' : 'Hủy'}</Button>
       <Button variant={remove ? 'danger' : 'primary'} type="submit" form="workshop-editor" loading={busy} disabled={!remove && trait && !template}>{remove ? 'Xác nhận xóa' : 'Lưu'}</Button>
     </div>}>
-    <form id="workshop-editor" noValidate className="space-y-4" onSubmit={submit}>
+    <form id="workshop-editor" noValidate onChange={event => {
+      const inputs = event.currentTarget.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input,textarea,select');
+      setDirty([...inputs].some(input => input instanceof HTMLSelectElement
+        ? input.value !== (item.implementationKey ?? data.templates[0]?.key)
+        : input.value !== input.defaultValue));
+      setFailure('');
+    }} className="space-y-4" onSubmit={submit}>
       <fieldset hidden={remove} disabled={remove || busy} className="space-y-4">
         {trait && used && <p className="text-sm text-gold-400">Nếu đổi phạm vi, thời gian hiệu lực hoặc hồi chiêu, hệ thống sẽ tính lại điểm đội hình và thay thế cả điểm đã nhập tay. Đổi tên hoặc mô tả vẫn giữ điểm cũ.</p>}
         <Field label="Mã" required>{props => <input {...props} className="input" name="code" pattern="[A-Za-z0-9_\-]+" title="Chỉ dùng chữ không dấu, số, gạch ngang và gạch dưới." maxLength={80} defaultValue={item.code} readOnly={!!item.id} />}</Field>

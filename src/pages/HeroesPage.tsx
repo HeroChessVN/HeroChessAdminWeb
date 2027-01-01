@@ -1,3 +1,5 @@
+import {useSearchParams} from 'react-router-dom';
+import { CatalogStatus, CatalogBadge, useCatalogStatus } from '../components/releases/CatalogStatus';
 import { matchLabel } from '../lib/matchLabels';
 // Vai trò file: Trang quản lý Hero — danh sách, tìm kiếm, lọc, phân trang cursor, tạo/sửa/bật-tắt/gán phe.
 // Mọi thao tác ghi đều gửi `reason` bắt buộc và có hộp thoại xác nhận.
@@ -36,10 +38,11 @@ interface Filters {
 
 const emptyFilters: Filters = { query: '', classCode: '', factionCode: '', enabled: '', inShop: '' };
 
-const tabs = ['Tướng', 'Nhân vật lịch sử', 'Nội tại tướng', 'Bảng điểm đội hình'];
+const tabs = ['Tướng', 'Nhân vật lịch sử', 'Nội tại tướng', 'Bảng điểm đội hình'] as const;
 
 export function HeroesPage() {
-  const [tab, setTab] = useState('Tướng');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<string>(params.get('section') === 'hero_trait' ? tabs[2] : params.get('section') === 'historical_character' ? tabs[1] : tabs[0]);
   const { permissions } = useAuth();
   const nav = useTabFocus(tab);
   const tabNav = (
@@ -51,19 +54,22 @@ export function HeroesPage() {
       ))}
     </nav>
   );
-  return tab === 'Tướng'
+  return <CatalogStatus kind="hero">{tab === 'Tướng'
     ? <HeroList tabs={tabNav} />
-    : <HeroWorkshop key={tab} tab={tab} tabs={tabNav} writable={canWrite(permissions, PERMISSION_HERO)} />;
+    : <HeroWorkshop key={tab} tab={tab} tabs={tabNav} writable={canWrite(permissions, PERMISSION_HERO)} />}</CatalogStatus>;
 }
 
 function HeroList({ tabs }: { tabs: ReactNode }) {
   const { permissions } = useAuth();
+  const sync = useCatalogStatus();
+  const traits = new Map(sync.rows?.map(row => [row.key, row.catalog?.fields['Nội tại']]));
   const writable = canWrite(permissions, PERMISSION_HERO);
   const { notify } = useToast();
 
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const applied = useAppliedFilters(filters);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [heroParams, setHeroParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(heroParams.get('hero'));
   const [editing, setEditing] = useState<AdminHeroDto | 'new' | null>(null);
   const [toggling, setToggling] = useState<AdminHeroDto | null>(null);
   const [toggleReason, setToggleReason] = useState('');
@@ -128,7 +134,7 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
       notify(`Đã ${toggling.isEnabled ? 'tắt' : 'bật'} tướng ${toggling.name}.`);
       setToggling(null);
       setToggleReason('');
-      heroes.reload();
+      heroes.reload(); sync.reload();
     } catch (cause) {
       notify(cause instanceof Error ? cause.message : 'Không thể cập nhật trạng thái tướng.', 'danger');
     } finally {
@@ -207,7 +213,7 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
           />
         ) : (
           <>
-            <div className="table-scroll">
+            <div className="table-scroll max-h-[68vh] [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -221,6 +227,8 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
                         <button type="button" onClick={() => setSelectedId(hero.id)} aria-label={`Xem chi tiết ${hero.name}`} className="text-left font-semibold text-ink hover:text-gold-400 hover:underline">
                           {hero.name}
                         </button>
+                        <p className="text-xs text-ink-muted">Nội tại · {traits.get('hero:' + hero.id) ?? hero.traitCode ?? (hero.traitId ? 'Đã gán' : 'Chưa gán')}</p>
+                        <CatalogBadge kind="hero" id={hero.id} />
                       </td>
                       <td className="text-ink-muted">{classLabel(hero.classCode, classes.data)}</td>
                       <td className="text-ink-muted">{hero.factionCodes.length > 0 ? hero.factionCodes.map(code => matchLabel('faction', code)).join(', ') : '—'}</td>
@@ -267,8 +275,8 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
         <HeroDetailDrawer
           heroId={selectedId}
           writable={writable}
-          onClose={() => setSelectedId(null)}
-          onChanged={() => heroes.reload()}
+          onClose={() => { setSelectedId(null); if (heroParams.has('hero')) setHeroParams({}, {replace:true}); }}
+          onChanged={() => { heroes.reload(); sync.reload(); }}
         />
       )}
 
@@ -280,13 +288,14 @@ function HeroList({ tabs }: { tabs: ReactNode }) {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            heroes.reload();
+            heroes.reload(); sync.reload();
           }}
         />
       )}
 
       <ConfirmDialog
         open={toggling !== null}
+        dirty={!!toggleReason}
         title={toggling?.isEnabled ? `Tắt tướng "${toggling.name}"` : `Bật tướng "${toggling?.name ?? ''}"`}
         description={toggling?.isEnabled ? 'Người chơi sẽ không thể chọn tướng này khi tạo đội hình mới. Hệ thống sẽ ghi lại thao tác này.' : 'Người chơi có thể chọn tướng này nếu đội hình đáp ứng luật chơi. Hệ thống sẽ ghi lại thao tác này.'}
         confirmLabel={toggling?.isEnabled ? 'Tắt tướng' : 'Bật tướng'}

@@ -284,7 +284,7 @@ export function PlayersPage() {
       </ConfirmDialog>
 
       <ConfirmDialog
-        open={dialog === 'coins'}
+        open={dialog === 'coins'} dirty={!!(amount || reason)}
         title={`Cộng xu — ${target?.displayName ?? ''}`}
         description="Số xu bạn nhập sẽ được cộng vào số dư hiện tại. Lịch sử ví sẽ ghi lại số xu đã cộng và lý do."
         confirmLabel="Cộng xu"

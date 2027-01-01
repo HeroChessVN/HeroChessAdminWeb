@@ -105,6 +105,7 @@ export function ShopCosmetics({ tabs }: { tabs: ReactNode }) {
       </Card>
       <ConfirmDialog
         open={editing !== null}
+        dirty={!!editing && (price !== editing.coinPrice || !!reason)}
         title={editing ? `Sửa giá ${editing.kind === 'board' ? 'bàn cờ' : 'bộ quân'} — ${editing.name}` : ''}
         description={editing ? `Giá hiện tại: ${formatCoin(editing.coinPrice)} xu. Trạng thái: ${editing.isEnabled ? 'Đang mở bán' : 'Đã ngừng bán'}. Thay đổi sẽ được ghi vào nhật ký quản trị.` : ''}
         confirmLabel="Lưu giá"

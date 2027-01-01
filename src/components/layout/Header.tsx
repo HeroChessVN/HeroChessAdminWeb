@@ -1,3 +1,4 @@
+import { useLeaveGuard } from '../../lib/useUnsaved';
 // Vai trò file: Header trên cùng — tiêu đề trang, thông tin tài khoản admin nút sáng/tối và đăng xuất.
 
 import { useState } from 'react';
@@ -13,6 +14,7 @@ interface HeaderProps {
 }
 
 export function Header({ title, subtitle, onOpenSidebar }: HeaderProps) {
+  const { leave } = useLeaveGuard();
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   // index.html đặt data-theme trước khi vẽ trang để không nháy màu.
@@ -70,7 +72,7 @@ export function Header({ title, subtitle, onOpenSidebar }: HeaderProps) {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false);
-                  logout();
+                  leave(logout);
                 }}
                 className="flex min-h-9 w-full items-center gap-2.5 whitespace-nowrap rounded-[5px] px-2.5 text-sm text-ink hover:bg-panel-2"
               >

@@ -1,3 +1,4 @@
+import { apiProblem, loadTitle } from './apiProblem';
 import { heroPriceHint } from './format';
 // Vai trò file: HTTP client cho Admin API. Base URL tương đối ('/api/v1') để đi qua Vite proxy /
 // cùng-origin static hosting — backend không bật CORS nên không được gọi cross-origin.
@@ -10,8 +11,9 @@ export class ApiError extends Error {
   readonly code: string | null;
   readonly details: unknown;
 
-  constructor(status: number, code: string | null, message: string, details?: unknown) {
-    super(message);
+  constructor(status: number, code: string | null, readonly explanation: string, details?: unknown,
+    readonly requestId?: string, readonly title?: string) {
+    super(requestId ? explanation + ' Mã tra cứu: ' + requestId : explanation);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
@@ -96,6 +98,15 @@ const errorLabels: Record<string, string> = {
   ACCOUNT_CREATE_FAILED: 'Không thể tạo tài khoản. Hãy kiểm tra địa chỉ email và mật khẩu.',
   ACCOUNT_UPDATE_FAILED: 'Không thể cập nhật tài khoản.',
   INVALID_PERMISSIONS: 'Quyền truy cập không hợp lệ.',
+  RELEASE_VERSION_EXISTS: 'Tên phiên bản đã tồn tại. Nhập tên khác rồi tạo lại.',
+  RELEASE_IMMUTABLE: 'Phiên bản này đã phát hành. Tạo nháp mới để tiếp tục chỉnh sửa.',
+  RELEASE_NOT_READY: 'Kiểm tra thông báo cập nhật, thông số luật và danh mục trước khi phát hành.',
+  SKILL_TIMING_CHANGED: 'Thông số kỹ năng đã thay đổi. Ghi lại nội dung đang sửa rồi tải dữ liệu mới.',
+  CONTENT_CONFLICT: 'Dữ liệu vừa được thay đổi. Ghi lại nội dung đang sửa và mở lại bản mới trước khi lưu.',
+  TRAIT_CODE_EXISTS: 'Mã nội tại đã tồn tại. Chọn mã khác.',
+  SP_BASELINE_REQUIRED: 'Lưu lại các điểm đã chỉnh riêng trước khi nhập danh mục vào nháp cũ.',
+  SP_CATALOG_CHANGED: 'Điểm đội hình trong danh mục đã thay đổi. Đối chiếu lại trước khi nhập.',
+  CUTOVER_MATCHES_REMAIN: 'Chờ các trận dùng luật cũ kết thúc rồi phát hành lại.',
   STALE_REVISION: 'Dữ liệu đã thay đổi. Hãy tải lại trước khi chỉnh sửa.',
   INTERNAL_ERROR: 'Máy chủ gặp lỗi khi xử lý yêu cầu. Vui lòng thử lại sau.'
 };
@@ -108,7 +119,7 @@ export function errorLabel(code?: string | null, message?: string | null, status
     case 401: return 'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.';
     case 403: return 'Bạn không có quyền thực hiện thao tác này.';
     case 404: return 'Không tìm thấy dữ liệu yêu cầu.';
-    case 409: return 'Thông tin đã tồn tại hoặc vừa được thay đổi. Hãy tải lại trang và kiểm tra trước khi lưu.';
+    case 409: return 'Dữ liệu đã tồn tại hoặc vừa thay đổi. Kiểm tra thông tin trùng và đối chiếu bản mới trước khi lưu lại.';
     case 429: return 'Có quá nhiều yêu cầu. Vui lòng thử lại sau.';
     default: return 'Không thể xử lý yêu cầu. Vui lòng thử lại sau.';
   }
@@ -124,19 +135,11 @@ async function sendRequest(url: string, options: RequestInit) {
   }
 }
 
-async function parseError(response: Response): Promise<ApiError> {
-  let code: string | null = null;
-  let details: unknown;
-  let message = `${response.status} ${response.statusText}`;
-  try {
-    const body = (await response.json()) as { code?: string; message?: string; title?: string; detail?: string; details?: unknown };
-    code = body.code ?? null;
-    details = body.details;
-    message = body.message ?? body.title ?? body.detail ?? message;
-  } catch {
-    // Response không phải JSON (lỗi gateway) — giữ message mặc định.
-  }
-  return new ApiError(response.status, code, errorLabel(code, message, response.status), details);
+async function parseError(response: Response, title?: string): Promise<ApiError> {
+  const payload: unknown = await response.json().catch(() => null);
+  const { code, message, details, requestId } = apiProblem(payload, response.headers);
+  const label = response.status >= 500 ? errorLabels.INTERNAL_ERROR! : errorLabel(code, message, response.status);
+  return new ApiError(response.status, code, label, details, requestId, title);
 }
 
 // request: Gọi API kèm Bearer token. Tự refresh 1 lần khi 401 rồi thử lại yêu cầu.
@@ -164,7 +167,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
       throw await parseError(response);
     }
   }
-  if (!response.ok) throw await parseError(response);
+  if (!response.ok) throw await parseError(response, method === 'GET' ? loadTitle(path) : undefined);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }

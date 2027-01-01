@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useWorkshop } from './HeroWorkshop';
 import { Save, X } from 'lucide-react';
 import { formatNumber, formatCoin, validHeroPrice, heroPriceHint } from '../../lib/format';
-import { api } from '../../lib/api';
+import { api, ApiError } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
 import { ErrorState } from '../ui/ErrorState';
 import { DEFAULT_CLASS_CODE } from '../../lib/chessClasses';
@@ -59,7 +59,7 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
   const options = useResource<{ characters: { id: string; code: string; name: string }[]; modelKeys: string[]; setupPointsMaximum: number }>(signal => api.get('/admin/hero-options', signal), []);
   const catalog = useWorkshop();
   const maximumSp = options.data?.setupPointsMaximum;
-  const [form, setForm] = useState<FormState>(() =>
+  const [initial] = useState<FormState>(() =>
     hero
       ? {
           code: hero.code,
@@ -78,10 +78,15 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
         }
       : blank
   );
+  const [form, setForm] = useState(initial);
+  const dirty = (Object.keys(initial) as (keyof FormState)[]).some(key => form[key] !== initial[key]);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [saving, setSaving] = useState(false);
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm(current => ({ ...current, [key]: value }));
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm(current => ({ ...current, [key]: value }));
+    setErrors(current => ({ ...current, [key]: undefined }));
+  };
 
   const traits = catalog.data?.traits.filter(t => t.id === hero?.traitId ||
     (!t.heroId && catalog.data?.templates.some(m => m.key === t.implementationKey && m.classCode === form.classCode)));
@@ -115,6 +120,7 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
     if (form.reason.trim().length > 500) next.reason = 'Tối đa 500 ký tự.';
 
     setErrors(next);
+    if (Object.keys(next).length) requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus());
     return Object.keys(next).length === 0;
   };
 
@@ -162,6 +168,18 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
       }
       onSaved();
     } catch (cause) {
+      if (cause instanceof ApiError) {
+        const fields: Record<string, keyof FormState> = {
+          HERO_CODE_EXISTS: 'code', HERO_MODEL_REQUIRED: 'assetKey', INVALID_SETUP_POINTS: 'setupPoints',
+          HERO_PRICE_TOO_HIGH: 'coinPrice', INVALID_COIN_PRICE: 'coinPrice', CHARACTER_REQUIRED: 'characterId',
+          TRAIT_IN_USE: 'traitId'
+        };
+        const field = fields[cause.code ?? ''];
+        if (field) {
+          setErrors({ [field]: cause.explanation });
+          requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="dialog"]:not([inert]) [aria-invalid="true"]')?.focus());
+        }
+      }
       notify(cause instanceof Error ? cause.message : 'Không lưu được tướng.', 'danger');
     } finally {
       setSaving(false);
@@ -171,14 +189,14 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
   return (
     <Drawer
       open
-      guard
+      guard dirty={dirty}
       busy={saving}
       title={hero ? `Sửa tướng ${hero.name}` : 'Tạo tướng mới'}
       subtitle={hero ? hero.code : 'Để trống mã để hệ thống tự sinh mã ngẫu nhiên.'}
       onClose={onClose}
-      footer={
+      footer={requestClose =>
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" icon={<X size={15} />} onClick={onClose} disabled={saving}>
+          <Button variant="ghost" icon={<X size={15} />} onClick={requestClose} disabled={saving}>
             Hủy
           </Button>
           <Button variant="primary" icon={<Save size={15} />} onClick={submit} loading={saving} disabled={options.loading || !!options.error || !catalog.data || maximumSp === undefined}>
@@ -208,12 +226,13 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
         <Field label="Loại quân" required error={errors.classCode} hint={hero ? 'Sau khi tạo tướng, bạn không thể đổi loại quân.' : 'Chọn đúng vai trò của biến thể tướng.'}>
           {props => <select {...props} className="input" value={form.classCode} disabled={!!hero} onChange={e => {
             const classCode = e.target.value;
+            setErrors(current => ({ ...current, classCode: undefined, traitId: undefined, setupPoints: undefined, characterId: undefined }));
             setForm(current => ({ ...current, classCode, traitId: '', setupPoints: null, characterId: classCode === 'SOLDIER' ? '' : current.characterId }));
           }}>{classes.map(c => <option key={c.code} value={c.code}>{c.nameVi}</option>)}</select>}
         </Field>
         {!!catalog.error && <ErrorState error={catalog.error} onRetry={catalog.reload} />}
-        <Field label="Nội tại tướng" hint="Danh sách gồm nội tại đang dùng và các nội tại còn trống của cùng loại quân. Chọn “Không có” để gỡ nội tại.">
-          {props => <select {...props} className="input" disabled={!catalog.data} value={form.traitId} onChange={e => setForm({ ...form, traitId: e.target.value, setupPoints: null })}>
+        <Field label="Nội tại tướng" error={errors.traitId} hint="Danh sách gồm nội tại đang dùng và các nội tại còn trống của cùng loại quân. Chọn “Không có” để gỡ nội tại.">
+          {props => <select {...props} className="input" disabled={!catalog.data} value={form.traitId} onChange={e => { setForm({ ...form, traitId: e.target.value, setupPoints: null }); setErrors(current => ({ ...current, traitId: undefined, setupPoints: undefined })); }}>
             <option value="">Không có</option>
             {traits?.map(t => <option key={t.id} value={t.id}>{t.name} · {t.code}</option>)}
           </select>}
@@ -247,7 +266,7 @@ export function HeroForm({ hero, canEditPrice, classes, onClose, onSaved }: Hero
         </div>
         {form.isStarter && <p className="text-sm text-ink">Với luật đội hình phiên bản 2, khi Hero được bật và có trong bản phát hành, người chơi cũ còn thiếu cũng được cấp. Tắt tùy chọn này sẽ giữ nguyên các Hero đã cấp.</p>}
 
-        <Field label="Mã mô hình tướng" hint="Chọn mô hình đã có trong bản trò chơi và danh sách mô hình của hệ thống. Nếu chưa có mô hình, bỏ chọn “Cho phép sử dụng trong đội hình” để lưu.">
+        <Field label="Mã mô hình tướng" error={errors.assetKey} hint="Chọn mô hình đã có trong bản trò chơi và danh sách mô hình của hệ thống. Nếu chưa có mô hình, bỏ chọn “Cho phép sử dụng trong đội hình” để lưu.">
           {props => <input {...props} list="hero-model-keys" className="input font-mono" value={form.assetKey} onChange={event => set('assetKey', event.target.value)} />}
         </Field>
 
