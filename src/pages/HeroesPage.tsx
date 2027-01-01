@@ -42,7 +42,7 @@ const tabs = ['Tướng', 'Nhân vật lịch sử', 'Nội tại tướng', 'B�
 
 export function HeroesPage() {
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<string>(params.get('section') === 'sp' ? tabs[3] : params.get('section') === 'hero_trait' ? tabs[2] : params.get('section') === 'historical_character' ? tabs[1] : tabs[0]);
+  const [tab, setTab] = useState<string>(params.get('section') === 'hero_trait' ? tabs[2] : params.get('section') === 'historical_character' ? tabs[1] : tabs[0]);
   const { permissions } = useAuth();
   const nav = useTabFocus(tab);
   const tabNav = (

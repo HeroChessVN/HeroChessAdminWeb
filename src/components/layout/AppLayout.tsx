@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { motionAllowed } from '../../lib/motion';
+import { closeMotion, motionAllowed } from '../../lib/motion';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
@@ -28,13 +28,7 @@ export function AppLayout() {
     window.addEventListener('admin:release-published', release.reload);
     return () => window.removeEventListener('admin:release-published', release.reload);
   }, [release.reload]);
-  const mobileMenu = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 64rem)');
-    const close = () => { if (desktop.matches) mobileMenu.current?.close(); };
-    desktop.addEventListener('change', close);
-    return () => desktop.removeEventListener('change', close);
-  }, []);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const [positions] = useState(() => new Map<string, number>());
   const [lastStats, setLastStats] = useState('/statistics');
@@ -70,8 +64,6 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen bg-surface">
       {/* Sidebar cố định trên desktop */}
-      <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-panel focus:p-3"
-        onClick={e => { e.preventDefault(); main.current?.focus(); }}>Đến nội dung chính</a>
       <aside className={'hidden shrink-0 border-r border-navy-700 lg:block ' + (collapsed ? 'w-[72px]' : 'w-[248px]')}>
         <div className="sticky top-0 h-screen">
           <Sidebar collapsed={collapsed} onToggle={toggleSidebar} version={version} destinations={destinations} permissions={permissions} />
@@ -79,21 +71,18 @@ export function AppLayout() {
       </aside>
 
       {/* Sidebar overlay cho tablet/mobile */}
-      <dialog ref={mobileMenu} aria-label="Menu quản trị"
-        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-black/45">
-        <div className="flex h-full">
-          <div className="motion-drawer w-[min(248px,80vw)] shrink-0 border-r border-navy-700">
-            <Sidebar version={version} destinations={destinations} permissions={permissions} onNavigate={() => mobileMenu.current?.close()} />
+      {sidebarOpen && (
+        <div ref={closeMotion} className="motion-overlay fixed inset-0 z-40 flex overflow-x-clip bg-black/45 lg:hidden">
+          <button type="button" className="flex-1 cursor-default" aria-label="Đóng thanh điều hướng" onClick={() => setSidebarOpen(false)} />
+          <div className="motion-drawer w-[248px] shrink-0 border-r border-navy-700">
+            <Sidebar version={version} destinations={destinations} permissions={permissions} onNavigate={() => setSidebarOpen(false)} />
           </div>
-          <button type="button" className="flex-1 self-stretch text-white" aria-label="Đóng thanh điều hướng" onClick={() => mobileMenu.current?.close()}>
-            <span aria-hidden className="absolute right-3 top-3 rounded-full bg-navy-900 px-3 py-1 text-xl">×</span>
-          </button>
         </div>
-      </dialog>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header title={title} onOpenSidebar={() => mobileMenu.current?.showModal()} />
-        <main id="admin-main" tabIndex={-1} ref={main} className="flex-1 p-4 sm:p-6">
+        <Header title={title} onOpenSidebar={() => setSidebarOpen(true)} />
+        <main ref={main} className="flex-1 p-4 sm:p-6">
           {typeof location.state?.dashboard === 'string' && location.state.dashboard.startsWith('?') &&
             <Link to={'/' + location.state.dashboard} className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-gold-500 hover:underline">
               <ArrowLeft size={15} aria-hidden /> Về trang tổng quan
