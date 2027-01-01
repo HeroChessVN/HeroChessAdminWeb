@@ -250,8 +250,7 @@
     display: block;
     font-size: 0.78rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: normal;
     color: var(--color-ink-muted);
     margin-bottom: 0.35rem;
   }
@@ -577,6 +576,20 @@
   }
 
   /* Bảng cuộn ngang trong thẻ thay vì làm tràn ngang màn hình. */
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  main :focus-visible {
+    scroll-margin-block: 5rem 1rem;
+  }
+
+  @media (pointer: coarse) {
+    .btn, .input, .page-tab {
+      min-height: 44px;
+    }
+  }
+
   .table-scroll {
     overflow-x: auto;
   }
@@ -591,9 +604,9 @@
   .data-table th {
     background: var(--color-surface-2);
     text-align: left;
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: normal;
     color: var(--color-ink-muted);
     padding: 0.55rem 0.7rem;
     border-bottom: 1px solid var(--color-border);

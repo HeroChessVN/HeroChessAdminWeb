@@ -377,7 +377,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
         open={bulkOpen}
         dirty={!bulkResults && (!!bulkReason || bulkRows.some(row => row.coinPrice !== originalPrices[row.item.hero.id]))}
         title="Đổi giá hàng loạt"
-        description={heroPriceHint + ' Nếu có lỗi, chỉ cần kiểm tra lại các tướng báo lỗi. Giá đã lưu thành công vẫn giữ nguyên.'}
+        description={heroPriceHint + ' Giá đã lưu có hiệu lực ngay. Chỉ thử lại các tướng báo lỗi.'}
         confirmLabel={bulkResults ? retry.length ? 'Thử lại ' + retry.length + ' tướng lỗi' : 'Hoàn tất' : 'Đổi giá'}
         cancelLabel={bulkResults ? 'Đóng' : 'Hủy'}
         confirmDisabled={!bulkResults && (bulkRows.length === 0 || bulkRows.length !== selectedCount)}

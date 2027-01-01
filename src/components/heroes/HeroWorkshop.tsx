@@ -35,6 +35,7 @@ export function HeroWorkshop({ tab, tabs, writable }: { tab: string; tabs: React
   const resource = useWorkshop();
   const sync = useCatalogStatus();
   const [params] = useSearchParams();
+  const [missingOnly, setMissingOnly] = useState(params.get('missing') === '1');
   const [filter, setFilter] = useState(params.get('query') ?? '');
   const [edit, setEdit] = useState<Partial<Trait> | null>(null);
   const { data } = resource;
@@ -43,15 +44,23 @@ export function HeroWorkshop({ tab, tabs, writable }: { tab: string; tabs: React
   const sp = tab === 'Bảng điểm đội hình';
   const trait = tab === 'Nội tại tướng';
   const matches = (s: string) => s.toLowerCase().includes(filter.trim().toLowerCase());
-  return <Card title={tab} tabs={tabs} description={sp && 'Tối đa ' + formatNumber(data.maximum) + ' điểm đội hình.'}
+  const visibleHeroes = sp ? data.heroes.filter(h =>
+    (!missingOnly || (h.isEnabled && !h.hasModel)) && matches([h.name, h.classCode, classLabel(h.classCode)].join(' '))
+  ) : [];
+  return <Card title={tab} tabs={tabs} description={sp && 'Tối đa ' + formatNumber(data.maximum) + ' điểm đội hình (SP). SP mới áp dụng sau khi phát hành phiên bản.'}
     filters={<div className="relative">
       <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-dim" />
       <input className="input pl-8" type="search" aria-label="Tìm trong danh mục" placeholder="Tìm theo tên, mã hoặc loại quân" value={filter} onChange={e => setFilter(e.target.value)} />
     </div>}
     actions={!sp && writable && <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEdit({})}>Thêm {trait ? 'nội tại' : 'nhân vật'}</Button>}>
+    {sp && <label className="mb-3 flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={missingOnly} onChange={e => setMissingOnly(e.target.checked)} />
+      Chỉ hiện tướng đang bật thiếu mô hình
+    </label>}
     <div className="table-scroll">
     {sp ? <table className="data-table"><thead><tr><th>Tướng</th><th>Đang soạn</th><th>Điểm đội hình đã phát hành</th><th>Theo công thức</th><th>Cách tính</th></tr></thead>
-      <tbody>{data.heroes.filter(h => matches([h.name, h.classCode, classLabel(h.classCode)].join(' '))).map(h => <tr key={h.id}>
+      <tbody>{!visibleHeroes.length && <tr><td colSpan={5}>Không có tướng phù hợp với bộ lọc.</td></tr>}
+        {visibleHeroes.map(h => <tr key={h.id}>
         <td>{h.name}<CatalogBadge kind="hero" id={h.id} /><div className="text-xs text-ink-muted">{classLabel(h.classCode)}</div></td>
         <td>{formatNumber(h.setupPoints)} điểm đội hình · {!h.hasModel ? 'Thiếu mô hình' : !h.isEnabled ? 'Đã tắt' : 'Đã bật'}</td><td>{h.publishedSp == null ? 'Chưa phát hành' : formatNumber(h.publishedSp)}</td>
         <td className={h.estimate && h.estimate.suggested !== h.setupPoints ? 'text-gold-500' : ''}>{formatNumber(h.estimate?.suggested)}</td>
