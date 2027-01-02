@@ -4,8 +4,8 @@ import { permissionLabel } from '../lib/permissions';
 // Vai trò file: Màn Tài khoản Admin — danh sách admin, phân quyền fine-grained và tạo tài khoản mới.
 // Đổi quyền thay toàn bộ danh sách quyền; luôn có hộp thoại xác nhận trước khi ghi.
 
-import { useRef, useState } from 'react';
-import { KeyRound, Pencil, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { Ellipsis, History, KeyRound, Lock, LockOpen, Pencil, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
@@ -56,6 +56,31 @@ function PermissionBadges({ name, labels }: { name: string; labels: string[] }) 
   </>;
 }
 
+const menuItem = 'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50';
+
+// Menu "⋯" của một dòng. Popover nổi trên bảng; cuộn trang thì đóng để menu không nằm lệch sang dòng khác.
+function RowMenu({ name, children }: { name: string; children: ReactNode }) {
+  const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  return <>
+    <button ref={button} type="button" popoverTarget={id} className="btn btn-secondary" title="Thao tác khác" aria-label={`Thao tác khác với ${name}`}><Ellipsis size={16} /></button>
+    <div id={id} popover="auto" onClick={event => event.currentTarget.hidePopover()}
+      onBeforeToggle={event => {
+        if (event.newState !== 'open' || !button.current) return;
+        const menu = event.currentTarget;
+        const anchor = button.current.getBoundingClientRect();
+        const up = anchor.bottom + 190 > window.innerHeight;
+        menu.style.right = `${Math.max(8, document.documentElement.clientWidth - anchor.right)}px`;
+        menu.style.top = up ? 'auto' : `${anchor.bottom}px`;
+        menu.style.bottom = up ? `${window.innerHeight - anchor.top}px` : 'auto';
+        window.addEventListener('scroll', () => menu.hidePopover(), { capture: true, once: true });
+      }}
+      className="motion-menu fixed inset-auto m-0 min-w-48 rounded-card border border-border bg-panel p-1 text-sm text-ink shadow-[0_8px_24px_rgb(0_0_0/16%)]">
+      {children}
+    </div>
+  </>;
+}
+
 export function AdminAccountsPage() {
   const { permissions, user, logout } = useAuth();
   const writable = canWrite(permissions, PERMISSION_ADMIN);
@@ -65,7 +90,6 @@ export function AdminAccountsPage() {
   const catalog = useResource<AdminPermissionDto[]>(signal => api.get('/admin/permissions', signal), []);
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get('account') ?? '');
-  const [expanded, setExpanded] = useState<string | null>(null);
   const audit = hasPermission(permissions, PERMISSION_AUDIT);
   const filtered = (accounts.data?.items ?? []).filter(a =>
     !query || a.id === query || searchText([a.displayName, a.email].join(' ')).includes(searchText(query))
@@ -214,26 +238,26 @@ export function AdminAccountsPage() {
                     </td>
                     <td>
                       {writable && (!account.isSuperAdmin || account.id === user?.userId) ? (
-                        <div className="flex flex-col items-start gap-1">
-                          <Button variant="secondary" title="Sửa" icon={<Pencil size={16} />} onClick={() => setModifying(account)}>Chỉnh sửa</Button>
-                          <Button variant="secondary" aria-expanded={expanded === account.id} onClick={() => setExpanded(expanded === account.id ? null : account.id)}>Thao tác khác {expanded === account.id ? '▴' : '▾'}</Button>
-                          {expanded === account.id && <div className="grid gap-1 border-t border-border pt-1">
-                          <Button variant="secondary" title="Phân quyền" disabled={account.isSuperAdmin} icon={<ShieldCheck size={16} />} onClick={() => openPermissions(account)}>Phân quyền</Button>
-                          <Button variant="secondary" title="Đổi mật khẩu" icon={<KeyRound size={16} />} onClick={() => {
-                            setReason(''); setNewPassword(''); setConfirmPassword(''); setPasswordTarget(account);
-                          }}>Đổi mật khẩu</Button>
-                          {audit && <Link className="py-2 text-center underline" to={'/audit?actor=' + account.id}>Xem nhật ký</Link>}
-                          {!account.isSuperAdmin && account.id !== user?.userId && (
-                            <Button variant="secondary" onClick={() => { setToggleStatus(true); setModifying(account); }}>
-                              {account.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
-                            </Button>
-                          )}
-                          <Button variant="danger" icon={<Trash2 size={16} />} disabled={account.isSuperAdmin || account.id === user?.userId}
-                            title={account.id === user?.userId ? 'Bạn không thể xóa tài khoản mình đang dùng' : 'Xóa tài khoản'}
-                            onClick={() => { setReason(''); setDeleteTarget(account); }}>Xóa tài khoản</Button>
-                          </div>}
+                        <div className="-ml-2 flex gap-0.5">
+                          <Button variant="secondary" title="Chỉnh sửa" icon={<Pencil size={16} />} onClick={() => setModifying(account)} />
+                          <Button variant="secondary" title="Phân quyền" disabled={account.isSuperAdmin} icon={<ShieldCheck size={16} />} onClick={() => openPermissions(account)} />
+                          <RowMenu name={account.displayName}>
+                            <button type="button" className={menuItem} onClick={() => {
+                              setReason(''); setNewPassword(''); setConfirmPassword(''); setPasswordTarget(account);
+                            }}><KeyRound size={16} /> Đổi mật khẩu</button>
+                            {audit && <Link className={menuItem} to={'/audit?actor=' + account.id}><History size={16} /> Xem nhật ký</Link>}
+                            {!account.isSuperAdmin && account.id !== user?.userId && (
+                              <button type="button" className={menuItem} onClick={() => { setToggleStatus(true); setModifying(account); }}>
+                                {account.status === 'active' ? <><Lock size={16} /> Khóa tài khoản</> : <><LockOpen size={16} /> Mở khóa tài khoản</>}
+                              </button>
+                            )}
+                            <hr className="my-1 border-border" />
+                            <button type="button" className={menuItem + ' text-danger'} disabled={account.isSuperAdmin || account.id === user?.userId}
+                              title={account.id === user?.userId ? 'Bạn không thể xóa tài khoản mình đang dùng' : undefined}
+                              onClick={() => { setReason(''); setDeleteTarget(account); }}><Trash2 size={16} /> Xóa tài khoản</button>
+                          </RowMenu>
                         </div>
-                      ) : audit ? <Link className="underline" to={'/audit?actor=' + account.id}>Xem nhật ký</Link> : '—'}
+                      ) : audit ? <div className="-ml-2 flex"><Link className="btn btn-ghost" title="Xem nhật ký" aria-label="Xem nhật ký" to={'/audit?actor=' + account.id}><History size={16} /></Link></div> : '—'}
                     </td>
                   </tr>
                 ))}
