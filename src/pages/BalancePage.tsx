@@ -1,3 +1,4 @@
+import { Operations } from '../components/analytics/Operations';
 import { StatisticsTable } from '../components/analytics/StatisticsTable';
 import { enoughData, sampleLabel } from '../lib/trends';
 import { HeroComparison, TeamComparison, PlayerComparison, type ComparisonPlayer } from '../components/analytics/HeroComparison';
@@ -65,6 +66,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
   }, [period, vsBot, compareHeroes, compareTeams, comparePlayers, mode, outcome, player, offset, limit, allowed, subject]);
   const data = resource.data;
   useBalanceScroll(!subject && !resource.loading && !!data);
+  if (!allowed && overview && !subject) return <Operations />;
   if (!allowed) return <Card title="Tổng quan">Bạn cần quyền Thống kê để xem báo cáo này.</Card>;
   if (subject) return <HeroHistory bot={bot} team={team} key={(team ?? (account ? 'player-' : 'hero-')) + subject} subject={subject} personal={!!account} ranked={ranked && !account && !params.has('hero')} period={period} overview={overview} />;
   const botHistory = balanceLink(params, 'bot') + '&report=bot';
@@ -75,6 +77,7 @@ export function BalancePage({ overview = false }: { overview?: boolean }) {
     wins: row.losses, losses: row.wins, winRate: ratio(row.losses, row.matches)
   })) : [];
   return <div className="space-y-5">
+    {overview && <><Operations /><h2 className="pt-2 text-xl font-semibold">Cân bằng game</h2></>}
     <div className="flex flex-wrap-reverse items-end justify-between gap-x-6 gap-y-2 border-b border-border">
       <nav aria-label="Phân tích cân bằng" className="page-tabs mb-0 border-b-0">
         {hasPermission(permissions, PERMISSION_READ) && <Link to={balanceLink(params, 'overview')} aria-current={overview ? 'page' : undefined} className="page-tab">Tổng quan</Link>}
