@@ -1,3 +1,4 @@
+import { mergeResults, priceDelta, retryPrices, type PriceResult } from '../lib/adminOperations';
 import { IntegerInput } from '../components/ui/IntegerInput';
 // Vai trò file: Màn Cửa hàng — danh sách hero bán, đổi giá, bật/tắt bán, đổi giá hàng loạt và lịch sử mua.
 // Mọi thao tác ghi đều cần `reason` và có hộp thoại xác nhận (theo ADMIN_API_GUIDE).
@@ -78,8 +79,9 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
   // Đổi giá hàng loạt: chỉ các dòng được tick mới được gửi.
   const [bulkOpen, setBulkOpen] = useState(false);
   const [selected, setSelected] = useState<Record<string, string>>({});
+  const [originalPrices, setOriginalPrices] = useState<Record<string, string>>({});
   const [bulkReason, setBulkReason] = useState('');
-  const [bulkResults, setBulkResults] = useState<AdminBatchPriceResultDto['results'] | null>(null);
+  const [bulkResults, setBulkResults] = useState<PriceResult[] | null>(null);
 
   const load = useCallback(
     (cursor: string | null, signal: AbortSignal) =>
@@ -151,8 +153,18 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
     setInShop(!item.hero.isInShop);
   };
 
+  const retry = retryPrices(bulkResults ?? []);
   const runBatch = async () => {
-    const items = Object.entries(selected).map(([heroId, coinPrice]) => ({ heroId, coinPrice }));
+    if (bulkResults && !retry.length) {
+      setBulkOpen(false);
+      setBulkReason('');
+      setBulkResults(null);
+      return;
+    }
+    const sent = bulkResults ? bulkResults.filter(row => retry.some(item => item.heroId === row.heroId)) : bulkRows.map(({ item: { hero }, coinPrice }) => ({
+      heroId: hero.id, before: hero.coinPrice, name: hero.name, coinPrice
+    }));
+    const items = bulkResults ? retry : sent.map(({ heroId, coinPrice }) => ({ heroId, coinPrice }));
     if (items.length === 0) {
       notify('Chọn ít nhất một tướng để đổi giá hàng loạt.', 'danger');
       return;
@@ -173,12 +185,13 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
     setBusy(true);
     try {
       const result = await api.patch<AdminBatchPriceResultDto>('/admin/shop/prices', { items, reason: bulkReason.trim() });
-      setBulkResults(result.results);
-      const failed = result.results.filter(row => !row.succeeded);
+      const merged = mergeResults(bulkResults ?? [], sent, result.results);
+      setBulkResults(merged);
+      const failed = merged.filter(row => !row.result.succeeded);
       notify(
         failed.length === 0
-          ? `Đã đổi giá ${formatNumber(result.results.length)} tướng.`
-          : `Đổi giá ${formatNumber(result.results.length - failed.length)}/${formatNumber(result.results.length)} tướng thành công, ${formatNumber(failed.length)} tướng chưa đổi được giá.`,
+          ? `Đã đổi giá ${formatNumber(merged.length)} tướng.`
+          : `Đổi giá ${formatNumber(merged.length - failed.length)}/${formatNumber(merged.length)} tướng thành công, ${formatNumber(failed.length)} tướng chưa đổi được giá.`,
         failed.length === 0 ? 'ok' : 'danger'
       );
       setSelected({});
@@ -234,6 +247,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
               onClick={() => {
                 setBulkResults(null);
                 setBulkReason('');
+                setOriginalPrices(selected);
                 setBulkOpen(true);
               }}
             >
@@ -250,7 +264,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
           <EmptyState title="Không có tướng nào khớp bộ lọc" description="Thử đổi từ khóa hoặc chọn lại bộ lọc." />
         ) : (
           <>
-            <div className="table-scroll">
+            <div className="table-scroll max-h-[68vh] [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -319,6 +333,7 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
       {/* Sửa giá / bật-tắt bán một hero */}
       <ConfirmDialog
         open={editing !== null}
+        dirty={!!editing && (price !== editing.hero.coinPrice || inShop !== editing.hero.isInShop || !!reason)}
         title={editing ? `Cập nhật cửa hàng — ${editing.hero.name}` : ''}
         description={heroPriceHint + ' Giá mới có hiệu lực ngay.'}
         confirmLabel="Lưu"
@@ -333,7 +348,9 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
             <label className="field-label" htmlFor="shop-price">
               Giá bán (xu)
             </label>
-            <IntegerInput id="shop-price" aria-required className="input tabular-nums" value={price} onValueChange={nextValue => setPrice(nextValue)} />
+            <IntegerInput id="shop-price" aria-required aria-invalid={!validHeroPrice(price)} disabled={busy} className="input tabular-nums" value={price} onValueChange={nextValue => setPrice(nextValue)} />
+            {editing && validHeroPrice(price) && <p className="mt-1 text-xs text-ink-muted">Giá cũ {formatCoin(editing.hero.coinPrice)} · {priceDelta(editing.hero.coinPrice, price)}</p>}
+            {!validHeroPrice(price) && <p className="mt-1 text-xs text-danger">{heroPriceHint}</p>}
           </div>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={inShop} onChange={event => setInShop(event.target.checked)} />
@@ -358,34 +375,42 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
       {/* Đổi giá hàng loạt */}
       <ConfirmDialog
         open={bulkOpen}
+        dirty={!bulkResults && (!!bulkReason || bulkRows.some(row => row.coinPrice !== originalPrices[row.item.hero.id]))}
         title="Đổi giá hàng loạt"
-        description={heroPriceHint + ' Nếu có lỗi, chỉ cần kiểm tra lại các tướng báo lỗi. Giá đã lưu thành công vẫn giữ nguyên.'}
-        confirmLabel="Đổi giá"
+        description={heroPriceHint + ' Giá đã lưu có hiệu lực ngay. Chỉ thử lại các tướng báo lỗi.'}
+        confirmLabel={bulkResults ? retry.length ? 'Thử lại ' + retry.length + ' tướng lỗi' : 'Hoàn tất' : 'Đổi giá'}
         cancelLabel={bulkResults ? 'Đóng' : 'Hủy'}
-        confirmDisabled={bulkRows.length === 0}
+        confirmDisabled={!bulkResults && (bulkRows.length === 0 || bulkRows.length !== selectedCount)}
         tone="primary"
         form
         loading={busy}
         onCancel={() => {
+          if (!bulkResults) setSelected(originalPrices);
+          setBulkReason('');
           setBulkOpen(false);
           setBulkResults(null);
         }}
         onConfirm={runBatch}
       >
         <div className="space-y-3">
+          {bulkRows.length !== selectedCount && <p className="text-sm text-danger" role="alert">Có tướng đã chọn nằm ngoài danh sách hiện tại. Xóa bộ lọc để kiểm tra đủ giá trước khi lưu.</p>}
           {bulkRows.length > 0 && (<>
             <ul className="max-h-56 space-y-2 overflow-y-auto">
               {bulkRows.map(row => (
                 <li key={row.item.hero.id} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm text-ink">{row.item.hero.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink">{row.item.hero.name}
+                    <span className="block whitespace-normal text-xs text-ink-muted">{formatCoin(row.item.hero.coinPrice)} · {validHeroPrice(row.coinPrice) && priceDelta(row.item.hero.coinPrice, row.coinPrice)}</span>
+                  </span>
                   <IntegerInput
                     className="input w-28 tabular-nums" aria-required
+                    aria-invalid={!validHeroPrice(row.coinPrice)} disabled={busy}
                     aria-label={`Giá mới cho ${row.item.hero.name}`}
                     value={row.coinPrice}
                     onValueChange={nextValue =>
                       setSelected(current => ({ ...current, [row.item.hero.id]: nextValue }))
                     }
                   />
+                  {!validHeroPrice(row.coinPrice) && <span className="text-xs text-danger">{heroPriceHint}</span>}
                 </li>
               ))}
             </ul>
@@ -403,13 +428,19 @@ function ShopHeroes({ tabs }: { tabs: ReactNode }) {
           </div>
           </>)}
           {bulkResults && bulkResults.length > 0 && (
-            <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border bg-surface-2 p-2 text-xs">
-              {bulkResults.map(row => (
-                <li key={row.heroId} className={row.succeeded ? 'text-ok' : 'text-danger'}>
-                  {row.succeeded ? '✓' : '✗'} {heroes.items.find(item => item.hero.id === row.heroId)?.hero.name ?? row.heroId.slice(0, 8)}: {row.succeeded ? formatCoin(row.coinPrice) : errorLabel(row.errorCode, row.errorMessage)}
-                </li>
-              ))}
-            </ul>
+            <div role="status">
+              <p className="mb-2 text-sm font-medium">Đã cập nhật {bulkResults.filter(r => r.result.succeeded).length}/{bulkResults.length} tướng</p>
+              <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-surface-2 px-3 text-sm">
+                {bulkResults.map(({ heroId, name, before, coinPrice, result }) => (
+                  <li key={heroId} className="py-2">
+                    <p>{name} · {formatCoin(before)} → {formatCoin(result.coinPrice ?? coinPrice)}</p>
+                    <p className={result.succeeded ? 'text-ok' : 'text-danger'}>
+                      {result.succeeded ? 'Đã lưu' : errorLabel(result.errorCode, result.errorMessage)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       </ConfirmDialog>

@@ -1,3 +1,6 @@
+import {useSearchParams} from 'react-router-dom';
+import { useLeaveGuard } from '../lib/useUnsaved';
+import { CatalogStatus, CatalogBadge, useCatalogStatus } from '../components/releases/CatalogStatus';
 import { formatNumber } from '../lib/format';
 import { loadHeroCatalog } from '../lib/adminHeroCatalog';
 import { useState } from 'react';
@@ -24,12 +27,19 @@ type TraitMetadata = Pick<AdminSkillDto, 'id' | 'name' | 'description'>;
 interface SkillDetails { id: string; name: string; skill?: SkillTiming; hero?: AdminHeroDto }
 
 export function SkillsPage() {
+  return <CatalogStatus kind="team"><SkillList /></CatalogStatus>;
+}
+
+function SkillList() {
+  const sync = useCatalogStatus();
+  const { leave } = useLeaveGuard();
   const { permissions } = useAuth();
   const writable = canWrite(permissions, PERMISSION_HERO);
   const { notify } = useToast();
   const resource = useResource<SkillTiming[]>(signal => api.get('/admin/skill-timings', signal), []);
   const [tab, setTab] = useState<'team' | 'hero'>('team');
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get('query') ?? '');
   const [details, setDetails] = useState<SkillDetails | null>(null);
   const descriptions = useResource<TraitMetadata[]>(async signal => tab === 'team'
     ? api.get<AdminSkillDto[]>('/admin/skills', signal)
@@ -107,14 +117,13 @@ export function SkillsPage() {
       const parsed = timerValues(editing, values);
       setSaving(true); setError('');
       await api.patch(`/admin/skill-timings/${editing.kind}/${editing.id}`, { revision: editing.revision, values: parsed, reason: reason.trim() });
-      notify('Đã lưu vào danh mục. Hãy sao chép danh mục vào bản nháp rồi phát hành để áp dụng cho trận mới.');
-      setEditing(null); setDetails(null); resource.reload();
+      notify(`Đã lưu ${editing.name} vào danh mục. Nhập danh mục vào nháp và phát hành để áp dụng cho trận mới.`);
+      setEditing(null); setDetails(null); reload(); sync.reload();
     } catch (e) {
       const changed = e instanceof ApiError && e.code === 'SKILL_TIMING_CHANGED';
       setStale(changed);
       setPreview(false);
-      setError(changed ? 'Thông số đã thay đổi. Tải lại dữ liệu trước khi chỉnh sửa tiếp.'
-        : e instanceof Error ? e.message : 'Không thể lưu thông số. Vui lòng thử lại.');
+      setError(e instanceof Error ? e.message : 'Không thể lưu thông số. Vui lòng thử lại.');
     }
     finally { setSaving(false); }
   }
@@ -149,7 +158,7 @@ export function SkillsPage() {
                 <tbody>{heroSort.sorted.map(({ hero, trait }) => (
                   <tr key={hero.id}>
                     <td className="font-semibold text-ink">{hero.name}</td>
-                    <td>{trait?.name ?? hero.traitCode ?? (hero.traitId ? 'Đã gán nội tại' : 'Chưa có nội tại')}</td>
+                    <td>{trait?.name ?? hero.traitCode ?? (hero.traitId ? 'Đã gán nội tại' : 'Chưa có nội tại')}{trait && <CatalogBadge kind="trait" id={trait.id} />}</td>
                     <td className="tabular-nums">{formatNumber(hero.setupPoints)} điểm đội hình</td>
                     <td>{trait ? renderTimers(trait) : <span className="text-ink-muted">{hero.traitId ? 'Chưa có dữ liệu thông số' : '—'}</span>}</td>
                     <td><div className="-ml-2 flex gap-0.5">
@@ -162,8 +171,8 @@ export function SkillsPage() {
             </div>
       ) : resource.error ? <ErrorState error={resource.error} onRetry={resource.reload} /> : resource.loading ? <p role="status">Đang tải kỹ năng…</p> : !rows.length ? <p>Không có kỹ năng phù hợp.</p> :
         <div className="table-scroll"><table className="data-table"><thead><tr>{teamSort.head}</tr></thead><tbody>{teamSort.sorted.map(s => <tr key={s.kind + s.id}>
-          <td><p className="font-semibold text-ink">{s.name}</p></td><td>{s.factionCode ? matchLabel('faction', s.factionCode) : s.heroes.join(', ') || 'Dùng chung'}</td>
-          <td>{s.code === 'lam_son_quan_luoc' && <strong>Danh mục · {s.timers.find(t => t.key === 'supportTurns')?.value == null ? 'Dự báo cũ. Đề xuất hỗ trợ 5 lượt, hồi 15, dùng 3 lần.' : 'Hỗ trợ chiến thuật'} Xem luật đang chạy ở Phiên bản luật.</strong>}{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value == null ? 'Chưa đặt giá trị' : formatNumber(t.value)} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có thông số thời gian để chỉnh</span>}</td>
+          <td><p className="font-semibold text-ink">{s.name}</p><CatalogBadge kind="team" id={s.id} /></td><td>{s.factionCode ? matchLabel('faction', s.factionCode) : s.heroes.join(', ') || 'Dùng chung'}</td>
+          <td>{s.timers.length ? s.timers.map(t => <p key={t.key}>{t.label}: <strong>{t.value == null ? 'Chưa đặt giá trị' : formatNumber(t.value)} {unit(t.key)}</strong></p>) : <span className="text-ink-muted">Không có thông số thời gian để chỉnh</span>}</td>
           <td><div className="-ml-2 flex gap-0.5">
             <Button variant="ghost" title="Xem chi tiết" icon={<Eye size={16} />} onClick={() => setDetails({ id: s.id, name: s.name, skill: s })} />
             {renderEdit(s)}
@@ -213,16 +222,16 @@ export function SkillsPage() {
       </Drawer>
     )}
     {editing && (
-      <Drawer open guard={!preview} busy={saving} width="max-w-[34rem]" title={preview ? 'Xác nhận lưu thông số' : 'Chỉnh thông số kỹ năng'}
+      <Drawer open guard={!preview} busy={saving} dirty={!!reason || editing.timers.some(t => values[t.key] !== String(t.value ?? ''))} width="max-w-[34rem]" title={preview ? 'Xác nhận lưu thông số' : 'Chỉnh thông số kỹ năng'}
         subtitle={editing.name}
         onClose={() => { if (!saving) preview ? setPreview(false) : setEditing(null); }}
-        footer={<div className="flex flex-wrap justify-end gap-2">
+        footer={requestClose => <div className="flex flex-wrap justify-end gap-2">
           {preview ? <>
             <Button variant="secondary" disabled={saving} onClick={() => setPreview(false)}>Quay lại chỉnh sửa</Button>
             <Button variant="primary" loading={saving} disabled={!writable} onClick={save}>Xác nhận lưu</Button>
           </> : <>
-            <Button variant="ghost" onClick={() => setEditing(null)}>{details ? 'Quay lại chi tiết' : 'Hủy'}</Button>
-            {stale ? <Button variant="secondary" onClick={() => { setEditing(null); setDetails(null); resource.reload(); }}>Tải lại dữ liệu</Button>
+            <Button variant="ghost" onClick={requestClose}>{details ? 'Quay lại chi tiết' : 'Hủy'}</Button>
+            {stale ? <Button variant="secondary" onClick={() => leave(() => { setEditing(null); setDetails(null); reload(); sync.reload(); })}>Tải lại dữ liệu</Button>
               : <Button variant="primary" type="submit" form="skill-timing-editor" disabled={!writable}>Xem thay đổi</Button>}
           </>}
         </div>}>
@@ -253,7 +262,10 @@ export function SkillsPage() {
             {editing.constraint && <p className="rounded-lg border border-border bg-surface-2 p-3 text-sm">{editing.constraint}</p>}
             {editing.timers.map(timer => (
               <div key={timer.key} className="rounded-lg border border-border bg-surface-2 p-3">
-                <Field label={timer.label} required hint={`Hiện tại: ${timer.value == null ? 'chưa đặt giá trị' : formatNumber(timer.value)}. Khoảng cho phép: ${formatNumber(timer.min)}–${formatNumber(timer.max)} ${unit(timer.key)}.`}>
+                <Field label={timer.label} required
+                  error={values[timer.key] !== '' && (Number(values[timer.key]) < timer.min || Number(values[timer.key]) > timer.max || !Number.isInteger(Number(values[timer.key])))
+                    ? `Nhập số nguyên từ ${timer.min} đến ${timer.max}.` : undefined}
+                  hint={`Hiện tại: ${timer.value == null ? 'chưa đặt giá trị' : formatNumber(timer.value)}. Khoảng cho phép: ${formatNumber(timer.min)}–${formatNumber(timer.max)} ${unit(timer.key)}.`}>
                   {props => <input {...props} className="input bg-panel tabular-nums" type="number" inputMode="numeric"
                     min={timer.min} max={timer.max} step={1} required disabled={stale} value={values[timer.key] ?? ''}
                     onChange={event => setValues(current => ({ ...current, [timer.key]: event.target.value }))} />}

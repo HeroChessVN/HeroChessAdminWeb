@@ -1,3 +1,5 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { searchText } from '../lib/adminOperations';
 import { permissionLabel } from '../lib/permissions';
 // Vai trò file: Màn Tài khoản Admin — danh sách admin, phân quyền fine-grained và tạo tài khoản mới.
 // Đổi quyền thay toàn bộ danh sách quyền; luôn có hộp thoại xác nhận trước khi ghi.
@@ -8,7 +10,7 @@ import { api } from '../lib/api';
 import { useResource } from '../lib/useResource';
 import { useAuth } from '../auth/AuthContext';
 import {
-  canWrite, PERMISSION_ADMIN, PERMISSION_ANALYTICS, PERMISSION_AUDIT, PERMISSION_GIFTCODE, PERMISSION_HERO,
+  canWrite, hasPermission, PERMISSION_ADMIN, PERMISSION_ANALYTICS, PERMISSION_AUDIT, PERMISSION_GIFTCODE, PERMISSION_HERO,
   PERMISSION_PLAYER, PERMISSION_READ, PERMISSION_RULESET, PERMISSION_SHOP, PERMISSION_WILDCARD
 } from '../lib/permissions';
 import type { AdminAccountDto, AdminAccountPageDto, AdminPermissionDto } from '../lib/types';
@@ -44,7 +46,7 @@ function PermissionBadges({ name, labels }: { name: string; labels: string[] }) 
       <span onPointerEnter={event => { if (event.pointerType === 'mouse') open(); }}
         onPointerLeave={event => { if (event.pointerType === 'mouse') list.current?.hidePopover(); }}>
         <button ref={button} type="button" className="rounded-full" aria-label={`Xem đủ ${labels.length} quyền của ${name}`} onClick={open}>
-          <Badge className="hover:border-border-strong hover:text-ink">+{labels.length - 2}</Badge>
+          <Badge className="hover:border-border-strong hover:text-ink">+{labels.length - 2} quyền khác</Badge>
         </button>
         <div ref={list} popover="auto" className="motion-menu fixed inset-auto m-0 min-w-40 rounded-card border border-border bg-panel p-1 text-sm text-ink shadow-[0_8px_24px_rgb(0_0_0/16%)]">
           <ul>{labels.map(label => <li key={label} className="px-2.5 py-1.5">{label}</li>)}</ul>
@@ -61,7 +63,14 @@ export function AdminAccountsPage() {
 
   const accounts = useResource<AdminAccountPageDto>(signal => api.get('/admin/accounts', signal), []);
   const catalog = useResource<AdminPermissionDto[]>(signal => api.get('/admin/permissions', signal), []);
-  const sort = useSort(accounts.data?.items ?? [], [
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get('account') ?? '');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const audit = hasPermission(permissions, PERMISSION_AUDIT);
+  const filtered = (accounts.data?.items ?? []).filter(a =>
+    !query || a.id === query || searchText([a.displayName, a.email].join(' ')).includes(searchText(query))
+  );
+  const sort = useSort(filtered, [
     ['Tài khoản', account => account.displayName],
     ['Email', account => account.email ?? null],
     ['Quyền', account => account.isSuperAdmin ? 1000 : account.permissions.includes(PERMISSION_WILDCARD) ? 999 : account.permissions.length],
@@ -74,6 +83,7 @@ export function AdminAccountsPage() {
   const [wildcard, setWildcard] = useState(false);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [toggleStatus, setToggleStatus] = useState(false);
   const [modifying, setModifying] = useState<AdminAccountDto | null>(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [passwordTarget, setPasswordTarget] = useState<AdminAccountDto | null>(null);
@@ -157,6 +167,7 @@ export function AdminAccountsPage() {
     <div className="space-y-5">
       <Card
         title="Danh sách tài khoản"
+        filters={<input type="search" className="input max-w-md" aria-label="Tìm tài khoản" placeholder="Tìm theo tên hoặc email" value={query} onChange={e => setQuery(e.target.value)} />}
         actions={
           writable && (
             <Button variant="primary" icon={<UserPlus size={16} />} onClick={() => setCreating(true)}>
@@ -171,8 +182,10 @@ export function AdminAccountsPage() {
           <TableSkeleton rows={4} columns={4} />
         ) : !accounts.data || accounts.data.items.length === 0 ? (
           <EmptyState title="Chưa có tài khoản quản trị nào" />
+        ) : !filtered.length ? (
+          <EmptyState title="Không tìm thấy tài khoản phù hợp" />
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll max-h-[68vh] [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10">
             <table className="data-table">
               <thead>
                 <tr>
@@ -200,18 +213,27 @@ export function AdminAccountsPage() {
                       <Badge tone={statusTone(account.status)}>{account.status === 'active' ? 'Đang hoạt động' : 'Đã khóa'}</Badge>
                     </td>
                     <td>
-                      {writable && (!account.isSuperAdmin || account.id === user?.userId) && (
-                        <div className="-ml-2 flex gap-0.5">
-                          <Button variant="secondary" title="Sửa" icon={<Pencil size={16} />} onClick={() => setModifying(account)} />
-                          <Button variant="secondary" title="Phân quyền" disabled={account.isSuperAdmin} icon={<ShieldCheck size={16} />} onClick={() => openPermissions(account)} />
+                      {writable && (!account.isSuperAdmin || account.id === user?.userId) ? (
+                        <div className="flex flex-col items-start gap-1">
+                          <Button variant="secondary" title="Sửa" icon={<Pencil size={16} />} onClick={() => setModifying(account)}>Chỉnh sửa</Button>
+                          <Button variant="secondary" aria-expanded={expanded === account.id} onClick={() => setExpanded(expanded === account.id ? null : account.id)}>Thao tác khác {expanded === account.id ? '▴' : '▾'}</Button>
+                          {expanded === account.id && <div className="grid gap-1 border-t border-border pt-1">
+                          <Button variant="secondary" title="Phân quyền" disabled={account.isSuperAdmin} icon={<ShieldCheck size={16} />} onClick={() => openPermissions(account)}>Phân quyền</Button>
                           <Button variant="secondary" title="Đổi mật khẩu" icon={<KeyRound size={16} />} onClick={() => {
                             setReason(''); setNewPassword(''); setConfirmPassword(''); setPasswordTarget(account);
-                          }} />
+                          }}>Đổi mật khẩu</Button>
+                          {audit && <Link className="py-2 text-center underline" to={'/audit?actor=' + account.id}>Xem nhật ký</Link>}
+                          {!account.isSuperAdmin && account.id !== user?.userId && (
+                            <Button variant="secondary" onClick={() => { setToggleStatus(true); setModifying(account); }}>
+                              {account.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
+                            </Button>
+                          )}
                           <Button variant="danger" icon={<Trash2 size={16} />} disabled={account.isSuperAdmin || account.id === user?.userId}
                             title={account.id === user?.userId ? 'Bạn không thể xóa tài khoản mình đang dùng' : 'Xóa tài khoản'}
-                            onClick={() => { setReason(''); setDeleteTarget(account); }} />
+                            onClick={() => { setReason(''); setDeleteTarget(account); }}>Xóa tài khoản</Button>
+                          </div>}
                         </div>
-                      )}
+                      ) : audit ? <Link className="underline" to={'/audit?actor=' + account.id}>Xem nhật ký</Link> : '—'}
                     </td>
                   </tr>
                 ))}
@@ -224,8 +246,9 @@ export function AdminAccountsPage() {
       {(creating || modifying) && (
         <CreateAccountForm
           account={modifying}
+          toggleStatus={toggleStatus}
           catalog={catalog.data ?? []}
-          onClose={() => { setCreating(false); setModifying(null); }}
+          onClose={() => { setCreating(false); setModifying(null); setToggleStatus(false); }}
           onSaved={(updated) => {
             accounts.reload();
             if (modifying && modifying.id === user?.userId && updated &&
@@ -234,7 +257,7 @@ export function AdminAccountsPage() {
         />
       )}
 
-      <ConfirmDialog open={passwordTarget !== null} title={`Đổi mật khẩu — ${passwordTarget?.displayName ?? ''}`}
+      <ConfirmDialog open={passwordTarget !== null} dirty={!!(currentPassword || newPassword || confirmPassword || reason)} title={`Đổi mật khẩu — ${passwordTarget?.displayName ?? ''}`}
         description="Sau khi lưu, tài khoản phải đăng nhập lại bằng mật khẩu mới trên các thiết bị."
         confirmLabel="Đổi mật khẩu" tone="primary" form loading={busy} onConfirm={setPassword}
         onCancel={() => { if (!busy) { setPasswordTarget(null); setCurrentPassword(''); setNewPassword(''); setConfirmPassword(''); } }}>
@@ -253,7 +276,7 @@ export function AdminAccountsPage() {
           </Field>
         </div>
       </ConfirmDialog>
-      <ConfirmDialog open={deleteTarget !== null} title={`Xóa tài khoản — ${deleteTarget?.displayName ?? ''}`}
+      <ConfirmDialog open={deleteTarget !== null} dirty={!!reason} title={`Xóa tài khoản — ${deleteTarget?.displayName ?? ''}`}
         description="Tài khoản sẽ biến mất khỏi danh sách và không thể đăng nhập. Nhật ký thao tác vẫn được giữ lại. Bạn không thể khôi phục tài khoản từ trang này."
         confirmLabel="Xóa tài khoản" loading={busy} onConfirm={deleteAccount} onCancel={() => { if (!busy) setDeleteTarget(null); }}>
         <Field label="Lý do xóa" required>
@@ -263,6 +286,7 @@ export function AdminAccountsPage() {
 
       <ConfirmDialog
         open={editing !== null}
+        dirty={changes.length > 0}
         title={`Phân quyền — ${editing?.displayName ?? ''}`}
         note={changes.length ? changes : 'Chưa có thay đổi'}
         confirmDisabled={!changes.length}
@@ -329,11 +353,13 @@ function PermissionPicker({ catalog, wildcard, onWildcard, selected, onSelected 
 
 // CreateAccountForm: Tạo tài khoản admin mới. Mật khẩu phải đạt luật Identity — server trả lỗi nếu không.
 function CreateAccountForm({
+  toggleStatus,
   account,
   catalog,
   onClose,
   onSaved
 }: {
+  toggleStatus: boolean;
   account: AdminAccountDto | null;
   catalog: AdminPermissionDto[];
   onClose: () => void;
@@ -343,7 +369,7 @@ function CreateAccountForm({
   const [email, setEmail] = useState(account?.email ?? '');
   const [displayName, setDisplayName] = useState(account?.displayName ?? '');
   const { user } = useAuth();
-  const [status, setStatus] = useState(account?.status ?? 'active');
+  const [status, setStatus] = useState(toggleStatus ? (account?.status === 'active' ? 'disabled' : 'active') : (account?.status ?? 'active'));
   const [reason, setReason] = useState('');
   const [password, setPassword] = useState('');
   const [wildcard, setWildcard] = useState(false);
@@ -399,13 +425,15 @@ function CreateAccountForm({
     <Drawer
       open
       guard
+      dirty={!!(email !== (account?.email ?? '') || displayName !== (account?.displayName ?? '')
+        || status !== (account?.status ?? 'active') || password || reason || wildcard || selected.length)}
       busy={saving}
       title={account ? 'Sửa tài khoản quản trị' : 'Tạo tài khoản quản trị'}
       subtitle={account ? 'Sau khi đổi email hoặc trạng thái tài khoản, quản trị viên cần đăng nhập lại.' : 'Mật khẩu cần ít nhất 8 ký tự, có chữ hoa, chữ thường và chữ số.'}
       onClose={onClose}
-      footer={
+      footer={requestClose =>
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
+          <Button variant="ghost" onClick={requestClose} disabled={saving}>
             Hủy
           </Button>
           <Button variant="primary" icon={<UserPlus size={15} />} onClick={submit} loading={saving}>

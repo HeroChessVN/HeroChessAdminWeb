@@ -119,6 +119,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
   return (
     <Drawer
+      guard dirty={!!(grantHeroId || grantReason)} busy={busy}
       open
       title={detail?.player.displayName ?? 'Hồ sơ người chơi'}
       subtitle={detail?.player.email ?? undefined}
@@ -340,6 +341,7 @@ export function PlayerDetailDrawer({ playerId, writable, onClose, onChanged }: P
 
       <ConfirmDialog
         open={revoking !== null}
+        dirty={!!revokeReason}
         title={`Thu hồi tướng ${revoking?.heroName ?? ''}`}
         description="Chỉ có thể thu hồi tướng do quản trị viên cấp. Không thể thu hồi tướng mua bằng xu hoặc được cấp ban đầu."
         confirmLabel="Thu hồi tướng"
